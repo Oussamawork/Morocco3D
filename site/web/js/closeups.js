@@ -67,6 +67,9 @@ City.prototype.build = async function (t, ...a) {
   }
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
+// land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
+const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17 }, landing = (id, q) => !q.light && LAND[id] ? 1.65 * innerHeight * 64900 / 2 ** (LAND[id] - (innerWidth <= 820 ? .5 : 0)) : 0;
+for (const l of LANDMARKS) if (LAND[l.id]) l.land = LAND[l.id];
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
@@ -74,7 +77,7 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long 
   const far = put(false), sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
-  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = from * city.q.lod; let near = null, asked = false;
+  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = Math.max(from * city.q.lod, landing(l.id, city.q) - long); let near = null, asked = false;
   return { update: () => {
     const d = Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
     if (!near && d < reach * 1.25) { if (!load) near = put(true); else if (!asked) { asked = true; load().then(f => { near = put(true, f); city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
@@ -115,7 +118,7 @@ CityLayer.prototype.heritage = function (walls, ...a) {
   const [x, y] = toLocal(...CHELLAH.at), mine = p => Math.hypot(p[0] - x, p[1] - y - 90) < 260 && (p[0] - x) * .72 - (p[1] - y) * .7 > -210, own = { w: walls.w.filter(l => mine(l[0])), t: walls.t.filter(mine) }, still = o => { o.traverse(q => { q.frustumCulled = false; }); this.scene.add(o); return o; };
   older.call(this, { w: walls.w.filter(l => !mine(l[0])), t: walls.t.filter(t => !mine(t)) }, ...a);
   const E = [], L = []; for (const l of own.w) for (let i = 0; i + 1 < l.length; i++) { E.push(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]); L.push(l[i][2], 7); }
-  const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = 900 * this.q.lod; let near = null, busy = false, casts = null;
+  const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = Math.max(900 * this.q.lod, landing('chellah', this.q) - 200); let near = null, busy = false, casts = null;
   const fetchIt = async () => {
     busy = true; let m; try { m = await import('./chellah.js'); } catch { setTimeout(() => { busy = false; }, 15000); return; }
     const g = new THREE.Group(), n = m.buildChellah(THREE, { near: this.q.lod > .5, site: { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL: U.sun } }); g.position.set(x, y, 0); g.rotation.x = Math.PI / 2; g.add(n.group); g.updateMatrixWorld(true); casts = new THREE.Group();

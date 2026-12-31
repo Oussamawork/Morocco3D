@@ -126,7 +126,7 @@ function onClick(e) {
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
-const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, id === 'stadium' ? 15.8 : 16.4, 60, map.getBearing(), 0); };
+const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, l.land || 16.4, 60, map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
 function select(s) { if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
@@ -232,9 +232,11 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, 16.4, 66, map.getBearing(), 0); }, l.id === 'stadium']); break; }
+  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, l.land || 16.4, 62, map.getBearing(), 0); }, l.id === 'stadium']); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
-  for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
+  // a landmark's own name again, up to 3 km from it, is the same place with a wrong position
+  const twin = (n, x, y) => { const f = fold(n.split(',')[0]).trim(); return LANDMARKS.some(l => Math.hypot((l.at[0] - x) * 92300, (l.at[1] - y) * 110900) < 3000 && Object.values(PLACES[l.id]).some(v => f === fold(v[0]))); }, seen = new Set();
+  for (const [n, c, x, y] of names) if (score(n) >= 0 && !seen.has(fold(n) + kindOf(c)) && !twin(n, x, y)) seen.add(fold(n) + kindOf(c)), add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || !!b[4] - !!a[4] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
 }
