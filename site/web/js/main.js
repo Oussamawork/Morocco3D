@@ -151,7 +151,7 @@ function drawCard(force) {
 // --- conditions
 const compass = d => ({ en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], fr: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], ar: ['ش', 'ش ق', 'ق', 'ج ق', 'ج', 'ج غ', 'غ', 'ش غ'] })[getLang()][Math.round(d / 45) % 8];
 function drawNow() {
-  const el = $('now'), ms = simNow(), w = weatherAt(ms), s = sunTimes(dayStart(ms)); if (!w) { el.innerHTML = `<p style="margin:0;display:block">${status.weather.ok === false ? t('n_err') : t('n_load')}</p>`; return; }
+  const el = $('now'), ms = simNow(), w = weatherAt(ms), s = sunTimes(dayStart(ms)); el.hidden = !w && phone && status.weather.ok === false; if (!w) { el.innerHTML = `<p style="margin:0;display:block">${status.weather.ok === false ? t('n_err') : t('n_load')}</p>`; return; }
   const later = weatherAt(ms + 18e5), q = w.european_aqi, i = q == null ? null : q <= 20 ? 0 : q <= 40 ? 1 : q <= 60 ? 2 : q <= 80 ? 3 : q <= 100 ? 4 : 5, up = later && later.sea_level_height_msl > w.sea_level_height_msl, nextSun = ms < s.rise ? ['sunrise', s.rise] : ['sunset', s.set];
   const rows = [[t('wind'), `${Math.round(w.wind_speed_10m)} ${t('kmh')} ${compass(w.wind_direction_10m)}`]];
   if (w.wave_height != null) rows.push([t('waves'), getLang() === 'ar' ? `${w.wave_height.toFixed(1)} م، ${Math.round(w.wave_period)} ث` : `${w.wave_height.toFixed(1)} m, ${Math.round(w.wave_period)} s`], [t('tide'), up ? t('rising') : t('falling')], [t('water'), `<bdi dir="ltr">${Math.round(w.sea_surface_temperature)} °C</bdi>`]); if (i != null) rows.push([t('air'), t('aq')[i]]); rows.push([t(nextSun[0]), hhmm(nextSun[1])]);
