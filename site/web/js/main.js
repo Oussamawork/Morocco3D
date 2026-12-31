@@ -126,7 +126,7 @@ function onClick(e) {
   if (show.flights) for (const p of live.planes) add({ kind: 'flight', id: p.id }, p, 30); if (show.tram) for (const v of live.trams) add({ kind: 'tram', id: v.id }, spot(v), 26); if (show.train) for (const v of live.trains) add({ kind: 'train', id: v.id }, spot(v), 30);
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
   for (const l of LANDMARKS) add({ kind: 'mark', id: l.id }, { x: l.x, y: l.y, z: l.gz + l.h * .5 }, clamp(l.h / state.mpp * .5, 14, 70)); for (const s of tramStops) if (map.getZoom() > 14.6) add({ kind: 'stop', id: s.n }, s, 16);
-  if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
+  if (hits.length) { const v = hits.sort((a, b) => a[0] - b[0])[0][1]; select(v); return uncover(v.kind === 'mark' ? LANDMARKS.find(l => l.id === v.id).at : (q => toLngLat(q.x, q.y))(tramStops.find(q => q.n === v.id))); }
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
 const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, landAt(l), 60, map.getBearing(), 0); };
@@ -202,6 +202,8 @@ const ABOUT = {
 };
 
 // --- scenes
+// What was tapped must not vanish behind its own card: if its foot is covered, slide it up and leave zoom and angle alone.
+const uncover = at => { if (!phone || $('card').hidden || map.project(at).y < $('card').getBoundingClientRect().top - (document.querySelector('#card .g-n:empty') ? 135 : 20)) return; orbit = null; flight++; map.easeTo({ center: at, offset: above(), duration: calm ? 0 : 700, essential: true }); };
 let toastT;
 function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
 // On a phone the open card covers the lower part: aim for the part of the map above it. The card grows once the nearest stops are known.
