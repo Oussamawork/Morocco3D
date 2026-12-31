@@ -9,7 +9,13 @@ import { paths } from './transit.js';
 // tracks.js counts centimetres in the flat projection of the build scripts
 const lines = l => { const o = []; let x = 0, y = 0, z = 0, g = 0; for (let i = 0; i < l.length; i += 4) { x += l[i]; y += l[i + 1]; z += l[i + 2]; g += l[i + 3]; const [a, b] = toLocal(ORIGIN[0] + x / 100 / 92300, ORIGIN[1] + y / 100 / 110900); o.push([a, b, z / 10, g / 10]); } return o; };
 const local = pts => { const p = Object.create(Path.prototype); p.p = pts; p.d = [0]; for (let i = 1; i < pts.length; i++) p.d.push(p.d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); p.length = p.d.at(-1); return p; };
-const WAYS = TRACKS.way.map(lines), TRAM = TRACKS.tway.map(lines);
+// Rabat Ville: the tracks lie level under the station's deck and enter the city tunnel in front of it. The height data has neither, so the baked heights run over the square; correct them here. x is east of the station, in metres.
+const HERE = toLocal(-6.8362, 34.0162), UNDER = [], railAt = x => x < -200 ? 23.3 - (x + 300) * .014 : x < -10 ? 21.9 : x < 75 ? 21.9 - (x + 10) * .052 : 17.5 + (x - 75) * .0078;
+const sunk = l => { const o = []; l.forEach((q, i) => { const p = l[i - 1]; if (p && Math.abs(q[0] - HERE[0]) < 1400 && Math.abs(q[1] - HERE[1]) < 260) { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 12); for (let j = 1; j < n; j++) o.push(q.map((v, k) => p[k] + (v - p[k]) * j / n)); } o.push(q); });
+  for (const q of o) { const x = q[0] - HERE[0], y = q[1] - HERE[1]; if (x < -300 || x > 1290 || y < -230 || y > 180) continue; const z = Math.min(q[2], railAt(x)); q[3] = x > 20 ? 0 : Math.max(0, q[3] - q[2] + z); q[2] = z; if (x > 25) UNDER.push([q[0], q[1]]); } return o; };
+// the tram crosses the square on the street itself, not on a bank
+const flat = l => { for (const q of l) if (q[0] > HERE[0] - 20 && q[0] < HERE[0] + 210 && Math.abs(q[1] - HERE[1] - 45) < 80) { q[2] -= q[3]; q[3] = 0; } return l; };
+const WAYS = TRACKS.way.map(l => sunk(lines(l))), TRAM = TRACKS.tway.map(l => flat(lines(l)));
 // The timetable line of a train is coarse and the same both ways. Inside the city, bend it onto the mapped track of its direction; distances stay those of the timetable.
 export function onTrack(path, i, tram) {
   const w = tram ? TRAM[i] : WAYS[TRACKS.which[i]]; if (!w) return path; const P = [], D = []; let last = -1e9;
@@ -41,13 +47,13 @@ const PART = {
   post: s => { s.box(.24, .24, 8.2, 0, 0, 4.1, [.60, .61, .60]); s.box(.6, .6, .5, 0, 0, .2, [.62, .60, .56]); s.bar([0, 0, 7.5], [0, 3, 7.1], .07, DEEP); s.bar([0, 0, 6.3], [0, 3, 7.1], .06, DEEP); s.bar([0, .6, 6.55], [0, 3.2, 6.0], .05, DEEP); },
 };
 // Buildings that stand over the line (Rabat Ville station, blocks over the railway): no masts, wires or stops inside them. Metres x, y, radius.
-const COVERED = [[-660, -665, 140], [-1067, -1079, 14], [330, -552, 215], [-2530, -2324, 32], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]);
+const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], [-2530, -2324, 32], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
 const REACH = { slab: 1100, fence: 700, shelter: 900, totem: 700, panel: 700, lamp: 700, mast: 900, post: 1100 };
 
 export class Rails {
   constructor(scene, quality) {
     this.scene = scene; this.k = Math.max(.6, quality.lod); this.spots = Object.fromEntries(Object.keys(PART).map(k => [k, []])); this.at = null; this.near = grid(4);
-    const tram = TRACKS.tram.map(l => local(lines(l))), rail = TRACKS.rail.map(l => local(lines(l))); this.track(rail, tram); this.masts(tram); this.stops(); this.platforms();
+    const tram = TRACKS.tram.map(l => local(flat(lines(l)))), rail = TRACKS.rail.map(l => local(sunk(lines(l)))); this.track(rail, tram); this.masts(tram); this.stops(); this.platforms();
     const mat = plain(); this.parts = Object.entries(PART).map(([k, f]) => { const s = new Shape(); f(s); const all = this.spots[k], m = new THREE.InstancedMesh(s.done(), mat, Math.max(1, Math.min(all.length, 1200))); m.frustumCulled = false; m.count = 0; scene.add(m); return { m, all, r: REACH[k] * this.k }; });
   }
   add(o) { o.frustumCulled = false; this.scene.add(o); return o; }
@@ -92,7 +98,7 @@ export class Rails {
     const T = paths().tram; for (const r of T) { wire(r.path, [5.75]); if (r.dir) continue; const back = T.find(q => q.line === r.line && q.dir), o = {};   // one mast between the two tracks
       for (const [x, y, z, dx, dy] of steps(r.path, 5)) { back.path.at(back.path.near(x, y), o); const gap = Math.hypot(o.x - x, o.y - y), mid = gap > 2.6 && gap < 6.5; if (!mid || !free(x, y, 19.9) || !free(x, y, 38)) continue; const mx = (x + o.x) / 2, my = (y + o.y) / 2; seen.add(mx, my, [mx, my]); this.spots.mast.push([mx, my, z, Math.atan2(dy, dx)]); } }
     const wide = grid(40), ok = (x, y) => { for (const q of wide.around(x, y)) if (Math.hypot(q[0] - x, q[1] - y) < 40) return false; return true; };
-    for (const w of WAYS) { const p = local(w); wire(p, [6, 7.1]); for (const [x, y, z, dx, dy] of steps(p, 10)) for (const k of [1, -1]) { const mx = x + dy * 3.1 * k, my = y - dx * 3.1 * k; if (!ok(mx, my) || covered(mx, my) || this.near.has(mx + dy * k, my - dx * k)) continue; wide.add(mx, my, [mx, my]); this.spots.post.push([mx, my, z, Math.atan2(dy, dx) + (k < 0 ? Math.PI : 0)]); break; } }
+    for (const w of WAYS) { const p = local(w); wire(p, [6, 7.1]); for (const [x, y, z, dx, dy] of steps(p, 10)) for (const k of [1, -1]) { const mx = x + dy * 3.1 * k, my = y - dx * 3.1 * k; if (!ok(mx, my) || covered(mx, my) || below(mx, my) || this.near.has(mx + dy * k, my - dx * k)) continue; wide.add(mx, my, [mx, my]); this.spots.post.push([mx, my, z, Math.atan2(dy, dx) + (k < 0 ? Math.PI : 0)]); break; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const far = (520 * this.k).toFixed(0);
     this.add(new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*vec4(position,1.); }', fragmentShader: `uniform vec3 eye; uniform float night; varying vec3 w; void main(){ float d=length(w-eye); if(d>${far}.) discard; gl_FragColor=vec4(vec3(.10,.11,.12),.75*(1.-smoothstep(40.,${far}.,d))); }` })));
   }
