@@ -2,12 +2,12 @@
 // at: where a route should end (an entrance if one is mapped). open: [from, to]. shut: weekday it is closed (1 = Monday). fee: dirhams for a foreign adult.
 import { NAMED } from './monuments.js';
 import { PLACES } from './i18n.js';
+import './stadium-names.js';   // the Olympic stadium's name
 
 // Places the map did not name yet.
-NAMED.push({ id: 'olympic', at: [-6.89117, 33.95711], h: 24 }, { id: 'moulayhassan', at: [-6.82385, 33.9760], h: 24 }, { id: 'almedina', at: [-6.84505, 34.00528], h: 22 },
+NAMED.push({ id: 'moulayhassan', at: [-6.82385, 33.9760], h: 24 }, { id: 'almedina', at: [-6.84505, 34.00528], h: 22 },
   { id: 'parure', at: [-6.83545, 34.03047], h: 8 }, { id: 'essais', at: [-6.84587, 34.00826], h: 10 }, { id: 'consuls', at: [-6.83468, 34.02851], h: 8 }, { id: 'beach', at: [-6.83760, 34.03305], h: 4 });
 Object.assign(PLACES, {
-  olympic: { en: ['Rabat Olympic Stadium', 'Beside the big stadium, about 21,000 seats'], fr: ['Stade olympique de Rabat', 'À côté du grand stade, environ 21 000 places'], ar: ['الملعب الأولمبي بالرباط', 'بجانب الملعب الكبير، نحو 21000 مقعد'] },
   moulayhassan: { en: ['Moulay El Hassan Stadium', 'Home of FUS Rabat in Hay Nahda, about 22,000 seats'], fr: ['Stade Moulay El Hassan', 'Stade du FUS à Hay Nahda, environ 22 000 places'], ar: ['ملعب مولاي الحسن', 'ملعب الفتح الرباطي بحي النهضة، نحو 22000 مقعد'] },
   almedina: { en: ['Al Medina Stadium (Al Barid)', 'In Agdal, reopened in 2025, about 18,000 seats'], fr: ['Stade Al Medina (Al Barid)', 'À Agdal, rouvert en 2025, environ 18 000 places'], ar: ['ملعب المدينة (البريد)', 'بأكدال، أعيد افتتاحه سنة 2025، نحو 18000 مقعد'] },
   parure: { en: ['Museum of Adornment', 'Jewellery and dress, inside the Kasbah of the Udayas'], fr: ['Musée national de la parure', 'Bijoux et costumes, dans la kasbah des Oudayas'], ar: ['المتحف الوطني للحلي', 'حلي وأزياء داخل قصبة الأوداية'] },
