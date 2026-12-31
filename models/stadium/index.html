@@ -1,0 +1,16 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/":"./node_modules/three/"}}</script><script type="module">
+import * as THREE from 'three'; import {buildStadium,triangles} from './stadium.js';
+const q=new URLSearchParams(location.search),V=q.get('v'),night=+q.get('n')||0;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(devicePixelRatio);r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=night?1.0:1.05;document.body.append(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(night?0x111a35:0x9fc3e6);s.fog=new THREE.Fog(s.background,700,2200);
+// tiny gradient sky for reflections
+const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({side:1,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;void main(){vec3 c=p.y>0.?mix(vec3(.95,.9,.82),vec3(.3,.5,.85),sqrt(p.y)):vec3(.35,.31,.26);gl_FragColor=vec4(c*${night?'.16':'.75'},1.);}`})));
+s.environment=new THREE.PMREMGenerator(r).fromScene(es).texture;
+const sun=new THREE.DirectionalLight(night?0x8fa8ff:0xfff0d8,night?.7:2.7);sun.position.set(-190,240,260);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-230,right:230,top:230,bottom:-230,far:900});sun.shadow.bias=-.0006;sun.shadow.normalBias=.4;s.add(sun);
+const gr=new THREE.Mesh(new THREE.CircleGeometry(2500,64).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x7d8560,roughness:1}));gr.position.y=-.4;gr.receiveShadow=true;
+gr.geometry=new THREE.RingGeometry(1,20,96,1).rotateX(-Math.PI/2).scale(125,1,105);s.add(gr);
+const st=buildStadium(THREE,{near:q.get('lod')!=='far'});s.add(st.group);st.update({night,time:4});
+const c=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,1,4000);
+const P={air:[[-60,250,360],[0,8,10]],user:[[120,170,330],[0,15,0]],ground:[[70,9,270],[0,24,0]],close:[[70,20,165],[40,30,100]],inside:[[82,31,46],[-20,8,-6]],top:[[0,520,1],[0,0,0]],far:[[300,420,900],[0,10,0]]}[V];
+c.position.set(...P[0]);c.lookAt(...P[1]);r.render(s,c);document.title='ok '+triangles(st.group)+' tris '+r.info.render.calls+' calls';
+</script>
