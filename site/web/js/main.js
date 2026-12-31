@@ -17,6 +17,8 @@ const phone = matchMedia('(max-width:820px)').matches || navigator.maxTouchPoint
 const quality = pickQuality(phone);
 const HOME = { center: [-6.8262, 34.0232], zoom: phone ? 13.9 : 14.6, pitch: 64, bearing: 118 };
 const LANDMARKS = [...OWN, ...NAMED, ...MONUMENTS];
+// how close to land: gates and small towers are a speck from the usual height
+const LARGE = new Set(['pontm6', 'ponth2', 'zoo', 'medinasale', 'airport', 'marina', 'medina', 'rabatville', 'agdal', 'telecom']), landAt = l => l.land || (LARGE.has(l.id) ? 16.4 : l.h <= 18 ? 18.3 : 17.5);
 let map, city, base = 'sat', sel = null, following = null, tab = null, ready = false, wx = null, names = [], orbit = null, bare = true;
 
 // --- clock: live, or a chosen moment that can run faster
@@ -126,7 +128,7 @@ function onClick(e) {
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
-const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, l.land || 16.4, 60, map.getBearing(), 0); };
+const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, landAt(l), 60, map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
 function select(s) { if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
@@ -238,7 +240,7 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, l.land || 16.4, 62, map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
+  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
   for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || (b[4] || 0) - (a[4] || 0) || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
