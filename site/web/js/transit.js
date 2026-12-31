@@ -66,11 +66,13 @@ export function trams(ms) {
   }
   return out;
 }
+// The timetable copy has no TNR or regular Al Boraq on Fridays: Thursday's times stand in there, as in the guide (route.js). The About text says so.
+const runs = (t, wd) => t.d >> wd & 1 || wd === 4 && t.d >> 3 & 1 && t.r !== 'Al Atlas';
 const prep = t => t.kk || (t.kk = t.k.map(([arr, dep, s, n]) => ({ arr, dep, s, n })));
 export function trainsAt(ms) {
   const out = [], s0 = secOfDay(ms), wd = weekday(ms);
   for (const t of trains) for (const back of [0, 1]) {
-    if (!(t.d >> ((wd + 7 - back) % 7) & 1)) continue;
+    if (!runs(t, (wd + 7 - back) % 7)) continue;
     const now = s0 + back * 86400, k = prep(t);
     if (now < k[0].arr || now > k.at(-1).dep) continue;
     const w = along(k, now), path = shapes[t.s];

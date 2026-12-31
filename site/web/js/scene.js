@@ -21,7 +21,7 @@ const place = (im, i, x, y, z, dx, dy, dz, sx, sy = sx, sz = sx) => {        // 
 const D2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
 
 // one mesh per material: a gate with 80 battlements costs one draw call, not 80
-function bake(g) {
+export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), keep = [];
   g.traverse(o => { if (o === g) return; if (o.isInstancedMesh || o.isLine) { keep.push([o, inv.clone().multiply(o.matrixWorld)]); return; } if (o.isMesh) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   const out = new THREE.Group(); out.position.copy(g.position); out.rotation.copy(g.rotation);

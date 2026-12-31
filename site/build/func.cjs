@@ -4,7 +4,7 @@ const p=await (await b.newContext({viewport:{width:900,height:620}})).newPage();
 await p.addInitScript('{const n=Date.now.bind(Date);const o=(12-new Date(n()).getUTCHours())*36e5;Date.now=()=>n()+o}');
 await p.route('**/api/flights',r=>r.fulfill({json:{at:Date.now()+(12-new Date().getUTCHours())*36e5,source:'t',ac:[{hex:'aaaaa1',flight:'TEST01',reg:'CN-TST',type:'B738',desc:'<img src=x onerror=window.hacked=1>',lat:34.01,lon:-6.86,alt:3000,gs:160,track:75,vr:-600,seen:0}]}}));
 let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)};const txt=s=>p.locator(s).innerText();
-await p.goto(process.argv[2]||'http://localhost:8080/');await p.waitForFunction('window.rabat?.ready',{timeout:45000});await p.waitForTimeout(1500);
+await p.goto(process.argv[2]||'http://localhost:8080/');await p.waitForFunction('window.rabat?.ready',null,{timeout:45000});await p.waitForTimeout(1500);
 T('live planes',await p.evaluate('rabat.live.planes.length')===1);T('trams by day',await p.evaluate('rabat.live.trams.length')>8);T('trains by day',await p.evaluate('rabat.live.trains.length')>0);T('weather shown',/km\/h/.test(await txt('#now')),await txt('#now'));
 await p.fill('#q','hassan');await p.waitForTimeout(200);T('search lists Hassan Tower first',/^Hassan Tower/.test(await p.locator('#hits li').first().innerText()),await txt('#hits'));await p.keyboard.press('Enter');await p.waitForTimeout(300);T('landmark card',/44 m/.test(await txt('#card')));
 for(const [q,w] of [['bab rouah','Bab Rouah'],['chellah','Chellah'],['cathedr','Cathedral'],['lamrissa','Lamrissa'],['شالة','Chellah']]){await p.fill('#q',q);await p.waitForTimeout(150);T('finds '+w,(await txt('#hits')).includes(w),await txt('#hits'))}
