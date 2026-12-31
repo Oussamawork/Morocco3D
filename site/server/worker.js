@@ -24,7 +24,7 @@ export default {
     if (url.pathname === '/api/photo') r = own(req) ? new Response(JSON.stringify({ key: env.ESRI_KEY || null }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } }) : new Response('', { status: 403 });   // the key for the Esri photo: every map page needs it, and Esri only accepts it from this address
     else if (url.pathname.startsWith('/api/')) {
       const key = p => new Request('https://cache.rabat-live.internal' + p);
-      r = await api(url.pathname, { match: p => caches.default.match(key(p)), put: (p, v) => caches.default.put(key(p), v) });
+      r = await api(url.pathname, { match: p => caches.default.match(key(p)), put: (p, v) => caches.default.put(key(p), v) }, { adsb: env.ADSB_KEY });
     } else if (/^\/packs\/[\w-]+\.bin\/\d+-\d+$/.test(url.pathname)) {      // a piece of a bundle, so that a slow phone only loads what it shows
       const [, , name, part] = url.pathname.split('/'), [from, to] = part.split('-').map(Number), f = await env.ASSETS.fetch(new URL('/packs/' + name, url)); if (!f.ok) return new Response('', { status: 404 });
       r = new Response((await f.arrayBuffer()).slice(from, to), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=604800' } });
