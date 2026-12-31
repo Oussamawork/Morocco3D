@@ -104,7 +104,7 @@ export function mohammed6(line) { return (THREE, { near = true, site } = {}) => 
   for (let s = 4; s < W.L; s += near ? 7 : 14) for (const o of [-13.95, 13.95]) { const p = pt(W.at(s), o, -.5); K.put('green', K.box(.9, .7, 1.6), { x: p[0], y: p[1], z: p[2] }); }
   const joints = canvas(THREE, 64, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(90,84,74,.3)'; g.fillRect(0, 0, w, 3); g.fillStyle = 'rgba(90,84,74,.1)'; g.fillRect(8, 0, 6, h); g.fillRect(40, 0, 9, h); }, [1, 1]);
   S.add(K.done('blade'), S.mat({ map: joints, roughness: .8, side: THREE.DoubleSide }, 'vec3(1.,.58,.2)*(.55+.5*exp(-abs(y-60.)/70.))'), 'bridge-towers', 1);
-  S.add(K.done('green'), S.mat({ color: 0xcfd2c8, roughness: .6 }, 'vec3(.12,1.,.34)*9.'), 'green-lights'); S.lamp(K.done('red'), 0xff3b28, 1.6);
+  S.add(K.done('green'), S.mat({ color: 0xcfd2c8, roughness: .6 }, 'vec3(.03,.95,.26)*1.1'), 'green-lights'); S.lamp(K.done('red'), 0xff3b28, 1.6);
   const lm = new THREE.LineBasicMaterial({ color: 0xf4f3ee, transparent: true, opacity: near ? .5 : .75 }), lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); S.g.add(new THREE.LineSegments(lg, lm));
   if (near) S.add(K.done('cable'), S.mat({ color: 0xf6f5f1, roughness: .5 }, 'vec3(1.,.8,.5)*.25'), 'cables');
   finish(THREE, K, S, near); return { group: S.g, update: o => { S.update(o); lm.color.setScalar(.96 - .5 * (o.night || 0)); } };
