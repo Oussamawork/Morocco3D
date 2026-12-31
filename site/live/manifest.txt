@@ -1,4 +1,4 @@
-app.css|13492|6caa09ee
+app.css|13675|ce7c4149
 guide/bus.json|52908|d9ac3698
 index.html|1730|3102845b
 js/bridges.js|15413|0ec990fc
@@ -12,13 +12,13 @@ js/gate-names.js|1686|04f54bf3
 js/gates.js|39049|9bdf5de3
 js/geo.js|2790|25b5de06
 js/guide-data.js|22240|7929fa07
-js/guide.js|15789|178a775b
+js/guide.js|15968|7a21292c
 js/hassan.js|24935|f3e23881
 js/i18n.js|21341|12d564ad
 js/kasbah.js|4096|aaffd275
 js/liveries.js|11953|9310fd4b
 js/loading.js|4067|341256d0
-js/main.js|29603|836ba0da
+js/main.js|29903|a3767c9e
 js/models.js|11569|e4207264
 js/monuments.js|16599|4999d942
 js/oudayas.js|33559|b92bb17c
