@@ -7,7 +7,7 @@ import { MONUMENTS, NAMED } from './monuments.js';
 import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags } from './guide.js';
-import { t, tx, setLang, getLang, firstLang, oneScript, PLACES, SCENES } from './i18n.js';
+import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
 const phone = matchMedia('(max-width:820px)').matches || navigator.maxTouchPoints > 1 && innerWidth < 1100, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -38,7 +38,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
   map.on('error', e => console.warn('map', e.error?.message || e));
   await new Promise(r => map.once('style.load', r)); progress(55);
-  city = new CityLayer(quality); map.addLayer(city, LABELS[0]); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
+  city = new CityLayer(quality); map.addLayer(city, LABELS[1]); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
   city.load().then(() => progress(85)).catch(e => console.error('city data', e));
   requestAnimationFrame(frame);
   await Promise.race([new Promise(r => map.once('idle', r)), new Promise(r => { const i = setInterval(() => { if (city.ready && map.areTilesLoaded()) { clearInterval(i); r(); } }, 250); }), new Promise(r => setTimeout(r, 20000))]);
@@ -46,7 +46,7 @@ async function start() {
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
   if (!phone) openTab('guide');
-  names = await (await grab('data/places.json')).json();
+  names = (await (await grab('data/places.json')).json()).filter(p => !COPIES.has(p[0]));
 }
 
 // --- every frame
@@ -216,6 +216,8 @@ function runScene(k) {
 }
 
 // --- search
+// places that repeat a landmark of this map under a misspelt name, or in the wrong spot
+const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan']);
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
 function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
@@ -223,11 +225,11 @@ function search() {
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
   for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { fly(l.at, 16.4, 66, map.getBearing(), 0); select({ kind: 'mark', id: l.id }); }]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: s.n }); }, -1);
-  for (const [n, c, x, y] of names) add(n, c.replace(/_/g, ' '), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: c.replace(/_/g, ' '), at: [x, y] }); }, .5);
+  for (const [n, c, x, y] of names) add(n, kindOf(c), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
 }
-const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }, choose = i => { const h = hits[i]; if (h) { closeHits(); $('q').blur(); h[3](); } };
+const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }, choose = i => { const h = hits[i]; if (h) { if (tab) openTab(tab); closeHits(); $('q').blur(); h[3](); } };
 $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = e => { const l = e.target.closest('[data-i]'); if (l) { e.preventDefault(); choose(+l.dataset.i); } };
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 

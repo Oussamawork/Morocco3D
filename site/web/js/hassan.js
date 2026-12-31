@@ -2,7 +2,7 @@
 // Known sizes: minaret 16 m square and 44 m high, mosque 183 x 139 m. The other sizes and the position of small parts are read from photographs.
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-function kit(THREE) {
+export function kit(THREE) {
   const V = (x, y) => new THREE.Vector2(x, y), bins = {}, M = new THREE.Matrix4(), C = new THREE.Color();
   // collect pieces per material and merge them, so each monument needs only a few draw calls
   const put = (bin, g0, { x = 0, y = 0, z = 0, ry = 0, c = 0xffffff } = {}) => {
@@ -43,7 +43,7 @@ function sebka(x0, x1, y0, y1, px, py, clear = () => -1e9) {
   } return out;
 }
 
-function canvas(THREE, w, h, draw, size) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (size) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size[0], 1 / size[1]); } return t; }
+export function canvas(THREE, w, h, draw, size) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (size) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size[0], 1 / size[1]); } return t; }
 const rgb = (c, k) => `rgb(${c.map(v => Math.round(Math.min(255, v * k))).join()})`;
 // courses of cut stone, each block slightly different; `gap` draws the joints
 const ashlar = (THREE, base, rows, cols, size, joint, vary) => canvas(THREE, 1024, 1024, (g, W, H) => {
@@ -64,7 +64,7 @@ function surface(THREE, site, night, o = {}, flood) {
   };
   m.customProgramCacheKey = () => 'hassan' + (flood || '') + !!site; return m;
 }
-function stage(THREE, site) {
+export function stage(THREE, site) {
   const g = new THREE.Group(), night = { value: 0 }, lamps = [];
   const add = (geo, mat, name, cast) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.userData.cast = !!cast; g.add(m); return m; };
   const many = (geo, mat, name, list, cast) => { const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); list.forEach(([x, y, z, sx, sy, r, col], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r || 0), new THREE.Vector3(sx, sy, sx))); if (col) m.setColorAt(i, c.setRGB(...col)); }); m.name = name; m.userData.cast = !!cast; g.add(m); return m; };
@@ -75,23 +75,24 @@ function stage(THREE, site) {
 
 const H = 44, W = 16.2;
 // openings and reliefs of the four faces, shared by the carved version and the painted far version
-function towerFace(kind) {
+function towerFace(side) {
+  const kind = side % 2, v = side >> 1;   // every side has its own arch and net
   const u0 = 28.2, u1 = 43.5, l0 = 14.7, l1 = 24.9, wide = 5.2, a = [-3.47, 0, 3.47].map(x => [x, 2.95]), top = curve(2.95, .72), clear = x => { for (const [c, w] of a) if (Math.abs(x - c) < w / 2 + .22) return 32 + top(Math.min(Math.abs(x - c), w / 2 - .02)) + .42; return 32; };
-  const upper = { rect: rect(-wide, u0, wide, u1), arches: a.map(([c, w]) => arch(c, w, u0 + .03, 32, .72, 5, 1.05)), net: sebka(-wide + .05, wide - .05, 32, u1, kind ? 1.16 : 1.3, kind ? .92 : 1.02, clear) };
+  const upper = { rect: rect(-wide, u0, wide, u1), arches: a.map(([c, w]) => arch(c, w, u0 + .03, 32, .72, v ? 4 : 5, 1.05)), net: sebka(-wide + .05, wide - .05, 32, u1, [1.3, 1.16, 1.04, 1.48][side], [1.02, .92, .86, 1.14][side], clear) };
   const lower = { rect: rect(-5.1, l0, 5.1, l1) };
   if (!kind) { // north and south: horseshoe arch inside a lobed halo
-    lower.outer = arch(0, 8.1, l0 + .03, 18.9, .56, 8, 1); lower.inner = arch(0, 4.9, l0 + .03, 18.6, .6, 0, 1, .2);
+    lower.outer = arch(0, v ? 7.2 : 8.1, l0 + .03, v ? 19.6 : 18.9, v ? .6 : .56, v ? 6 : 8, 1); lower.inner = arch(0, 4.9, l0 + .03, 18.6, .6, 0, 1, .2);
     lower.small = [-1.02, 0, 1.02].map(c => arch(c, .74, l0 + .05, 17.6, .7, 3, .9)); lower.net = sebka(-1.62, 1.62, 18.4, 21.1, .82, .62); lower.panel = rect(-1.7, l0 + .02, 1.7, 21.3);
   } else { // east and west: one tall lambrequin arch
-    lower.outer = arch(0, 6, l0 + .03, 19, 1.02, 11, .95); lower.inner = null; lower.small = [-.98, .98].map(c => arch(c, 1.5, l0 + .05, 17.4, .8, 4, .95)); lower.net = sebka(-1.85, 1.85, 19.2, 22, .93, .68); lower.panel = rect(-1.95, l0 + .02, 1.95, 22.2);
+    lower.outer = v ? arch(0, 7.4, l0 + .03, 18.6, .78, 9, 1) : arch(0, 6, l0 + .03, 19, 1.02, 11, .95); lower.inner = null; lower.small = [-.98, .98].map(c => arch(c, 1.5, l0 + .05, 17.4, .8, 4, .95)); lower.net = sebka(-1.85, 1.85, 19.2, 22, .93, .68); lower.panel = rect(-1.95, l0 + .02, 1.95, 22.2);
   }
   const slits = kind ? [[-3.4, 9.2, .3, 1.3], [2.9, 11.6, .3, 1.5]] : [[0, 13, .28, 1.2]];
   return { upper, lower, slits, window: arch(0, 1.05, u0 + .05, 30, .56), door: kind ? null : arch(0, 1.7, .05, 1.75, .56, 0, 1, .15) };
 }
 function towerNear(THREE, K) {
-  const stone = 0xffffff, deep = 0xa98d7c, faces = [towerFace(0), towerFace(1)];
+  const stone = 0xffffff, deep = 0xa98d7c, faces = [0, 1, 2, 3].map(towerFace);
   for (let f = 0; f < 4; f++) {
-    const F = faces[f % 2], ry = f * Math.PI / 2, at = d => ({ x: Math.sin(ry) * (W / 2 - d), z: Math.cos(ry) * (W / 2 - d), ry }), put = (g, d, c = stone, bin = 'stone') => K.put(bin, g, { ...at(d), c });
+    const F = faces[f], ry = f * Math.PI / 2, at = d => ({ x: Math.sin(ry) * (W / 2 - d), z: Math.cos(ry) * (W / 2 - d), ry }), put = (g, d, c = stone, bin = 'stone') => K.put(bin, g, { ...at(d), c });
     const slit = F.slits.map(([x, y, w, h]) => rect(x - w / 2, y, x + w / 2, y + h));
     put(K.plate(rect(-W / 2, 0, W / 2, H - .3), [F.upper.rect, F.lower.rect, ...slit, ...(F.door ? [F.door] : [])], .42), 0);
     // upper field: net above three lobed arches standing on marble shafts
@@ -115,8 +116,8 @@ function towerFar(THREE, K, S) {
   for (let f = 0; f < 2; f++) {
     const F = towerFace(f), tex = canvas(THREE, 512, 1024, (g, w, h) => {
       const X = x => (x + W / 2) / W * w, Y = y => h - y / H * h, fill = (p, c) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.fill(); };
-      for (let j = 0; j < 110; j++) for (let i = 0; i < 18; i++) { g.fillStyle = rgb([190, 122, 82], .92 + hash(i, j) * .16); g.fillRect(i * w / 18, j * h / 110, w / 18 + 1, h / 110 + 1); }
-      const d = '#6f4028', m = '#a5663f'; fill(F.upper.rect, '#b5744c'); F.upper.arches.forEach(p => fill(p, m)); F.upper.net.forEach(p => fill(p, d)); fill(F.window, '#2a1a12'); fill(F.lower.rect, '#b06d45'); fill(F.lower.outer, m); if (F.lower.inner) fill(F.lower.inner, '#8d5535'); F.lower.small.forEach(p => fill(p, d)); F.lower.net.forEach(p => fill(p, d)); if (F.door) fill(F.door, '#3a2417');
+      for (let j = 0; j < 110; j++) for (let i = 0; i < 18; i++) { g.fillStyle = rgb([200, 163, 119], .92 + hash(i, j) * .16); g.fillRect(i * w / 18, j * h / 110, w / 18 + 1, h / 110 + 1); }
+      const d = '#7a5a3a', m = '#ab8457'; fill(F.upper.rect, '#bd9465'); F.upper.arches.forEach(p => fill(p, m)); F.upper.net.forEach(p => fill(p, d)); fill(F.window, '#2a1a12'); fill(F.lower.rect, '#b98f61'); fill(F.lower.outer, m); if (F.lower.inner) fill(F.lower.inner, '#97714a'); F.lower.small.forEach(p => fill(p, d)); F.lower.net.forEach(p => fill(p, d)); if (F.door) fill(F.door, '#3a2417');
       g.fillStyle = '#e9e0d2'; for (const y of [14.6, 28.1]) g.fillRect(X(-5.3), Y(y), X(5.3) - X(-5.3), 4);
     });
     const k = 'far' + f; for (const r of [0, 2]) { const ry = (f + r) * Math.PI / 2, q = new THREE.PlaneGeometry(W, H).translate(0, H / 2, 0); K.put(k, q, { x: Math.sin(ry) * W / 2, z: Math.cos(ry) * W / 2, ry }); }
@@ -133,7 +134,7 @@ function columnField() {
   return out;
 }
 export function buildHassan(THREE, { near = true, site = null } = {}) {
-  const K = kit(THREE), S = stage(THREE, site), brick = ashlar(THREE, [196, 138, 102], 20, 8, [8, 8], 'rgba(96,58,36,.42)', .17), pale = ashlar(THREE, [226, 212, 194], 10, 5, [8, 8], 'rgba(120,100,80,.3)', .12);
+  const K = kit(THREE), S = stage(THREE, site), brick = ashlar(THREE, [208, 172, 128], 20, 8, [8, 8], 'rgba(104,74,46,.42)', .16), pale = ashlar(THREE, [226, 212, 194], 10, 5, [8, 8], 'rgba(120,100,80,.3)', .12);
   if (near) towerNear(THREE, K); else towerFar(THREE, K, S);
   S.add(K.done('stone'), S.mat({ map: brick }, GLOW.tower), 'tower', near);
   if (K.bins.marble) S.add(K.done('marble'), S.mat({ roughness: .6 }, GLOW.tower), 'shafts'); delete K.bins.marble; if (K.bins.iron) S.add(K.done('iron'), S.mat(), 'rod');
@@ -145,9 +146,9 @@ export function buildHassan(THREE, { near = true, site = null } = {}) {
   const pave = canvas(THREE, 512, 512, (g, w) => { const n = 8, s = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = .94 + hash(i, j) * .1; g.fillStyle = rgb([205, 193, 174], k); g.fillRect(i * s, j * s, s, s); g.strokeStyle = 'rgba(90,78,64,.4)'; g.strokeRect(i * s, j * s, s, s); } g.fillStyle = 'rgba(120,122,120,.45)'; g.fillRect(0, 0, w, 12); g.fillRect(0, 0, 12, w); }, [6.35, 6.35]);
   K.put('floor', K.box(142, 11, 190), { y: -11, z: 81 }); K.put('floor', K.box(142, 11, 56), { y: -11, z: 204 }); southSide(THREE, K, near); S.add(K.done('floor'), S.mat({ map: pave }, GLOW.floor), 'esplanade').renderOrder = -2;
   const nave = S.mat({ map: pale, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, GLOW.floor); K.put('nave', K.box(7, .04, 162), { z: 95 }); K.put('nave', K.box(6, .04, 60), { x: 34.9, z: 146 }); S.add(K.done('nave'), nave, 'nave').renderOrder = -1.9;
-  S.add(K.done('marble'), S.mat({ map: MARBLE(THREE), roughness: .62 }, GLOW.white), 'pavilion', 1); S.add(K.done('sand'), S.mat({ map: OCHRE(THREE) }, GLOW.wall), 'mosque', 1); S.add(K.done('roof'), S.mat({ map: TILES(THREE), roughness: .38 }, GLOW.floor), 'mosque-roof', 1); if (near) S.add(K.done('band'), BAND(THREE, S), 'carved-band');
+  S.add(K.done('marble'), S.mat({ map: MARBLE(THREE), roughness: .62, color: new THREE.Color(1.3, 1.3, 1.28) }, GLOW.white), 'pavilion', 1); S.add(K.done('sand'), S.mat({ map: OCHRE(THREE) }, GLOW.wall), 'mosque', 1); S.add(K.done('roof'), S.mat({ map: TILES(THREE), roughness: .38 }, GLOW.floor), 'mosque-roof', 1); if (near) S.add(K.done('band'), BAND(THREE, S), 'carved-band');
   // what is left of the mosque's earth walls
-  const earth = canvas(THREE, 512, 512, (g, w) => { g.fillStyle = '#bf8453'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3000; i++) { g.fillStyle = i % 2 ? 'rgba(90,50,25,.13)' : 'rgba(240,200,150,.12)'; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 3 + hash(i, 3) * 16, 2 + hash(i, 4) * 5); } g.fillStyle = 'rgba(60,32,16,.75)'; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) g.fillRect(20 + x * 85 + y % 2 * 40, 30 + y * 102, 11, 11); }, [6, 6]);
+  const earth = canvas(THREE, 512, 512, (g, w) => { g.fillStyle = '#c29b6d'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3000; i++) { g.fillStyle = i % 2 ? 'rgba(90,50,25,.13)' : 'rgba(240,200,150,.12)'; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 3 + hash(i, 3) * 16, 2 + hash(i, 4) * 5); } g.fillStyle = 'rgba(60,32,16,.75)'; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) g.fillRect(20 + x * 85 + y % 2 * 40, 30 + y * 102, 11, 11); }, [6, 6]);
   const wall = (x0, z0, x1, z1, lo, hi, seed, t = 1.7) => { const L = Math.hypot(x1 - x0, z1 - z0), st = near ? 1.6 : 6, n = Math.round(L / st), ry = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const f = (i + .5) / n, s = f * L, q = .5 + .28 * Math.sin(s * .13 + seed) + .22 * Math.sin(s * .41 + seed * 3) + (hash(i, seed) - .5) * .16; const h = lo + (hi - lo) * Math.max(0, q); if (h < .35) continue; K.put('earth', K.box(L / n + .02, h, t), { x: x0 + (x1 - x0) * f, z: z0 + (z1 - z0) * f, ry }); } };
   wall(-70, -13, -13, -13, .6, 5, 1); wall(13, -13, 43, -13, .4, 3.2, 2); wall(47, -13, 55, -13, 5, 11.5, 7, 2.4); wall(56, -13, 70, -13, .3, 2.6, 5); wall(-70, -12, -70, 72, .8, 5.4, 3); wall(-70, 84, -70, 174, .8, 4.6, 4); wall(70, -12, 70, 96, .5, 3.4, 6); wall(70, 108, 70, 172, .6, 4.4, 8);
   S.add(K.done('earth'), S.mat({ map: earth }, GLOW.wall), 'ruined-walls', 1);
@@ -178,7 +179,7 @@ function facade(THREE, K, near, ry, dist, bays, len, { cx = 0, cz = 0, wall: WAL
   }
 const BAND = (THREE, S) => S.mat({ map: canvas(THREE, 256, 64, (g, w, h) => { g.fillStyle = '#efe7d6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3a283'; g.lineWidth = 4; for (let k = 0; k < 2; k++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, h / 2 + Math.sin(x / w * TAU * 2 + k * Math.PI) * h * .32); g.stroke(); } }, [.12, 1]) }, GLOW.white);
 const TILES = THREE => canvas(THREE, 128, 256, (g, w, h) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) { g.fillStyle = rgb([22, 104, 68], .85 + hash(i, j) * .35); g.fillRect(i * 32, j * 32, 32, 32); g.fillStyle = 'rgba(0,20,10,.55)'; g.fillRect(i * 32, j * 32, 7, 32); g.fillStyle = 'rgba(190,240,210,.25)'; g.fillRect(i * 32 + 15, j * 32, 6, 32); g.fillStyle = 'rgba(0,20,10,.35)'; g.fillRect(i * 32, j * 32 + 28, 32, 4); } }, [1.6, 3.2]);
-const MARBLE = THREE => ashlar(THREE, [244, 239, 229], 14, 4, [8, 8], 'rgba(150,140,125,.28)', .05), OCHRE = THREE => ashlar(THREE, [205, 160, 104], 14, 6, [8, 8], 'rgba(110,75,40,.45)', .14);
+const MARBLE = THREE => ashlar(THREE, [253, 251, 246], 14, 4, [8, 8], 'rgba(160,155,145,.24)', .03), OCHRE = THREE => ashlar(THREE, [205, 160, 104], 14, 6, [8, 8], 'rgba(110,75,40,.45)', .14);
 const balustrade = (K, y0, x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const y of [.12, .95]) K.put('marble', K.box(L, .09, .12).translate(0, y, 0), { x, z, ry, y: y0 }); for (let i = 0; i <= L / .3; i++) K.put('marble', K.box(.07, .9, .07).translate(-L / 2 + i * .3, .1, 0), { x, z, ry, y: y0 }); };
 // South edge of the esplanade: the open pavilion facing the Mausoleum, and between them the lower mosque with its green roofs
 function southSide(THREE, K, near) {

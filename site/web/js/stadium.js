@@ -1,8 +1,8 @@
 // Prince Moulay Abdellah Stadium, Rabat. Procedural model, metres, y up, long axis on x, "Kop" on -x.
-// Facade: 48 rows x 100 bays x 4 = 19,200 folded aluminium triangles, the published count.
+// Facade: folded aluminium triangles that leave open triangles between them. 26 rows, sized so the lattice reads like the photographs (the real one has about 19,200 pieces).
 // Overall size, height and roof opening are estimates from published photographs.
 const TAU = Math.PI * 2;
-export const SPEC = { a: 142, b: 121, h: 50, rows: 48, bays: 100, openA: 52, openB: 38 };
+export const SPEC = { a: 142, b: 121, h: 50, rows: 26, bays: 100, openA: 52, openB: 38 };
 
 const radius = (phi, a, b, n) => Math.pow(Math.pow(Math.abs(Math.cos(phi)) / a, n) + Math.pow(Math.abs(Math.sin(phi)) / b, n), -1 / n);
 const ring = (phi, a, b, n, y) => { const r = radius(phi, a, b, n); return [Math.cos(phi) * r, y, Math.sin(phi) * r]; };
@@ -69,21 +69,24 @@ const seatCanvas = () => canvas(64, 64, (g) => { g.fillStyle = '#8d8a86'; g.fill
 
 function facade(THREE, near) {
   const { rows, bays } = SPEC, ang = evenAngles(bays, SPEC.a, SPEC.b, N_OUT), m = new Mesher(), led = new Mesher();
-  for (let j = 0; j < rows; j++) for (let i = 0; i < bays; i++) for (let k = 0; k < 2; k++) {
-    // two slender wedges per bay, pointing opposite ways and mirrored in the next bay, so they join into long lozenges; the gaps are the dark triangles
-    const flip = (i + k) % 2, p0 = ang[i], p1 = ang[i + 1], pa = flip ? p1 : p0, pb = flip ? p0 : p1;
-    const tc = (j + .25 + k * .5) / rows, open = .41 + .16 * Math.sin(p0 * 3 + tc * 9) + .10 * (hash(i, j * 2 + k) - .5) + .22 * smooth(.72, .95, tc) + .16 * smooth(.2, 0, tc);
-    const hw = Math.min(.98, open) / rows * .5, fold = .75 + .3 * Math.sin(p0 * 2 - tc * 6);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < bays; i++) {
+    // one folded triangle per bay, mirrored in the next bay and in the next row, so they join into lozenges; the gaps are the open triangles
+    const flip = (i + j) % 2, k = 1, p0 = ang[i], p1 = ang[i + 1], pa = flip ? p1 : p0, pb = flip ? p0 : p1;
+    const tc = (j + .5) / rows, open = .8 + .1 * Math.sin(p0 * 3 + tc * 9) + .08 * (hash(i, j * 2 + k) - .5) + .2 * smooth(.76, .95, tc);
+    const hw = Math.min(1.1, open) / rows * .5, fold = .95 + .3 * Math.sin(p0 * 2 - tc * 6);
     const apex = shell(pa, tc, .15), up = shell(pb, Math.min(1, tc + hw), .1), dn = shell(pb, Math.max(0, tc - hw), .1), mid = shell(pb, tc, fold);
-    const v = .92 + .12 * hash(i + 7, j * 3 + k), col = [.74 * v, .625 * v, .45 * v];
+    const v = .92 + .12 * hash(i + 7, j * 3 + k), col = [.8 * v, .735 * v, .62 * v];
     const uv = [i / bays, tc];
     if (flip) { m.tri(apex, mid, up, col, uv, uv, uv); m.tri(apex, dn, mid, col, uv, uv, uv); } else { m.tri(apex, up, mid, col, uv, uv, uv); m.tri(apex, mid, dn, col, uv, uv, uv); }
-    if (near) { // LED pixel bar along each fold line
-      const e = .13 / rows, a2 = shell(pa, tc + e, .3), a1 = shell(pa, tc - e, .3), b2 = shell(pb, tc + e, fold + .14), b1 = shell(pb, tc - e, fold + .14);
+    if (near) { // the slim frame across each open triangle
+      const a3 = shell(pb, tc + .5 / rows, .12), b3 = shell(pa, tc + .5 / rows, .12), c3 = shell(mix(pa, pb, .5), tc + .3 / rows, .12); m.bar(a3, b3, .16, [.62, .57, .48]); m.bar(b3, c3, .12, [.55, .5, .43]);
+    }
+    { // LED pixel bar along each fold line
+      const e = (near ? .16 : .2) / rows, a2 = shell(pa, tc + e, .3), a1 = shell(pa, tc - e, .3), b2 = shell(pb, tc + e, fold + .14), b1 = shell(pb, tc - e, fold + .14);
       const ua = [(i + flip) / bays, tc], ub = [(i + 1 - flip) / bays, tc]; led.quad(a1, b1, b2, a2, [1, 1, 1], [ua, ub, ub, ua]);
     }
   }
-  return { panels: m.geo(THREE), led: near ? led.geo(THREE) : null };
+  return { panels: m.geo(THREE), led: led.geo(THREE) };
 }
 
 function backing(THREE) { // the dark inner wall and floor edges that show through the gaps
@@ -154,10 +157,6 @@ function base(THREE, near) {
   band(m, 34, 2.4, 34, 12, [.24, .23, .22]); band(m, 24, 7.1, 36, 7.1, warm); band(m, 36, 7, 24, 7, [.4, .38, .34]);
   for (const c of [0, 30, 60, 90]) band(glow, 33.6, 2.6, 33.6, 6.8, i => i % 2 ? [1, .74, .36] : [.9, .62, .28], (c - 5 + S) % S, (c - 5 + S) % S + 10); // glazed gates
   const cols = near ? 100 : 50; for (let i = 0; i < cols; i++) { const p = i / cols * TAU; m.bar(o(p, 30, 2.4), o(p, 24.6, 8.2), .9, warm); if (near) m.bar(o(p, 30, 2.4), o(p + TAU / cols * .5, 25, 8.2), .45, [.5, .47, .41]); }
-  if (near) for (let i = 0; i < 72; i++) { // folded canopies around the forecourt
-    if (i % 18 < 4) continue; const p = i / 72 * TAU, q = (i + .94) / 72 * TAU, h = (p + q) / 2, w = [.86, .84, .8]; const A = o(p, -11, 5.2), B = o(p, -3, 5.8), C = o(q, -3, 5.8), D = o(q, -11, 5.2), M1 = o(h, -11, 6.3), M2 = o(h, -3, 6.9);
-    m.quad(A, B, M2, M1, w); m.quad(M1, M2, C, D, w); m.quad(M1, M2, B, A, w); m.quad(D, C, M2, M1, w); m.bar(o(h, -7, 2.4), o(h, -7, 6.4), .35, [.5, .5, .5]);
-  }
   return { m: m.geo(THREE), glow: glow.geo(THREE) };
 }
 
@@ -189,7 +188,7 @@ export function buildStadium(THREE, { near = true, site = null } = {}) {
     fragmentShader: `varying vec2 v; uniform float time,night; void main(){ float a=v.x*6.28318;
       float gold=.55+.45*sin(a*10.+v.y*26.-time*.9); vec3 c=vec3(1.,.72,.34)*gold;
       float w=smoothstep(.25,.9,sin(a*2.+v.y*5.-time*.22)); vec3 flag=mix(vec3(.95,.06,.08),vec3(.02,.72,.28),step(.0,sin(a*8.+v.y*12.)));
-      c=mix(c,flag,w*.85); float px=.6+.4*step(.35,fract(v.x*600.)); gl_FragColor=vec4(c*px*night*.95,1.); }` }), 'led').castShadow = false;
+      c=mix(c,flag,w*.85); float px=.6+.4*step(.35,fract(v.x*600.)); gl_FragColor=vec4(c*px*night*1.35,1.); }` }), 'led').castShadow = false;
   const back = std({ side: THREE.DoubleSide }); back.emissive = new THREE.Color(1, .55, .2); back.emissiveIntensity = 0; add(backing(THREE), back, 'inner-wall');
   const r = roof(THREE, near), mem = std({ side: THREE.DoubleSide, roughness: .7 }); mem.emissive = new THREE.Color(.8, .78, .7); mem.emissiveIntensity = 0;
   add(r.mem, mem, 'membrane'); const rim = std({ side: THREE.DoubleSide, transparent: true, opacity: .78, roughness: .3 }); add(r.rim, rim, 'translucent-ring'); add(r.steel, std({ metalness: .3, roughness: .5, side: THREE.DoubleSide }), 'steel');
