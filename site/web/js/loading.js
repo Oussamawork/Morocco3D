@@ -33,7 +33,7 @@ function pill(text, act) {
   if (box._t === text + !!act) { box.hidden = false; return; } box._t = text + !!act; box.textContent = text; box.hidden = false;
   if (act) { const b = document.createElement('button'); b.textContent = say('again'); b.style.cssText = 'margin-inline-start:10px;font-weight:600;text-decoration:underline;min-height:28px'; b.onclick = act; box.append(b); }
 }
-const FIRST = 9e6;   // about what the first view needs
+const FIRST = 4e6;   // about what the first view needs
 export const progress = p => { bar = Math.max(bar, p); const b = $('bar'); if (b) b.style.width = bar + '%'; };
 export function trackLoad() {
   const t0 = performance.now(), i = setInterval(() => { const l = $('loadt'); if (!l || net.stop) return clearInterval(i); progress(Math.min(95, 5 + 90 * net.got / FIRST));
