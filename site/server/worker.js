@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { count, stats } from './stats.js';
 const page = '<!doctype html><meta name="viewport" content="width=device-width"><title>Rabat Live</title><body style="font:18px system-ui;margin:15vh auto;max-width:28em;padding:0 20px;background:#0c2a57;color:#fff"><h1 style="font-weight:600">Rabat Live</h1><p>This prototype is private. Open it with the full link you were given.';
 const same = (a, b) => { if (!a || a.length !== b.length) return false; let d = 0; for (let i = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };
 // The guide's walking network may be left out of a release: then it comes from this project's public repository, at a fixed commit,
@@ -15,6 +16,8 @@ async function walk(ctx) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), given = url.searchParams.get('k'), cookie = /(?:^|;\s*)rl=([\w-]+)/.exec(req.headers.get('cookie') || '')?.[1];
+    if (url.pathname === '/stats' && req.method === 'GET') return stats(req, env, url);
+    if (url.pathname === '/api/count' && req.method === 'POST') return same(cookie, env.ACCESS_KEY) ? count(req, env) : new Response('', { status: 403 });
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('', { status: 405 });
     if (given !== null && same(given, env.ACCESS_KEY)) { url.searchParams.delete('k'); return new Response(null, { status: 302, headers: { location: url.pathname + url.search, 'set-cookie': `rl=${env.ACCESS_KEY}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } }); }
     if (!same(cookie, env.ACCESS_KEY)) return new Response(page, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });

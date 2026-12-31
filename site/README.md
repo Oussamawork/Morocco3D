@@ -23,3 +23,11 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `web/js/tracks.js` the mapped tracks, made by `build/tracks.py` from Overture data (OpenStreetMap, ODbL) that `build/ovpull.py` downloads. Run it again when a line is extended.
 - The map data gives no running side: trains are drawn on the right-hand track, which is an assumption. Positions are calculated from timetables.
 - `node test/vehicles.cjs URL FOLDER [night] [car ...]` takes a picture of every car.
+
+## Visitor numbers
+
+- `web/js/count.js` and two short lines in `index.html` report what happened (a visit, a place opened, a loading problem); `server/stats.js` adds it to a total per day and shows the private page `/stats`. The tables are in `server/stats.sql`.
+- Only totals are kept: no IP address, browser text, link or visitor number, and countries are not joined with devices or places. Keep it that way, and keep the note under About true.
+- The Worker needs the D1 binding `COUNTS` (database `rabat-visitors`, stored in the EU). List it in the metadata of every release. Without it the map works, but nothing is counted.
+- `/stats` has its own key. The database holds only its SHA-256 fingerprint, in the table `settings`. To change the key, replace the fingerprint.
+- Automated browsers are not counted, so the checks do not change the numbers. A new place or tour needs a name in `server/stats.js`; without one its id is shown.
