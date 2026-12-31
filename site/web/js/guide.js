@@ -27,7 +27,7 @@ function draw() {
 }
 function frame(pts) {
   if (!pts.length) return; const W = innerWidth, H = innerHeight, small = W < 821, x = pts.map(p => p[0]), y = pts.map(p => p[1]);
-  app.stop(); app.map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small ? { top: H * .62, bottom: 150, left: 30, right: 30 } : { top: 90, bottom: 120, left: document.dir === 'rtl' ? 290 : 345, right: document.dir === 'rtl' ? 345 : 290 }, pitch: 30, bearing: 0, maxZoom: 17, duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1600 });
+  app.stop(); app.map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small ? { top: H * .62, bottom: 150, left: 30, right: 30 } : { top: 90, bottom: 120, left: document.dir === 'rtl' ? 290 : 430, right: document.dir === 'rtl' ? 430 : 290 }, pitch: 30, bearing: 0, maxZoom: 17, duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1600 });
 }
 async function find() {
   const id = ++turn; res = null; opt = 0; draw(); if (!from || !to) return redraw(); state = 'working'; redraw();
