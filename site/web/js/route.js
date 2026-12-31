@@ -87,8 +87,9 @@ function rides(p, t, wd, only) {
   if (p.mode === 'tram') { const [a, b] = hours(p.line); for (const r of paths().tram) { if (r.line !== p.line) continue; const i = r.stops.findIndex(s => s.n === p.n), S = r.stops[i], ready = Math.max(t, a + S.arr); if (t > b + S.arr || ready > t + 1800) continue; const gap = every(p.line, ready, wd), dep = ready + gap / 2;
     for (let j = i + 1; j < r.stops.length; j++) { const e = r.stops[j]; out.push([find('tram', e.n, p.line), { mode: 'tram', line: p.line, to: r.to, dep, arr: dep + e.arr - S.dep, count: j - i, gap, path: r.path, s0: S.s, s1: e.s }]); } } }
   else if (p.mode === 'train' && only !== 'tram') { const { trains, shapes } = paths();
-    for (const r of trains) { if (!(r.d >> wd & 1)) continue; const i = r.k.findIndex(k => k[3] === p.n); if (i < 0 || r.k[i][1] < t + BOARD || r.k[i][1] > t + 5400) continue;
-      for (let j = i + 1; j < r.k.length; j++) { const o = find('train', r.k[j][3]); if (o) out.push([o, { mode: 'train', line: r.r, to: r.to, dep: r.k[i][1], arr: r.k[j][0], wait: r.k[i][1] - t, count: j - i, path: shapes[r.s], s0: r.k[i][2], s1: r.k[j][2] }]); } } }
+    for (const r of trains) { const lent = wd === 4 && !(r.d >> 4 & 1) && r.d >> 3 & 1 && r.r !== 'Al Atlas'; if (!(r.d >> wd & 1) && !lent) continue;   // the timetable copy has no TNR or regular Al Boraq on Fridays: Thursday's times stand in, and the guide says so
+      const i = r.k.findIndex(k => k[3] === p.n); if (i < 0 || r.k[i][1] < t + BOARD || r.k[i][1] > t + 5400) continue;
+      for (let j = i + 1; j < r.k.length; j++) { const o = find('train', r.k[j][3]); if (o) out.push([o, { mode: 'train', lent, line: r.r, to: r.to, dep: r.k[i][1], arr: r.k[j][0], wait: r.k[i][1] - t, count: j - i, path: shapes[r.s], s0: r.k[i][2], s1: r.k[j][2] }]); } } }
   else if (p.mode === 'bus') { const o = stops.find(s => s.mode === 'bus' && s !== p); const dep = buses(p.n, wd).find(d => d >= t + BOARD && d < t + 7200); if (dep) out.push([o, { mode: 'bus', to: o.n, dep, arr: dep + BUS.ride, wait: dep - t, count: 1 }]); }
   return out;
 }
@@ -117,16 +118,18 @@ export function plan(from, to, ms) {
   const best = (at, only) => {                      // the same arrival with the latest start, so nobody stands waiting for an hour
     const r = ride(at, only); if (!r) return null; let spare = r.steps.reduce((s, x) => s + (x.wait ? x.wait - BOARD - 30 : 0), 0);
     for (; spare > 240; spare -= 240) { const q = dayStart(at + spare * 1e3) === dayStart(at) && ride(at + spare * 1e3, only); if (q && q.end <= r.end + 6e4 && q.kind === r.kind) return q; } return r; };
-  // Airport bus plus a petit taxi: late flights land when no tram or train meets the bus. Taxi time is a guess at 20 km/h and 5 minutes to find one.
+  // Airport bus plus a petit taxi: late flights land when no tram or train meets the bus. Taxi times are a guess at 20 km/h and 5 minutes to find one.
   const cab = t => {
     const out = air(a), S = platforms(), hub = S.find(s => s.mode === 'bus' && s.n !== 'airport'), port = S.at(-1); if (!out && !air(b)) return null;
     const m = reachOf(out ? B : A, hub.q).m, drive = 300 + m / 5.6, day = dayStart(t), T = secOfDay(t); if (m < 1200) return null;
     const dep = buses(out ? 'airport' : hub.n, weekday(t)).find(d => d >= T + BOARD + (out ? 0 : drive) && d < T + 7200); if (!dep) return null;
     const taxi = { mode: 'taxi', m, from: out ? hub : null, to: out ? null : hub, geo: null }, bus = { mode: 'bus', to: out ? hub : port, from: out ? port : hub, dep, arr: dep + BUS.ride, wait: BOARD, count: 1, geo: null };
     const s0 = dep - BOARD - (out ? 0 : drive), s1 = dep + BUS.ride + (out ? drive : 0); return { kind: out ? 'bus+taxi' : 'taxi+bus', secs: s1 - s0, foot: 0, go: day + s0 * 1e3, end: day + s1 * 1e3, steps: out ? [bus, taxi] : [taxi, bus] }; };
+  const taxi = { kind: 'taxi', secs: 300 + w.m / 5.6, foot: 0, go: ms, end: ms + (300 + w.m / 5.6) * 1e3, steps: [{ mode: 'taxi', m: w.m, from: null, to: null, geo: null }] };
   const at = t => { const o = []; for (const r of [best(t), best(t, 'tram'), cab(t)]) if (r && !o.some(x => x.kind === r.kind)) o.push(r); return o; };
   let all = at(ms), later = false, none = false; if (!all.length && foot.secs > 900) { for (let k = 1; k <= 48 && !all.length; k++) all = at(ms + k * 18e5); later = all.length > 0; none = !later && foot.secs > 1800; }
-  const out = all.filter(r => r.secs < foot.secs * 1.15); if (!out.length) later = false; if (w.m < 5500 || !out.length && w.m < 9000) out.push(foot);
+  const out = all.filter(r => r.secs < foot.secs * 1.15); if (!out.length) later = false; if (w.m < 5500) out.push(foot);
+  if (!air(a) && !air(b) && foot.secs > 1800 && (later || !out.some(o => o !== foot))) out.push(taxi);          // a long walk is no answer by itself, least of all at night
   const rank = o => o === foot && later && foot.secs > 2400 ? Infinity : o.end;
   return { options: out.sort((p, q) => rank(p) - rank(q)), later, none, metres: w.m, far: [a, b].some(p => p.off > 400 && !air(p)), airport: air(a) || air(b) };
 }

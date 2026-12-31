@@ -25,11 +25,11 @@ export function startGuide(a) {
 }
 function draw() {
   const o = res?.options[opt], f = (o?.steps || []).filter(s => s.geo).map(s => ({ type: 'Feature', properties: { mode: s.mode, color: COLOR(s) }, geometry: { type: 'LineString', coordinates: s.geo } }));
-  app.map.getSource('route').setData({ type: 'FeatureCollection', features: f }); return f.flatMap(x => x.geometry.coordinates);
+  app.map.getSource('route').setData({ type: 'FeatureCollection', features: f }); return o ? [from.at, ...f.flatMap(x => x.geometry.coordinates), to.at] : [];
 }
 function frame(pts) {
-  if (!pts.length) return; const W = innerWidth, H = innerHeight, small = W < 821, x = pts.map(p => p[0]), y = pts.map(p => p[1]);
-  app.stop(); app.map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small ? { top: H * .62, bottom: 150, left: 30, right: 30 } : { top: 90, bottom: 120, left: document.dir === 'rtl' ? 290 : 430, right: document.dir === 'rtl' ? 430 : 290 }, pitch: 30, bearing: 0, maxZoom: 17, duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1600 });
+  if (!pts.length) return; const W = innerWidth, H = innerHeight, small = W < 821, under = document.getElementById('panel').getBoundingClientRect().bottom + 32, over = H - document.getElementById('time').getBoundingClientRect().top + 10, x = pts.map(p => p[0]), y = pts.map(p => p[1]);
+  app.stop(); app.map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small ? { top: Math.min(under, H - over - 40), bottom: over, left: 40, right: 40 } : { top: 90, bottom: 120, left: document.dir === 'rtl' ? 290 : 430, right: document.dir === 'rtl' ? 430 : 290 }, pitch: small ? 0 : 30, bearing: 0, maxZoom: 17, duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1600 });
 }
 async function find() {
   const id = ++turn; res = null; opt = 0; draw(); if (!from || !to) return redraw(); state = 'working'; redraw();
@@ -74,20 +74,20 @@ const lines = () => paths().tram.filter(r => !r.dir).map(r => `<details><summary
 const pause = s => s.wait > 420 ? G('wait', { n: Math.round(s.wait / 60) }) + '. ' : '';
 function step(s, i, all) {
   const last = i === all.length - 1; if (s.mode === 'walk') { const o = { n: minutes(s.m), m: dist(s.m), p: s.to ? bdi(place(s.to)) : '' }; return s.to && !last ? G('w_to', o) : G('w_end', o); }
-  if (s.mode === 'taxi') return G(s.to ? 'x_to' : 'x_end', { n: Math.max(1, Math.round(s.m / 1000)), p: bdi(place(s.to || s.from)) });
+  if (s.mode === 'taxi') return G(s.to ? 'x_to' : s.from ? 'x_end' : 'x_all', { n: Math.max(1, Math.round(s.m / 1000)), p: s.to || s.from ? bdi(place(s.to || s.from)) : '' });
   if (s.mode === 'tram') return `${G('t_ride', { l: s.line, d: bdi(name(s.dir)), c: s.count === 1 ? G('stop1') : G('stops', { n: s.count }) })}<small>${G('every', { n: Math.round(s.gap / 60) })}. ${G('t_off', { p: bdi(name(s.to.n)), n: Math.max(1, Math.round((s.arr - s.dep) / 60)) })}</small>`;
   if (s.mode === 'train') return `${G('tr_ride', { l: esc(s.line), d: bdi(name(s.dir)), a: hhmmSec(s.dep), b: hhmmSec(s.arr) })}<small>${pause(s)}${G('t_off', { p: bdi(name(s.to.n)), n: Math.max(1, Math.round((s.arr - s.dep) / 60)) })}</small>`;
   return `${G('b_ride', { p: bdi(place(s.to)), a: hhmmSec(s.dep), b: hhmmSec(s.arr) })}<small>${pause(s)}${G('b_fare')}</small>`;
 }
 function route(p) {
-  const o = res?.options[opt], soon = res?.later && res.options.find(x => x.kind !== 'walk'), km = res ? Math.max(1, Math.round(res.metres / 1000)) : 0, chip = (k, l) => `<button data-c="${k}">${l}</button>`;
+  const o = res?.options[opt], soon = res?.later && res.options.find(x => x.kind !== 'walk' && x.kind !== 'taxi'), km = res ? Math.max(1, Math.round(res.metres / 1000)) : 0, chip = (k, l) => `<button data-c="${k}">${l}</button>`;
   const el = document.activeElement, typing = p.contains(el) && el.matches('.g-f input') ? [el.id, el.value, el.selectionStart, el.selectionEnd] : null;   // a route can arrive while the next place is being typed
   p.innerHTML = head(G('plan')) + `<div class="g-f"><label for="g-from">${G('from')}</label><input id="g-from" autocomplete="off" placeholder="${G('type')}" value="${esc(from?.n || '')}"><ul id="g-from-l" hidden></ul>
     <label for="g-to">${G('dest')}</label><input id="g-to" autocomplete="off" placeholder="${G('type')}" value="${esc(to?.n || '')}"><ul id="g-to-l" hidden></ul><div class="g-k">${chip('me', G('mine')) + chip('map', G('pick')) + chip('air', G('air')) + chip('swap', G('swap'))}</div></div>`
     + `<div aria-live="polite">${picking ? `<p class="g-m">${G('picking')}</p>` : state ? `<p class="g-m">${G(state)}</p>` : ''}</div>`
     + (soon ? `<p class="g-m g-w">${G(dayStart(soon.go) === dayStart(res.ms) ? 'later' : 'tomorrow', { t: hhmm(soon.go) })}</p>` : '')
-    + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k === 'taxi' ? 'taxi1' : k)).join(' + ')}</small><small dir="ltr">${hhmm(x.go)}–${hhmm(x.end)}</small></button>`).join('')}</div><p class="g-m"><b>${G('leave', { t: hhmm(o.go), a: hhmm(o.end) })}</b></p><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}<p class="g-c">${G('est')}</p>` : '')
-    + (res ? `<p class="g-c">${res.airport ? G('taxiair') : km > 1 ? G(res.none ? 'nostop' : 'taxi', { n: km }) : ''}</p>${GUIDE[to?.id]?.cat === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : ''}` : '');
+    + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k === 'taxi' ? 'taxi1' : k)).join(' + ')}</small><small dir="ltr">${hhmm(x.go)}–${hhmm(x.end)}</small></button>`).join('')}</div><p class="g-m"><b>${G('leave', { t: hhmm(o.go), a: hhmm(o.end) })}</b></p><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}${o.steps.some(s => s.lent) ? unsure('u_fri') : ''}<p class="g-c">${G('est')}</p>` : '')
+    + (res ? `<p class="g-c">${res.airport ? G('taxiair') : km > 1 ? G(res.none ? 'nostop' : res.options.some(x => x.kind === 'taxi') ? 'meter' : 'taxi', { n: km }) : ''}</p>${GUIDE[to?.id]?.cat === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : ''}` : '');
   wire(p); field(p, 'g-from', () => from, v => { from = v; picking = false; }); field(p, 'g-to', () => to, v => { to = v; });
   if (typing) { const i = p.querySelector('#' + typing[0]); i.focus(); i.value = typing[1]; i.setSelectionRange(typing[2], typing[3]); i.oninput(); }
   const act = { me: locate, map: () => { picking = !picking; app.select(null); redraw(); }, air: () => { from = airport; find(); }, swap: () => { [from, to] = [to, from]; find(); } }; for (const b of p.querySelectorAll('[data-c]')) b.onclick = act[b.dataset.c];
