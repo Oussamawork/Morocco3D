@@ -12,9 +12,11 @@ import './stadium-names.js';
 import { buildTower, PODIUM } from './towers.js';
 import { riverBridges, liftRoads } from './bridges.js';
 import { paths } from './transit.js';
+import { farKasbah, Z0 } from './kasbah.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
 // pad: areas of ground to level, as a circle (r, at), rectangles in the model's frame (rects) or an outline (poly). clear: outlines whose plain building boxes go away. more: a second model on the same spot.
+// load: fetches the detailed version when someone comes near; build is then the far one only.
 // at, poly and clear are metres east and north of the landmark.
 const SITE = 43;   // ground level of the sports complex
 const DETAIL = {
@@ -24,6 +26,7 @@ const DETAIL = {
     more: { build: buildStadiumSite, turn: 0, z: SITE, ball: [560, 20], reach: 900, sink: 0 } },
   hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: [{ z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }], clear: [[[-72.7, -17.3], [58.8, 46.2], [167.1, -178.1], [35.6, -241.6]]] },
   tower: { build: buildTower, turn: 0, z: 2, h: 250, ball: [170, 125], reach: 900, sink: 0, pad: [{ z: 1.9, soft: 12, poly: PODIUM }], clear: [PODIUM.map(p => p.map(v => v * 1.1))] },
+  udayas: { build: farKasbah, load: () => import('./oudayas.js').then(m => m.buildKasbah), turn: 0, z: Z0, h: 22, ball: [270, 8], reach: 520, long: 130, sink: 0 },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 const ml = window.maplibregl;
@@ -58,17 +61,17 @@ City.prototype.build = async function (t, ...a) {
   }
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
-function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0 }) {
+function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
-  const put = near => { const m = build(THREE, { near, site }); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
+  const put = (near, make = build) => { const m = make(THREE, { near, site, lite: city.q.lod < .5 }); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
   const far = put(false), sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
-  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = from * city.q.lod; let near = null;
+  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = from * city.q.lod; let near = null, asked = false;
   return { update: () => {
     const d = Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
-    if (!near && d < reach * 1.25) near = put(true);
+    if (!near && d < reach * 1.25) { if (!load) near = put(true); else if (!asked) { asked = true; load().then(f => { near = put(true, f); city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
     const close = near && d < reach * (near.group.visible ? 1.1 : 1); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
   } };

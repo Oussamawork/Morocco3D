@@ -232,3 +232,4 @@ export function buildMausoleum(THREE, { near = true, site = null } = {}) {
   S.add(K.done('gold'), S.mat({ color: 0xd9a63a, roughness: .35, metalness: .35 }, GLOW.field), 'gilding'); S.add(K.done('dark'), S.mat({ roughness: .5 }, GLOW.field), 'details'); const wd = new THREE.MeshBasicMaterial({ color: 0x3a3128 }); S.add(K.done('glow'), wd, 'drum-windows');
   const update = s => { S.update(s); wd.color.setRGB(.06 + .9 * s.night, .05 + .6 * s.night, .04 + .28 * s.night); }; update({ night: 0 }); return { group: S.g, update };
 }
+export { arch, sebka, rect };
