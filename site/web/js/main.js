@@ -122,8 +122,8 @@ function onClick(e) {
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
-const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); fly(l.at, id === 'stadium' ? 15.8 : 16.4, 60, map.getBearing(), 0); select({ kind: 'mark', id }); };
-const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: n }); };
+const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, id === 'stadium' ? 15.8 : 16.4, 60, map.getBearing(), 0); };
+const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
 function select(s) { if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
 // --- card
@@ -197,7 +197,9 @@ const ABOUT = {
 // --- scenes
 let toastT;
 function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
-const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
+// On a phone the open card covers the lower part: aim for the part of the map above it. The card grows once the nearest stops are known.
+const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 90 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
+const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
   const d = dayStart(simNow()), s = sunTimes(d); select(null); if (phone && tab) openTab(tab);
@@ -225,14 +227,14 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { fly(l.at, 16.4, 66, map.getBearing(), 0); select({ kind: 'mark', id: l.id }); }]); break; }
-  for (const s of tramStops) add(s.n, t('stopn'), () => { fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: s.n }); }, -1);
-  for (const [n, c, x, y] of names) add(n, kindOf(c), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); }, .5);
-  hits = out.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, 16.4, 66, map.getBearing(), 0); }, l.id === 'stadium']); break; }
+  for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
+  for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
+  hits = out.sort((a, b) => a[0] - b[0] || !!b[4] - !!a[4] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
 }
 const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }, choose = i => { const h = hits[i]; if (h) { if (tab) openTab(tab); closeHits(); $('q').blur(); h[3](); } };
-$('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = e => { const l = e.target.closest('[data-i]'); if (l) { e.preventDefault(); choose(+l.dataset.i); } };
+$('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = $('hits').onmousedown = e => e.preventDefault(); $('hits').onclick = e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); };   // on click: closing the list earlier lets a tap fall through to the button behind it
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
 function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }

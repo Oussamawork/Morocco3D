@@ -1,12 +1,17 @@
 // Ways to get from one point to another: on foot, by tram, by train and by the airport bus. Everything runs in the browser.
 // The walking network comes from OpenStreetMap (build/walknet.py), trams from announced frequencies, trains from an unofficial timetable copy.
-import { toLocal, toLngLat, secOfDay, weekday, clamp } from './geo.js';
+import { toLocal, toLngLat, secOfDay, dayStart, weekday, clamp } from './geo.js';
 import { paths, hours, every } from './transit.js';
+const BOARD = 180;                                  // seconds to be at the platform before a train or bus with a set time
 const PACE = 1.25;                                  // metres per second on foot, an easy walk
 const FACTOR = [1, 1.5, .95, 1.12, 1.5];            // street, steps, footpath, big road, road whose pavement is mapped apart: how willingly a path is taken
 export const STATIONS = { 'Rabat Ville': [-6.83688, 34.016], 'Rabat Agdal': [-6.85763, 34.00104], 'Rabat Riad': [-6.88257, 33.96405], 'Salé': [-6.81552, 34.03856], 'Salé Tabriquet': [-6.80509, 34.05227], 'Témara': [-6.93048, 33.91735] };
 export const AIRPORT = [-6.7515, 34.048];
-const BUS = { ride: 50 * 60, wait: 10 * 60 };       // ALSA bus between the airport and Rabat Agdal station
+// ALSA bus between the airport and Rabat Agdal station: times of day as printed on alsa.ma, read on 31 December 2026, taken as departures.
+const CITY = '6:00 6:30 7:00 7:35 8:10 8:45 9:20 9:50 10:20 10:55 11:20 11:45 12:10 12:35 12:55 13:15 13:35 13:55 14:15 14:35 14:55 15:20 15:45 16:10 16:30 16:50 17:10 17:30 19:20 19:40 20:00 20:20 20:40 21:00 21:20 21:40 22:00 22:20 22:40 23:00';
+const AIR = '6:45 7:15 7:45 8:35 9:05 9:35 10:05 10:30 10:55 11:20 11:45 12:05 12:25 12:45 13:05 13:25 13:45 14:05 14:30 14:55 15:20 15:40 16:00 16:20 16:40 17:05 17:30 19:20 19:40 20:00 20:20 20:40 21:00 21:20 21:40 22:00 22:20 22:40 23:00 23:20 23:40 24:00';
+const secs = s => s.split(' ').map(x => { const [h, m] = x.split(':'); return h * 3600 + m * 60; }), BUS = { ride: 50 * 60, city: secs(CITY), air: secs(AIR) };
+const buses = (n, wd) => n !== 'airport' ? BUS.city : wd === 0 || wd === 4 ? [21600, ...BUS.air] : BUS.air;       // the 6:00 from the airport runs on Monday and Friday only
 
 let N = null, asked = null;
 export const loadNet = () => asked ||= fetch('guide/walk.bin').then(r => { if (!r.ok) throw new Error('walk ' + r.status); return r.arrayBuffer(); }).then(setNet).catch(e => { asked = null; throw e; });
@@ -79,12 +84,12 @@ const walk = m => m / PACE, weigh = m => walk(m) * 1.35 + Math.max(0, m - 1200) 
 // Rides that start at platform p at time t (seconds of the day): [platform, ride].
 function rides(p, t, wd, only) {
   const out = [], find = (mode, n, l) => stops.find(s => s.mode === mode && s.n === n && s.line === l);
-  if (p.mode === 'tram') { const [a, b] = hours(p.line); for (const r of paths().tram) { if (r.line !== p.line) continue; const i = r.stops.findIndex(s => s.n === p.n), S = r.stops[i], ready = Math.max(t, a + S.arr); if (t > b + S.arr) continue; const gap = every(p.line, ready, wd), dep = ready + gap / 2;
-    for (let j = i + 1; j < r.stops.length; j++) { const e = r.stops[j]; out.push([find('tram', e.n, p.line), { mode: 'tram', line: p.line, to: r.to, dep, arr: dep + e.arr - S.dep, count: j - i, gap, early: ready > t + 60, path: r.path, s0: S.s, s1: e.s }]); } } }
+  if (p.mode === 'tram') { const [a, b] = hours(p.line); for (const r of paths().tram) { if (r.line !== p.line) continue; const i = r.stops.findIndex(s => s.n === p.n), S = r.stops[i], ready = Math.max(t, a + S.arr); if (t > b + S.arr || ready > t + 1800) continue; const gap = every(p.line, ready, wd), dep = ready + gap / 2;
+    for (let j = i + 1; j < r.stops.length; j++) { const e = r.stops[j]; out.push([find('tram', e.n, p.line), { mode: 'tram', line: p.line, to: r.to, dep, arr: dep + e.arr - S.dep, count: j - i, gap, path: r.path, s0: S.s, s1: e.s }]); } } }
   else if (p.mode === 'train' && only !== 'tram') { const { trains, shapes } = paths();
-    for (const r of trains) { if (!(r.d >> wd & 1)) continue; const i = r.k.findIndex(k => k[3] === p.n); if (i < 0 || r.k[i][1] < t + 180 || r.k[i][1] > t + 5400) continue;
-      for (let j = i + 1; j < r.k.length; j++) { const o = find('train', r.k[j][3]); if (o) out.push([o, { mode: 'train', line: r.r, to: r.to, dep: r.k[i][1], arr: r.k[j][0], count: j - i, path: shapes[r.s], s0: r.k[i][2], s1: r.k[j][2] }]); } } }
-  else if (p.mode === 'bus') { const o = stops.find(s => s.mode === 'bus' && s !== p); if (t > 6 * 3600 && t < 22 * 3600) out.push([o, { mode: 'bus', to: o.n, dep: t + BUS.wait, arr: t + BUS.wait + BUS.ride, count: 1 }]); }
+    for (const r of trains) { if (!(r.d >> wd & 1)) continue; const i = r.k.findIndex(k => k[3] === p.n); if (i < 0 || r.k[i][1] < t + BOARD || r.k[i][1] > t + 5400) continue;
+      for (let j = i + 1; j < r.k.length; j++) { const o = find('train', r.k[j][3]); if (o) out.push([o, { mode: 'train', line: r.r, to: r.to, dep: r.k[i][1], arr: r.k[j][0], wait: r.k[i][1] - t, count: j - i, path: shapes[r.s], s0: r.k[i][2], s1: r.k[j][2] }]); } } }
+  else if (p.mode === 'bus') { const o = stops.find(s => s.mode === 'bus' && s !== p); const dep = buses(p.n, wd).find(d => d >= t + BOARD && d < t + 7200); if (dep) out.push([o, { mode: 'bus', to: o.n, dep, arr: dep + BUS.ride, wait: dep - t, count: 1 }]); }
   return out;
 }
 const slice = (path, a, b) => { const o = [], p = {}, n = Math.max(2, Math.ceil(Math.abs(b - a) / 25)); for (let i = 0; i <= n; i++) { path.at(a + (b - a) * i / n, p); o.push(toLngLat(p.x, p.y)); } return o; };
@@ -101,16 +106,29 @@ function transit(A, B, from, to, t0, wd, only) {
   const steps = [{ mode: 'walk', m: best.w.m, from: best.s, to: null, geo: best.w.near ? null : line(B, best.s.q).reverse() }]; let s = best.s;
   for (;;) { const L = lab[s.i]; if (L.ride) { steps.unshift({ ...L.ride, dir: L.ride.to, from: L.prev, to: s, geo: L.ride.path ? slice(L.ride.path, L.ride.s0, L.ride.s1) : null}); s = L.prev; } else if (L.prev) { if (L.w > 30) steps.unshift({ mode: 'walk', m: L.w, from: L.prev, to: s, geo: line(tree(L.prev.q, 1100), s.q) }); s = L.prev; } else { steps.unshift({ mode: 'walk', m: L.w, from: null, to: s, geo: s.n === 'airport' ? null : line(A, s.q) }); break; } }
   const list = steps.filter(x => x.mode !== 'walk' || x.m > 25), foot = list.reduce((a, x) => a + (x.mode === 'walk' ? x.m : 0), 0), mid = list.filter(x => x.mode !== 'walk');
-  return { kind: mid.map(x => x.mode).filter((m, i, a) => a.indexOf(m) === i).join('+'), secs: best.t - t0, foot, steps: list, late: mid.some(x => x.early) };
+  return { kind: mid.map(x => x.mode).filter((m, i, a) => a.indexOf(m) === i).join('+'), secs: best.t - t0, foot, steps: list };
 }
-// from and to: [lon, lat]; ms: when to leave. Returns the sensible options, quickest first.
+// from and to: [lon, lat]; ms: the earliest moment to leave. Returns the sensible options, first to arrive first. Each has go (when to leave) and end, in ms.
+// If nothing useful runs then, it looks up to a day ahead for the first ride (later: true). none: true when no line gets you closer at any hour.
 export function plan(from, to, ms) {
-  const a = snap(from), b = snap(to), A = tree(a, 1e9), B = tree(b, 1e9), w = reachOf(A, b), t0 = secOfDay(ms), wd = weekday(ms), out = [], air = p => platforms() && atAirport(p);
-  const foot = { kind: 'walk', secs: walk(w.m), foot: w.m, steps: [{ mode: 'walk', m: w.m, from: null, to: null, geo: line(A, b) }] };
-  const add = r => { if (r && r.foot < w.m * .85 && r.secs < foot.secs * 1.15 && !out.some(o => o.kind === r.kind)) out.push(r); };
-  add(transit(A, B, from, to, t0, wd)); add(transit(A, B, from, to, t0, wd, 'tram'));
-  if (w.m < 5500 || !out.length && w.m < 9000) out.push(foot);
-  return { options: out.sort((p, q) => p.secs - q.secs), metres: w.m, straight: Math.hypot(a.X - b.X, a.Y - b.Y), far: [a, b].some(p => p.off > 400 && !air(p)), airport: air(a) || air(b) };
+  const a = snap(from), b = snap(to), A = tree(a, 1e9), B = tree(b, 1e9), w = reachOf(A, b), air = p => platforms() && atAirport(p);
+  const foot = { kind: 'walk', secs: walk(w.m), foot: w.m, go: ms, end: ms + walk(w.m) * 1e3, steps: [{ mode: 'walk', m: w.m, from: null, to: null, geo: line(A, b) }] };
+  const ride = (at, only) => { const r = transit(A, B, from, to, secOfDay(at), weekday(at), only); return r && r.foot < w.m * .85 ? { ...r, go: at, end: at + r.secs * 1e3 } : null; };
+  const best = (at, only) => {                      // the same arrival with the latest start, so nobody stands waiting for an hour
+    const r = ride(at, only); if (!r) return null; let spare = r.steps.reduce((s, x) => s + (x.wait ? x.wait - BOARD - 30 : 0), 0);
+    for (; spare > 240; spare -= 240) { const q = dayStart(at + spare * 1e3) === dayStart(at) && ride(at + spare * 1e3, only); if (q && q.end <= r.end + 6e4 && q.kind === r.kind) return q; } return r; };
+  // Airport bus plus a petit taxi: late flights land when no tram or train meets the bus. Taxi time is a guess at 20 km/h and 5 minutes to find one.
+  const cab = t => {
+    const out = air(a), S = platforms(), hub = S.find(s => s.mode === 'bus' && s.n !== 'airport'), port = S.at(-1); if (!out && !air(b)) return null;
+    const m = reachOf(out ? B : A, hub.q).m, drive = 300 + m / 5.6, day = dayStart(t), T = secOfDay(t); if (m < 1200) return null;
+    const dep = buses(out ? 'airport' : hub.n, weekday(t)).find(d => d >= T + BOARD + (out ? 0 : drive) && d < T + 7200); if (!dep) return null;
+    const taxi = { mode: 'taxi', m, from: out ? hub : null, to: out ? null : hub, geo: null }, bus = { mode: 'bus', to: out ? hub : port, from: out ? port : hub, dep, arr: dep + BUS.ride, wait: BOARD, count: 1, geo: null };
+    const s0 = dep - BOARD - (out ? 0 : drive), s1 = dep + BUS.ride + (out ? drive : 0); return { kind: out ? 'bus+taxi' : 'taxi+bus', secs: s1 - s0, foot: 0, go: day + s0 * 1e3, end: day + s1 * 1e3, steps: out ? [bus, taxi] : [taxi, bus] }; };
+  const at = t => { const o = []; for (const r of [best(t), best(t, 'tram'), cab(t)]) if (r && !o.some(x => x.kind === r.kind)) o.push(r); return o; };
+  let all = at(ms), later = false, none = false; if (!all.length && foot.secs > 900) { for (let k = 1; k <= 48 && !all.length; k++) all = at(ms + k * 18e5); later = all.length > 0; none = !later && foot.secs > 1800; }
+  const out = all.filter(r => r.secs < foot.secs * 1.15); if (!out.length) later = false; if (w.m < 5500 || !out.length && w.m < 9000) out.push(foot);
+  const rank = o => o === foot && later && foot.secs > 2400 ? Infinity : o.end;
+  return { options: out.sort((p, q) => rank(p) - rank(q)), later, none, metres: w.m, far: [a, b].some(p => p.off > 400 && !air(p)), airport: air(a) || air(b) };
 }
 // The closest tram stops and stations on foot, nearest first.
 export function nearby(at, n = 3) { const T = tree(snap(at), 4500), seen = new Set(); return platforms().filter(s => s.mode !== 'bus').map(s => ({ s, m: reachOf(T, s.q).m, d: reachOf(T, s.q).d })).filter(x => x.d < 4500).sort((a, b) => a.m - b.m).filter(x => { const k = x.s.mode + x.s.n; return !seen.has(k) && seen.add(k); }).slice(0, n); }
