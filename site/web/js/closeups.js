@@ -14,6 +14,7 @@ import { buildTheatre, GROUNDS } from './theatre.js';
 import { riverBridges, liftRoads } from './bridges.js';
 import { paths } from './transit.js';
 import { farKasbah, Z0 } from './kasbah.js';
+import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
 // pad: areas of ground to level, as a circle (r, at), rectangles in the model's frame (rects) or an outline (poly). clear: outlines whose plain building boxes go away. more: a second model on the same spot.
@@ -31,6 +32,9 @@ const DETAIL = {
   theatre: { build: buildTheatre, turn: 0, z: 1.4, h: 34, ball: [215, 14], reach: 700, sink: 0, pad: [{ z: 1.2, soft: 10, poly: GROUNDS }], clear: [[[-85, 60], [70, 60], [70, -30], [50, -95], [20, -95], [15, -30], [-85, -5], [-140, 20], [-140, 60]]] },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
+// the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
+const CHELLAH = { id: 'chellah', at: [-6.8216, 34.0062] }, SPOTS = [...LANDMARKS, CHELLAH];
+DETAIL.chellah = { clear: [[[-146, 84], [-141, 79], [-132, 89], [-161, 113], [-168, 108]], [[-158, 58], [-140, 52], [-130, 66], [-146, 80]], [[42, 38], [60, -16], [90, -16], [90, 12], [76, 52], [60, 52]], [[126, 48], [146, 48], [146, 92], [126, 92]], [[165, 130], [179, 116], [200, 136], [185, 150]]] };
 const ml = window.maplibregl;
 
 // Metres from a point to an outline, 0 inside it.
@@ -55,7 +59,7 @@ if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load)
 const { build } = City.prototype;
 City.prototype.build = async function (t, ...a) {
   await build.call(this, t, ...a); const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
-  for (const l of LANDMARKS) {
+  for (const l of SPOTS) {
     const D = DETAIL[l.id]; if (!D?.clear) continue; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) continue;
     const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
     for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
@@ -104,6 +108,26 @@ CityLayer.prototype.lights = function (roads) {
 CityLayer.prototype.cars = function (roads) { liftRoads(roads, this.lifted); return cars.call(this, roads); };
 // the old plain cable bridge goes away
 CityLayer.prototype.heritage = function (...a) { const n = this.scene.children.length, r = heritage.apply(this, a); for (const o of this.scene.children.slice(n)) { let old = false; o.traverse(q => { old ||= q.isLineSegments; }); if (old) this.scene.remove(o); } return r; };
+
+// The Chellah: its stretch of the old rampart is drawn apart, so that it can give way to the detailed version.
+const { heritage: older } = CityLayer.prototype;
+CityLayer.prototype.heritage = function (walls, ...a) {
+  const [x, y] = toLocal(...CHELLAH.at), mine = p => Math.hypot(p[0] - x, p[1] - y - 90) < 260 && (p[0] - x) * .72 - (p[1] - y) * .7 > -210, own = { w: walls.w.filter(l => mine(l[0])), t: walls.t.filter(mine) }, still = o => { o.traverse(q => { q.frustumCulled = false; }); this.scene.add(o); return o; };
+  older.call(this, { w: walls.w.filter(l => !mine(l[0])), t: walls.t.filter(t => !mine(t)) }, ...a);
+  const E = [], L = []; for (const l of own.w) for (let i = 0; i + 1 < l.length; i++) { E.push(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]); L.push(l[i][2], 7); }
+  const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = 900 * this.q.lod; let near = null, busy = false, casts = null;
+  const fetchIt = async () => {
+    busy = true; let m; try { m = await import('./chellah.js'); } catch { setTimeout(() => { busy = false; }, 15000); return; }
+    const g = new THREE.Group(), n = m.buildChellah(THREE, { near: this.q.lod > .5, site: { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL: U.sun } }); g.position.set(x, y, 0); g.rotation.x = Math.PI / 2; g.add(n.group); g.updateMatrixWorld(true); casts = new THREE.Group();
+    n.group.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.userData.base == null) return; const sh = flatShadow(); sh.uniforms.base.value = o.userData.base; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; casts.add(k); });
+    this.scene.add(g, casts); near = { ...n, group: g }; this.map.triggerRepaint();
+  };
+  this.closeups.push({ update: () => {
+    const d = Math.max(0, Math.hypot(x - this.eye.x, y + 90 - this.eye.y, 40 - this.eye.z) - 200), on = this.map.getZoom() > 12.3; if (!near && !busy && on && d < reach * 1.25) fetchIt();
+    const close = !!near && on && d < reach * (near.group.visible ? 1.1 : 1), sun = this.wallShade.visible && d < 3000; if (near) { near.group.visible = close && this.frustum.intersectsSphere(ball); casts.visible = near.group.visible && sun; if (near.group.visible) near.update({ night: state.night, time: performance.now() / 1000 }); }
+    for (const o of far) o.visible = on && !close; shade.visible = sun; for (const l of old) { l.body.visible = !close; if (close) l.shadow.visible = false; }
+  } });
+};
 
 // The big tree file comes last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
