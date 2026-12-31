@@ -4,7 +4,7 @@ import { toLocal, ground, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { d, say, label } from './dock.js';
 const $ = id => document.getElementById(id), rad = Math.PI / 180, AREA = [-7.05, 33.86, -6.62, 34.15];   // the part of the map that has a city
-let a, mode = 'off', watch = null, fix = null, at = null, dir = null, seen = 0, told = false, stale = false, prev = 0, dot, ring = '', compass = 0;   // mode: off, wait, free (dot only), on (centred), turn (centred and turning)
+let a, mode = 'off', watch = null, fix = null, at = null, dir = null, seen = 0, told = false, stale = false, asking = false, prev = 0, dot, ring = '', compass = 0;   // mode: off, wait, free (dot only), on (centred), turn (centred and turning)
 export const here = () => mode === 'on' || mode === 'turn';
 const metres = m => { const ar = getLang() === 'ar'; return m < 1000 ? `${Math.round(m / 10) * 10} ${ar ? 'م' : 'm'}` : `${(m / 1000).toFixed(1)} ${ar ? 'كم' : 'km'}`; };
 const canTurn = () => 'DeviceOrientationEvent' in window && matchMedia('(pointer:coarse)').matches;
@@ -30,7 +30,7 @@ function listen() {
   quiet(); if (!navigator.geolocation) return stop('none'); seen = performance.now();
   watch = navigator.geolocation.watchPosition(got, e => { if (e.code === 1) stop('denied'); else if (mode === 'wait') stop('none'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
 }
-function stop(why) { quiet(); fix = at = dir = null; ring = ''; dot.hidden = true; a.map.getSource('me').setData({ type: 'FeatureCollection', features: [] }); removeEventListener('deviceorientationabsolute', face); removeEventListener('deviceorientation', face); set('off'); say(why ? d(why) : ''); }
+function stop(why) { quiet(); fix = at = dir = null; ring = ''; stale = false; dot.classList.remove('old'); dot.hidden = true; a.map.getSource('me').setData({ type: 'FeatureCollection', features: [] }); removeEventListener('deviceorientationabsolute', face); removeEventListener('deviceorientation', face); set('off'); say(why ? d(why) : ''); }
 function got(p) {
   const { longitude: x, latitude: y, accuracy: r, heading: h, speed: v } = p.coords; if (mode === 'off') return;
   if (x < AREA[0] || x > AREA[2] || y < AREA[1] || y > AREA[3]) return stop('outside');
@@ -59,10 +59,10 @@ const circle = (x, y, r) => { const [k, l] = [r / (111320 * Math.cos(y * rad)), 
 export function meFrame(now) {
   const dt = clamp((now - prev) / 1000, 0, .1); prev = now; if (!at || !fix || mode === 'off') return; const m = a.map, k = 1 - Math.exp(-dt * 3);
   at = Math.hypot(fix.x - at[0], fix.y - at[1]) > .003 ? [fix.x, fix.y] : [at[0] + (fix.x - at[0]) * k, at[1] + (fix.y - at[1]) * k];
-  if (!stale && now - seen > 45000) { stale = true; dot.classList.add('old'); say(d('lost')); }
+  if (!stale && !asking && now - seen > 45000) { asking = true; navigator.geolocation.getCurrentPosition(p => { asking = false; got(p); }, () => { asking = false; if (mode === 'off' || performance.now() - seen < 45000) return; stale = true; dot.classList.add('old'); say(d('lost')); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); }   // silence can also mean that the visitor stands still: ask before saying that the signal is gone
   const key = [at[0].toFixed(6), at[1].toFixed(6), Math.round(fix.r)].join(); if (key !== ring) { ring = key; m.getSource('me').setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(...at, clamp(fix.r, 4, 5000))] } }); }
   const see = a.city.project(...toLocal(...at), ground(...at) + 1, o); dot.hidden = !see; if (!see) return;
-  dot.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px)`; const f = dot.firstChild; f.hidden = dir == null; if (dir != null) f.style.transform = `rotateX(${Math.min(70, m.getPitch()).toFixed(0)}deg) rotateZ(${(dir - m.getBearing()).toFixed(1)}deg)`;
+  dot.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px)`; const f = dot.firstChild; f.hidden = dir == null; if (dir != null) f.style.transform = `rotateX(${Math.min(52, m.getPitch()).toFixed(0)}deg) rotateZ(${(dir - m.getBearing()).toFixed(1)}deg)`;
   if (!here() || m.isMoving()) return;                                  // never fight with a finger or a flight
   const [X, Y] = middle(), far = Math.hypot(o.x - X, o.y - Y), move = {}; if (mode === 'turn' && dir != null) { const b = ((dir - m.getBearing()) % 360 + 540) % 360 - 180; if (Math.abs(b) > 1.5) move.bearing = m.getBearing() + b * k; }
   if (far > 1.5) { const p = m.unproject([o.x, o.y]), q = m.unproject([o.x + (X - o.x) * k, o.y + (Y - o.y) * k]), c = m.getCenter(), j = clamp(1, 0, .01 / (Math.hypot(p.lng - q.lng, p.lat - q.lat) || 1)); move.center = [c.lng + (p.lng - q.lng) * j, c.lat + (p.lat - q.lat) * j]; }
