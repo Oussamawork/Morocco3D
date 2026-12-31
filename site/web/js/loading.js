@@ -1,6 +1,7 @@
 // What the visitor sees while the map is still arriving, and the lighter version for weak phones and slow lines.
 import { net } from './packs.js';
 import { getLang } from './i18n.js';
+import { count } from './count.js';
 
 const SAY = {
   en: { got: '{n} MB loaded', slow: 'Slow connection. The map will appear in a moment.', more: 'Loading the rest of the map', bad: 'Part of the map did not arrive.', again: 'Try again', gone: 'This phone ran out of graphics memory. Close other tabs and reload the page.' },
@@ -20,7 +21,7 @@ export function choose(phone) {
 // a lost graphics context: start again in the light version, and stop after three times
 export function watchGraphics(map, city) {
   if (light) city.city.shadows = false;
-  map.on('webglcontextlost', () => { if (document.hidden) return; kept.n++; if (kept.n < 4) setTimeout(() => location.reload(), 1200); else pill(say('gone')); });
+  map.on('webglcontextlost', () => { if (document.hidden) return; count('problem', 'graphics'); kept.n++; if (kept.n < 4) setTimeout(() => location.reload(), 1200); else pill(say('gone')); });
 }
 
 export const lean = style => { style.sources.sat.maxzoom = 14; return style; };
@@ -32,7 +33,7 @@ function pill(text, act) {
   if (box._t === text + !!act) { box.hidden = false; return; } box._t = text + !!act; box.textContent = text; box.hidden = false;
   if (act) { const b = document.createElement('button'); b.textContent = say('again'); b.style.cssText = 'margin-inline-start:10px;font-weight:600;text-decoration:underline;min-height:28px'; b.onclick = act; box.append(b); }
 }
-const FIRST = 9e6;   // about what the first view needs
+const FIRST = 4e6;   // about what the first view needs
 export const progress = p => { bar = Math.max(bar, p); const b = $('bar'); if (b) b.style.width = bar + '%'; };
 export function trackLoad() {
   const t0 = performance.now(), i = setInterval(() => { const l = $('loadt'); if (!l || net.stop) return clearInterval(i); progress(Math.min(95, 5 + 90 * net.got / FIRST));
@@ -47,7 +48,7 @@ export function keepTelling(map, city) {
   addEventListener('online', () => { if (net.failed.size) again(); });
   setInterval(() => {
     if (net.pending) { since ||= performance.now(); if (performance.now() - since > 1500) pill(say('more')); return; }
-    since = 0; pill(net.failed.size ? say('bad') : '', again);
+    since = 0; if (net.failed.size) count('problem', 'missing'); pill(net.failed.size ? say('bad') : '', again);
     if (first) { first = false; if (!light && (city.q.best < 17 ? speed > 400 : speed > 250)) city.q.photo = Math.max(city.q.photo, city.q.best); }   // sharper roofs, when the line is quick enough (bytes per millisecond)
   }, 500);
 }

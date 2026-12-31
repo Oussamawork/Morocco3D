@@ -15,16 +15,23 @@ export async function grab(url) {                                // a short hicc
     } catch (e) { if (i >= WAIT.length) { net.failed.add(url); throw e; } await new Promise(r => setTimeout(r, WAIT[i])); }
   } finally { net.pending--; }
 }
+// A bundle holds a whole district, so only the pieces in view are asked for: /packs/NAME/FROM-TO. After a few of those the whole bundle comes, to save requests.
+const bytes = async url => (await grab(url)).arrayBuffer(), HEAD = 8192, TIMES = 8;
 async function open(name) {
   if (cache.has(name)) return cache.get(name);
-  const p = (async () => {
-    const buf = await (await grab('packs/' + name)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
-    return { buf, base: 4 + n, idx: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) };
-  })();
+  const p = (async () => { const buf = await bytes(`packs/${name}/0-${HEAD}`), n = new DataView(buf).getUint32(0, true); if (n + 4 > buf.byteLength) throw new Error('pack ' + name); return { name, base: 4 + n, idx: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), asked: 0 }; })();
   cache.set(name, p);
   p.catch(() => cache.delete(name));
   return p;
 }
+// tiles wanted at the same moment travel together, also over a small gap
+async function send(k) {
+  const list = k.want.sort((a, b) => a.o - b.o), runs = []; k.want = null;
+  if (++k.asked > TIMES) { k.all = bytes('packs/' + k.name); k.all.catch(() => { k.all = null; k.asked = 0; }); for (const w of list) k.all.then(b => w.ok(b.slice(w.o, w.o + w.n)), w.no); return; }
+  for (const w of list) { const r = runs.at(-1); if (r && w.o - r.to < 3e4) { r.to = Math.max(r.to, w.o + w.n); r.l.push(w); } else runs.push({ from: w.o, to: w.o + w.n, l: [w] }); }
+  for (const r of runs) bytes(`packs/${k.name}/${r.from}-${r.to}`).then(b => { for (const w of r.l) w.ok(b.slice(w.o - r.from, w.o - r.from + w.n)); }, e => { for (const w of r.l) w.no(e); });
+}
+const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
 const inflate = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 let flat, blank;
 const canvasTile = async (size, fill) => {
@@ -34,7 +41,7 @@ const canvasTile = async (size, fill) => {
 };
 export const hasTile = (src, id) => !!index?.[src]?.[id];
 export async function tileData(src, id) {
-  const key = index[src][id]; if (!key) return null; const p = await open(`${src}-${key}.bin`), [o, n] = p.idx[id], b = p.buf.slice(p.base + o, p.base + o + n);
+  const key = index[src][id]; if (!key) return null; const p = await open(`${src}-${key}.bin`), [o, n] = p.idx[id], b = await piece(p, p.base + o, n);
   return src === 'osm' || src === 'b3' ? inflate(b) : b;
 }
 // A photo tile, or the matching part of the sharpest one above it.

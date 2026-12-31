@@ -92,7 +92,7 @@ export function mohammed6(line) { return (THREE, { near = true, site } = {}) => 
       const sec = t => { const c = spline(T.w, t), d = deep(t), out = 2 * Math.min(1, .25 + (1 - t) * 3), into = Math.min(Math.max(c, .3), 2 + 9 * clamp((t - .5) / .33, 0, 1) ** 2), b = Math.min(2.3, d * .45), g = 1.15 * Math.min(1, (1 - t) * 4); return [[c + out, -d], [c + out, -d + b], [c + out - g, -d + b], [c + out - g, d - b], [c + out, d - b], [c + out, d], [c - into, d], [c - into, d - b], [c - into + Math.min(g, into * .5), d - b], [c - into + Math.min(g, into * .5), -d + b], [c - into, -d + b], [c - into, -d], [c + out, -d]]; };
       const Q = Array.from({ length: rows + 1 }, (_, j) => { const t = j / rows; return sec(t).map(([o, a]) => P(k * o, a, y(t))); });
       for (let i = 0; i < 12; i++) K.put('blade', sheet(THREE, Q.map(q => [[...q[i], 0, q[i][1] / 6], [...q[i + 1], 1, q[i][1] / 6]]), false), { c: [2, 8].includes(i) ? 0xc6bfb0 : 0xe4ded1 });
-      for (const a of [1, -1]) for (let j = Math.floor(rows * .4); j < rows; j++) { const q = t => { const [o] = sec(t)[0], d = deep(t); return P(k * (o + .12), a * (d - .9), y(t)); }; K.put('green', beam(THREE, q(j / rows), q((j + 1) / rows), .2, 4)); }
+      for (const a of [1, -1]) for (let j = Math.floor(rows * .4); j < rows; j++) { const q = t => { const [o] = sec(t)[0], d = deep(t); return P(k * (o + .12), a * (d - .9), y(t)); }; K.put('green', beam(THREE, q(j / rows), q((j + 1) / rows), .5, 4)); }
       const N = near ? 20 : 14, reach = 176;
       for (const dir of [1, -1]) for (let i = 1; i <= N; i++) { const f = i / N, q = W.at(clamp(s0 + dir * (12 + (reach - 12) * f), 0, W.L)), t = mix(.8, .965, f), a = P(k * Math.max(.6, spline(T.w, t) * .75), dir * deep(t) * .9, y(t)), b = pt(q, k * 13.9, .2); wires.push(...a, ...b); if (near) K.put('cable', beam(THREE, a, b, .13, 3)); }
       const f = P(k * T.w[0][1], 0, T.foot - 5); K.put('blade', K.box(9, 6, 14), { x: f[0], y: f[1], z: f[2], ry: face(r), c: 0xbdb5a5 });
@@ -101,10 +101,10 @@ export function mohammed6(line) { return (THREE, { near = true, site } = {}) => 
     const c = r.z - 3.4, L = P(-17.6, 0, c), R = P(17.6, 0, c); K.put('blade', beam(THREE, L, R, 1.5, 4), { c: 0xd2cbbd });                                      // cross beam under the deck
   }
   for (let s = atN(-300); s > 6; s -= 47) for (const o of [-7, 7]) { const r = W.at(s), g = ground(-6.7597 + r.e / 92400, 33.93785 + r.n / 110900), h = r.z - 2 - g + 4; if (h < 6) continue; const a = pt(r, o, 0); K.put('body', K.box(5.4, h, 2.6), { x: a[0], y: g - 4, z: a[2], ry: face(r), c: 0xc9c2b3 }); K.put('body', K.box(8.4, 1.5, 3), { x: a[0], y: r.z - 3.5, z: a[2], ry: face(r), c: concrete }); }
-  for (let s = 4; s < W.L; s += near ? 7 : 14) for (const o of [-13.95, 13.95]) { const p = pt(W.at(s), o, -.5); K.put('green', K.box(.5, .5, .5), { x: p[0], y: p[1], z: p[2] }); }
+  for (let s = 4; s < W.L; s += near ? 7 : 14) for (const o of [-13.95, 13.95]) { const p = pt(W.at(s), o, -.5); K.put('green', K.box(.9, .7, 1.6), { x: p[0], y: p[1], z: p[2] }); }
   const joints = canvas(THREE, 64, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(90,84,74,.3)'; g.fillRect(0, 0, w, 3); g.fillStyle = 'rgba(90,84,74,.1)'; g.fillRect(8, 0, 6, h); g.fillRect(40, 0, 9, h); }, [1, 1]);
   S.add(K.done('blade'), S.mat({ map: joints, roughness: .8, side: THREE.DoubleSide }, 'vec3(1.,.58,.2)*(.55+.5*exp(-abs(y-60.)/70.))'), 'bridge-towers', 1);
-  S.add(K.done('green'), S.mat({ color: 0xcfd2c8, roughness: .6 }, 'vec3(.12,1.,.34)*4.'), 'green-lights'); S.lamp(K.done('red'), 0xff3b28, 1.6);
+  S.add(K.done('green'), S.mat({ color: 0xcfd2c8, roughness: .6 }, 'vec3(.03,.95,.26)*1.1'), 'green-lights'); S.lamp(K.done('red'), 0xff3b28, 1.6);
   const lm = new THREE.LineBasicMaterial({ color: 0xf4f3ee, transparent: true, opacity: near ? .5 : .75 }), lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); S.g.add(new THREE.LineSegments(lg, lm));
   if (near) S.add(K.done('cable'), S.mat({ color: 0xf6f5f1, roughness: .5 }, 'vec3(1.,.8,.5)*.25'), 'cables');
   finish(THREE, K, S, near); return { group: S.g, update: o => { S.update(o); lm.color.setScalar(.96 - .5 * (o.night || 0)); } };

@@ -5,6 +5,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/` the site. The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is not in this repository.
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
+- `web/js/theatre.js` the Grand Théâtre de Rabat and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
 - `server/` the Cloudflare Worker. It needs the secrets `ACCESS_KEY` and `ESRI_KEY`.
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
@@ -24,3 +25,17 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `web/js/tracks.js` the mapped tracks, made by `build/tracks.py` from Overture data (OpenStreetMap, ODbL) that `build/ovpull.py` downloads. Run it again when a line is extended.
 - The map data gives no running side: trains are drawn on the right-hand track, which is an assumption. Positions are calculated from timetables.
 - `node test/vehicles.cjs URL FOLDER [night] [car ...]` takes a picture of every car.
+
+## Visitor numbers
+
+- `web/js/count.js` and two short lines in `index.html` report what happened (a visit, a place opened, a loading problem); `server/stats.js` adds it to a total per day and shows the private page `/stats`. The tables are in `server/stats.sql`.
+- Only totals are kept: no IP address, browser text, link or visitor number, and countries are not joined with devices or places. Keep it that way, and keep the note under About true.
+- The Worker needs the D1 binding `COUNTS` (database `rabat-visitors`, stored in the EU). List it in the metadata of every release. Without it the map works, but nothing is counted.
+- `/stats` has its own key. The database holds only its SHA-256 fingerprint, in the table `settings`. To change the key, replace the fingerprint.
+- Automated browsers are not counted, so the checks do not change the numbers. A new place or tour needs a name in `server/stats.js`; without one its id is shown.
+
+## Publishing
+
+1. `bash build/dist.sh dist/web` on a fresh copy of `web` and `server`, run the checks, then `node build/bundle.mjs`: it packs what changed into `live/release.txt`. Commit and push.
+2. The publishing step reads that file at the pushed commit, checks its fingerprint and every file's fingerprint, uploads the assets and then the Worker (bindings: ASSETS, BUILD, COUNTS; the two secrets are kept).
+3. `node build/bundle.mjs --done` and commit, so that the next release starts from what is live.
