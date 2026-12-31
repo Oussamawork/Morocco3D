@@ -6,22 +6,32 @@ import { U, City, flatShadow } from './city.js';
 import { toLocal } from './geo.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
+import { buildStadiumSite } from './stadium-site.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
+// pad: areas of ground to level, as a circle (r, at), rectangles in the model's frame (rects) or an outline (poly). clear: outlines whose plain building boxes go away. more: a second model on the same spot.
+// at, poly and clear are metres east and north of the landmark.
+const SITE = 43;   // ground level of the sports complex
 const DETAIL = {
-  stadium: { build: buildStadium, turn: .24 + Math.PI / 2, z: 41.8, h: 50, ball: [190, 20], reach: 1000, sink: .8, pad: { z: 41, r: 190, soft: 60 } },
-  hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: { z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }, clear: [-73, -16, 73, 233] },   // x0, z0, x1, z1 from the tower
+  stadium: { build: buildStadium, turn: .24 + Math.PI / 2, z: SITE + .8, h: 50, ball: [190, 20], reach: 1000, sink: .8,
+    pad: [{ z: SITE, r: 205, soft: 20 }, { z: SITE, r: 138, at: [-196, -297], soft: 26 }, { z: SITE, soft: 14, poly: [[40, 180], [78, 330], [165, 372], [275, 312], [330, 236], [297, 160], [255, 80], [190, 20]] }],
+    clear: [[[-450, -310], [-360, -410], [-180, -475], [-100, -440], [180, -60], [250, 60], [292, 165], [262, 200], [262, 310], [165, 356], [110, 330], [60, 240], [40, 200], [-160, 0], [-300, -120]], [[195, 340], [335, 330], [335, 390], [240, 450], [195, 445]]],
+    more: { build: buildStadiumSite, turn: 0, z: SITE, ball: [560, 20], reach: 900, sink: 0 } },
+  hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: [{ z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }], clear: [[[-72.7, -17.3], [58.8, 46.2], [167.1, -178.1], [35.6, -241.6]]] },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 const ml = window.maplibregl;
 
+// Metres from a point to an outline, 0 inside it.
+const within = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
+const beyond = (p, x, y) => within(p, x, y) ? 0 : Math.min(...p.map(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length], dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - dx * t, y - ay - dy * t); }));
 // The height data still holds the old stadium's hollow and rims. Level the ground under each model that asks for it.
 async function level(url, res) {
   const m = /^pack:\/\/dem\/(\d+)\/(\d+)\/(\d+)$/.exec(url); if (!m || m[1] < 10) return res; const [z, x, y] = m.slice(1).map(Number), n = 2 ** z; let ctx, im;
-  for (const l of LANDMARKS) {
-    const p = DETAIL[l.id]?.pad; if (!p) continue; const [lon, lat] = l.at, k = Math.cos(lat * Math.PI / 180), px = 40075017 * k / n / 256, far = p.r ?? Math.max(...p.rects.flat().map(Math.abs)) * 1.42, R = (far + p.soft) / px, co = Math.cos(p.turn || 0), si = Math.sin(p.turn || 0);
-    const out = (e, s) => { if (p.r) return Math.hypot(e, s) - p.r; const u = e * co - s * si, v = e * si + s * co; return Math.min(...p.rects.map(q => Math.hypot(Math.max(q[0] - u, 0, u - q[2]), Math.max(q[1] - v, 0, v - q[3])))); };   // metres outside the levelled area
-    const cx = ((lon + 180) / 360 * n - x) * 256, cy = ((.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI / 2) * n - y) * 256; if (cx < -R || cy < -R || cx > 256 + R || cy > 256 + R) continue;
+  for (const l of LANDMARKS) for (const p of DETAIL[l.id]?.pad || []) {
+    const lat = l.at[1], k = Math.cos(lat * Math.PI / 180), px = 40075017 * k / n / 256, lon = l.at[0] + (p.at?.[0] || 0) / 111320 / k, la = lat + (p.at?.[1] || 0) / 110940, far = p.r ?? Math.max(...(p.rects || p.poly).flat().map(Math.abs)) * 1.42, R = (far + p.soft) / px, co = Math.cos(p.turn || 0), si = Math.sin(p.turn || 0);
+    const out = (e, s) => { if (p.r) return Math.hypot(e, s) - p.r; if (p.poly) return beyond(p.poly, e, -s); const u = e * co - s * si, v = e * si + s * co; return Math.min(...p.rects.map(q => Math.hypot(Math.max(q[0] - u, 0, u - q[2]), Math.max(q[1] - v, 0, v - q[3])))); };   // metres outside the levelled area
+    const cx = ((lon + 180) / 360 * n - x) * 256, cy = ((.5 - Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / Math.PI / 2) * n - y) * 256; if (cx < -R || cy < -R || cx > 256 + R || cy > 256 + R) continue;
     if (!ctx) { const b = await createImageBitmap(new Blob([res.data]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = c.height = 256; ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(b, 0, 0); im = ctx.getImageData(0, 0, 256, 256); }
     const d = im.data; for (let j = Math.max(0, Math.floor(cy - R)); j < Math.min(256, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i < Math.min(256, cx + R); i++) {
       const t = Math.min(1, Math.max(0, 1 - out((i + .5 - cx) * px, (j + .5 - cy) * px) / p.soft)); if (!t) continue; const o = (j * 256 + i) * 4, h = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768, v = Math.round((h + (p.z - h) * t + 32768) * 256);
@@ -35,8 +45,8 @@ const { build } = City.prototype;
 City.prototype.build = async function (t, ...a) {
   await build.call(this, t, ...a); const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
   for (const l of LANDMARKS) {
-    const D = DETAIL[l.id]; if (!D?.clear) continue; const [x0, y0, x1, y1] = D.clear, [lx, ly] = toLocal(...l.at), c = Math.cos(D.turn), s = Math.sin(D.turn); if (Math.hypot(lx - X, ly - Y) > 1500) continue;
-    const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly, u = e * c + n * s, v = e * s - n * c; return u > x0 && u < x1 && v > y0 && v < y1; };
+    const D = DETAIL[l.id]; if (!D?.clear) continue; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) continue;
+    const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
     for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
     const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (inside(p.getX(i), p.getY(i))) { g.lift.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
   }
@@ -61,6 +71,9 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink }) {
 const { landmarks, near } = CityLayer.prototype;
 CityLayer.prototype.landmarks = function () {
   const mine = LANDMARKS.filter(l => DETAIL[l.id]); for (const l of mine) { const { z, h } = DETAIL[l.id]; Object.assign(l, { z, h, build: null }); }
-  landmarks.call(this); this.closeups = mine.map(l => closeUp(this, l, DETAIL[l.id]));
+  landmarks.call(this); this.closeups = mine.flatMap(l => { const { more } = DETAIL[l.id], one = closeUp(this, l, DETAIL[l.id]); return more ? [one, closeUp(this, { id: l.id + '-site', x: l.x, y: l.y, gz: more.z }, more)] : one; });
 };
 CityLayer.prototype.near = function () { near.call(this); for (const c of this.closeups) c.update(); };
+// The road data bends the avenue and the railway over the two footbridges by the stadium; in reality they stay flat and the footbridges cross above.
+const { bridges } = CityLayer.prototype, FLAT = [[-6.88629, 33.95996], [-6.88966, 33.95559], [-6.88571, 33.95963], [-6.88947, 33.95535]];
+CityLayer.prototype.bridges = function (decks) { return bridges.call(this, decks.filter(d => !FLAT.some(f => d.p.some(p => Math.abs(p[0] - f[0]) < 1.5e-4 && Math.abs(p[1] - f[1]) < 1.2e-4)))); };
