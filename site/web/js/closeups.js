@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { CityLayer, state } from './scene.js';
 import { LANDMARKS } from './models.js';
-import { U, flatShadow } from './city.js';
+import { U, City, flatShadow } from './city.js';
+import { toLocal } from './geo.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
 const DETAIL = {
   stadium: { build: buildStadium, turn: .24 + Math.PI / 2, z: 41.8, h: 50, ball: [190, 20], reach: 1000, sink: .8, pad: { z: 41, r: 190, soft: 60 } },
-  hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: { z: 31.9, soft: 26, turn: .45, rects: [[-90, 4, 44, 192], [18, 178, 44, 224]] } },   // x0, z0, x1, z1 from the tower
+  hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: { z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }, clear: [-73, -16, 73, 233] },   // x0, z0, x1, z1 from the tower
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 const ml = window.maplibregl;
@@ -29,6 +30,17 @@ async function level(url, res) {
   if (!ctx) return res; ctx.putImageData(im, 0, 0); return { ...res, data: await (await new Promise(r => ctx.canvas.toBlob(r, 'image/png'))).arrayBuffer() };
 }
 if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load) => add(name, name === 'pack' ? async (q, a) => level(q.url, await load(q, a)) : load); }
+// Plain boxes from the building data that stand where a detailed model now is: fold them away.
+const { build } = City.prototype;
+City.prototype.build = async function (t, ...a) {
+  await build.call(this, t, ...a); const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
+  for (const l of LANDMARKS) {
+    const D = DETAIL[l.id]; if (!D?.clear) continue; const [x0, y0, x1, y1] = D.clear, [lx, ly] = toLocal(...l.at), c = Math.cos(D.turn), s = Math.sin(D.turn); if (Math.hypot(lx - X, ly - Y) > 1500) continue;
+    const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly, u = e * c + n * s, v = e * s - n * c; return u > x0 && u < x1 && v > y0 && v < y1; };
+    for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
+    const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (inside(p.getX(i), p.getY(i))) { g.lift.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
+  }
+};
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
