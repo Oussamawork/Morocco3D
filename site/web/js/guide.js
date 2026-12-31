@@ -79,12 +79,14 @@ function step(s, i, all) {
 }
 function route(p) {
   const o = res?.options[opt], km = res ? Math.max(1, Math.round(res.metres / 1000)) : 0, chip = (k, l) => `<button data-c="${k}">${l}</button>`, ride = res?.options.some(x => x.kind !== 'walk');
+  const el = document.activeElement, typing = p.contains(el) && el.matches('.g-f input') ? [el.id, el.value, el.selectionStart, el.selectionEnd] : null;   // a route can arrive while the next place is being typed
   p.innerHTML = head(G('plan')) + `<div class="g-f"><label for="g-from">${G('from')}</label><input id="g-from" autocomplete="off" placeholder="${G('type')}" value="${esc(from?.n || '')}"><ul id="g-from-l" hidden></ul>
     <label for="g-to">${G('dest')}</label><input id="g-to" autocomplete="off" placeholder="${G('type')}" value="${esc(to?.n || '')}"><ul id="g-to-l" hidden></ul><div class="g-k">${chip('me', G('mine')) + chip('map', G('pick')) + chip('air', G('air')) + chip('swap', G('swap'))}</div></div>`
     + `<div aria-live="polite">${picking ? `<p class="g-m">${G('picking')}</p>` : state ? `<p class="g-m">${G(state)}</p>` : ''}</div>`
     + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k)).join(' + ')}</small></button>`).join('')}</div><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}<p class="g-c">${G('leave', { t: hhmm(res.ms) })}${res.day ? ' ' + G('closed') : ''}</p>` : '')
     + (res ? `<p class="g-c">${res.airport ? G('taxiair') : km > 1 ? G(ride ? 'taxi' : 'nostop', { n: km }) : ''}</p>${GUIDE[to?.id]?.cat === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : ''}` : '');
   wire(p); field(p, 'g-from', () => from, v => { from = v; picking = false; }); field(p, 'g-to', () => to, v => { to = v; });
+  if (typing) { const i = p.querySelector('#' + typing[0]); i.focus(); i.value = typing[1]; i.setSelectionRange(typing[2], typing[3]); i.oninput(); }
   const act = { me: locate, map: () => { picking = !picking; app.select(null); redraw(); }, air: () => { from = airport; find(); }, swap: () => { [from, to] = [to, from]; find(); } }; for (const b of p.querySelectorAll('[data-c]')) b.onclick = act[b.dataset.c];
   for (const b of p.querySelectorAll('[data-o]')) b.onclick = () => { opt = +b.dataset.o; redraw(); frame(draw()); };
   for (const b of p.querySelectorAll('[data-i]')) b.onclick = () => { const l = o.steps[b.dataset.i].geo; if (l) frame(l); };
