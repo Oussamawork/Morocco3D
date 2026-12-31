@@ -89,9 +89,18 @@ CityLayer.prototype.near = function () { near.call(this); for (const c of this.c
 // The road data bends the avenue and the railway over the two footbridges by the stadium; in reality they stay flat and the footbridges cross above.
 const { bridges, cars, heritage } = CityLayer.prototype, FLAT = [[-6.88629, 33.95996], [-6.88966, 33.95559], [-6.88571, 33.95963], [-6.88947, 33.95535]];
 CityLayer.prototype.bridges = function (decks) {
-  const { models, used, lifted } = riverBridges(decks); this.lifted = lifted;
+  const { models, used, lifted, heads } = riverBridges(decks); this.lifted = lifted; this.heads = heads; this.lit = [...used].filter(d => d.k !== 'rail' && d.k !== 'tram' && Math.abs(d.p[0][0] + 6.7597) > .002).map(d => d.p.map(p => toLocal(p[0], p[1])));
   for (const { id, at, base, ...m } of models) { const [x, y] = toLocal(...at); this.closeups.push(closeUp(this, { id: 'bridge-' + id, x, y, gz: 0 }, { ...m, turn: 0, sink: -base })); }
   return bridges.call(this, decks.filter(d => !used.has(d) && !FLAT.some(f => d.p.some(p => Math.abs(p[0] - f[0]) < 1.5e-4 && Math.abs(p[1] - f[1]) < 1.2e-4))));
+};
+// street glows on those bridges sit on the lamps of the model
+const { lights } = CityLayer.prototype;
+CityLayer.prototype.lights = function (roads) {
+  lights.call(this, roads); if (!this.heads?.length) return; const g = this.lamps.geometry, p = g.attributes.position, c = g.attributes.color, P = [], C = [];
+  const on = (x, y) => this.lit.some(d => d.some((a, i) => { const b = d[i + 1]; if (!b) return false; const u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(a[0] + u * t - x, a[1] + v * t - y) < 13; }));
+  for (let i = 0; i < p.count; i++) if (!on(p.getX(i), p.getY(i))) { P.push(p.getX(i), p.getY(i), p.getZ(i)); C.push(c.getX(i), c.getY(i), c.getZ(i)); }
+  const w = new THREE.Color(0xffd7a0); for (const h of this.heads) { P.push(...h); C.push(w.r, w.g, w.b); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
 };
 CityLayer.prototype.cars = function (roads) { liftRoads(roads, this.lifted); return cars.call(this, roads); };
 // the old plain cable bridge goes away
