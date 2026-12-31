@@ -2,6 +2,7 @@
 // trams from an announced frequency, trains from an unofficial copy of the ONCF timetable.
 import { Path, secOfDay, weekday, toLocal } from './geo.js';
 import { grab } from './packs.js';
+import { onTrack } from './rails.js';
 export const LINES = {
   L1: { color: 0xd8232a, css: '#ff6b61', css2: '#c81f28', run: 40 * 60 },
   L2: { color: 0xf2b200, css: '#ffc93c', css2: '#a86f00', run: 50 * 60 },
@@ -26,8 +27,8 @@ export let tramStops = [];
 const NICE = { Sale: 'Salé', 'Sale Tabriquet': 'Salé Tabriquet', Temara: 'Témara', Kenitra: 'Kénitra', Fes: 'Fès' }, nice = n => NICE[n] || n;
 export async function loadTransit() {
   const d = await (await grab('data/rail.json')).json();
-  for (const [line, dirs] of Object.entries(d.tram)) dirs.forEach((r, dir) => {
-    const path = new Path(r.coords), k = path.length / r.len, stops = [...r.stops.map(([n, s]) => ({ n: NEW[n] || n, s: s * k })), ...ADD[line].map(([n, lon, lat]) => ({ n, s: path.near(...toLocal(lon, lat)) }))].sort((a, b) => a.s - b.s);
+  let n0 = 0; for (const [line, dirs] of Object.entries(d.tram)) dirs.forEach((r, dir) => {
+    const path = onTrack(new Path(r.coords), n0++, true), k = path.length / r.len, stops = [...r.stops.map(([n, s]) => ({ n: NEW[n] || n, s: s * k })), ...ADD[line].map(([n, lon, lat]) => ({ n, s: path.near(...toLocal(lon, lat)) }))].sort((a, b) => a.s - b.s);
     // Spread the published end-to-end time over the sections, by length plus a fixed loss per stop.
     const moving = LINES[line].run - DWELL * (stops.length - 2), sec = stops.slice(1).map((s, i) => s.s - stops[i].s + 180), sum = sec.reduce((a, b) => a + b);
     let t = 0; stops[0].arr = stops[0].dep = 0;
@@ -35,7 +36,7 @@ export async function loadTransit() {
     tram.push({ line, dir, path, stops, to: stops.at(-1).n });
   });
   for (const t of tram) if (t.dir === 0) for (const s of t.stops) { const p = t.path.at(s.s), same = tramStops.find(q => q.n === s.n); if (same) same.lines.push(t.line); else tramStops.push({ n: s.n, x: p.x, y: p.y, z: p.z, line: t.line, lines: [t.line] }); }
-  shapes = d.shapes.map(c => new Path(c));
+  shapes = d.shapes.map((c, i) => onTrack(new Path(c), i));
   trains = d.trips.map((t, i) => ({ ...t, id: 'T' + i, to: nice(t.to), n: /^\d+$/.test(t.n) ? t.n : '', k: t.k.map(([a, b, c, n]) => [a, b, c, nice(n)]) }));
 }
 export const paths = () => ({ tram, shapes, trains });
@@ -60,7 +61,7 @@ export function trams(ms) {
     const off = r.dir ? 150 : 0, run = r.stops.at(-1).arr;
     departures(r.line, wd).forEach((d, k) => {
       const dep = d + off; if (dep > now || now - dep > run) return; const w = along(r.stops, now - dep);
-      if (w) out.push({ id: `${r.line}${r.dir}-${k}`, kind: 'tram', line: r.line, to: r.to, path: r.path, s: w.s, at: w.at, stops: r.stops.slice(w.next, w.next + 4).map(s => ({ n: s.n, t: dep + s.arr })) });
+      if (w) out.push({ id: `${r.line}${r.dir}-${k}`, kind: 'tram', line: r.line, dir: r.dir, to: r.to, path: r.path, s: w.s, at: w.at, stops: r.stops.slice(w.next, w.next + 4).map(s => ({ n: s.n, t: dep + s.arr })) });
     });
   }
   return out;

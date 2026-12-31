@@ -6,6 +6,8 @@ import { MONUMENTS, NAMED, ramparts, minarets, cableBridge } from './monuments.j
 import { City, U, flatShadow } from './city.js';
 import { grab } from './packs.js';
 import { LINES } from './transit.js';
+import { Fleet, setOf } from './vehicles.js';
+import { Rails } from './rails.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), D = new THREE.Vector3(), COL = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1);
 export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true };
@@ -47,6 +49,8 @@ export class CityLayer {
   async load() {
     const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
     const [w, t, cells, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), bin('trees.bin'), js('trees.json'), js('decks.json'), js('roads.json'), js('walls.json'), js('minarets.json')]);
+    this.rails = new Rails(this.scene, this.q); for (const d of decks) if (d.k === 'rail') d.p = d.p.map(q => { const z = Rails.level(...toLocal(q[0], q[1])); return z == null ? q : [q[0], q[1], z + .2]; });   // rail bridges at the height the trains use
+    { const a = new Float32Array(t); for (let i = 0; i < a.length; i += 4) if (this.rails.near.has(a[i], a[i + 1])) a[i + 3] = 0; }   // no trees on the tracks
     this.sea(w); this.bridges(decks); this.trees(new Float32Array(t), cells); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint();
   }
 
@@ -132,6 +136,7 @@ export class CityLayer {
 
   vehicles() {
     const mk = (geo, n, o = {}) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0, ...o }), n); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, COL.set(0xffffff)); this.scene.add(im); return im; };
+    this.fleet = new Fleet(this.scene, this.q);
     this.tram = mk(geoms.tram(), 400); this.train = mk(geoms.train(), 200); this.plane = mk(geoms.plane(), 90); this.car = mk(geoms.car(), this.q.cars);
     // aircraft: line to the ground plus the track flown since the page opened
     this.lineGeo = new THREE.BufferGeometry(); this.lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 2 * 3 * 130), 3).setUsage(THREE.DynamicDrawUsage)); this.lineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(90 * 2 * 3 * 130), 3).setUsage(THREE.DynamicDrawUsage)); this.lineGeo.setDrawRange(0, 0);
@@ -164,13 +169,19 @@ export class CityLayer {
   }
 
   update(ms) {
-    const mpp = state.mpp, o = {}, grow = clamp(mpp * 1.15, 1, 60);           // keep vehicles visible when zoomed out
-    const fill = (im, list, on, per, len, color) => {
-      let n = 0; if (on) for (const v of list) { const k = clamp(mpp * .55, 1, 26); for (let i = 0; i < per(v) && n < im.instanceMatrix.count; i++) { v.path.at(v.s - (i - (per(v) - 1) / 2) * len * k * (per(v) > 5 && k > 3 ? .55 : 1), o); place(im, n, o.x, o.y, o.z + .3, o.dx, o.dy, o.dz, k, k * 1.12, k); im.setColorAt(n, COL.set(color(v, i))); n++; } }
+    const mpp = state.mpp, o = {};
+    // trams and trains: detailed when close, simple blocks further away, enlarged when zoomed out
+    const k0 = clamp(mpp * .55, 1, 26); this.fleet.begin();
+    const fill = (im, list, on, size, per, color) => {
+      let n = 0; if (on) for (const v of list) {
+        if (this.fleet.put(v, k0, this.eye)) continue; const N = per(v), len = setOf(v).length / N;
+        for (let i = 0; i < N && n < im.instanceMatrix.count; i++) { v.path.at(v.s - (i - (N - 1) / 2) * len * k0 * (k0 > 3 ? .55 : 1), o); place(im, n, o.x, o.y, o.z + .3, o.dx, o.dy, o.dz, k0 * len / size, k0 * 1.12, k0); im.setColorAt(n, COL.set(color(v, i, N))); n++; }
+      }
       im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
     };
-    fill(this.tram, live.trams, show.tram, () => 10, 6.7, (v, i) => i === 0 || i === 9 ? LINES[v.line].color : 0xf4f6f7);
-    fill(this.train, live.trains, show.train, v => v.line === 'Al Boraq' ? 10 : 7, 25, (v, i) => v.line === 'Al Boraq' ? (i % 9 ? 0xf5f5f5 : 0xc8102e) : v.line === 'TNR' ? 0xf0a63a : 0xd9dee2);
+    fill(this.tram, live.trams, show.tram, 6.6, () => 10, (v, i, N) => i === 0 || i === N - 1 ? LINES[v.line].color : 0xcabfae);
+    fill(this.train, live.trains, show.train, 24.6, v => v.line === 'Al Boraq' ? 10 : v.line === 'TNR' ? 4 : 8, (v, i, N) => v.line === 'Al Boraq' ? (i % (N - 1) ? 0xe6e9eb : 0xc8102e) : v.line === 'TNR' ? (i % (N - 1) ? 0xe9e6e0 : 0xee6420) : i ? 0xefd9bd : 0xee6420);
+    this.fleet.end(this.city.shadows && U.shade.value > .03);
 
     // aircraft
     let n = 0, li = 0; const lp = this.lineGeo.attributes.position, lc = this.lineGeo.attributes.color, seg = (a, b, c) => { if (li + 2 > lp.count) return; lp.setXYZ(li, ...a); lp.setXYZ(li + 1, ...b); lc.setXYZ(li, c.r, c.g, c.b); lc.setXYZ(li + 1, c.r, c.g, c.b); li += 2; };
@@ -198,6 +209,7 @@ export class CityLayer {
     this.frustum.setFromProjectionMatrix(this.camera.projectionMatrix); U.eye.value.copy(this.eye); const on = this.map.getZoom() > 12.3; this.city.root.visible = on && this.city.visible; if (on) this.city.update(this.eye, this.frustum);
     const R = this.q.trees, e = this.eye; if (this.groves) { this.leaf.uniforms.t.value = performance.now() / 1000; for (const g of this.groves) { const d = Math.hypot(Math.max(0, Math.abs(g.x - e.x) - 500), Math.max(0, Math.abs(g.y - e.y) - 500), Math.max(0, e.z - 80)); g.m.visible = show.trees && d < R && this.frustum.intersectsSphere(g.s); if (g.m.visible) g.g.instanceCount = Math.ceil(g.n * clamp(1.25 - d / R, .2, 1)); g.k.visible = g.m.visible && d < R * .45 && this.city.shadows && U.shade.value > .03; } }
     for (const l of this.marks) l.shadow.visible = this.city.shadows && U.shade.value > .03 && Math.hypot(l.x - e.x, l.y - e.y) < 3200; if (this.old) for (const g of this.old) g.visible = on && Math.hypot(e.x, e.y) < 7000;
+    this.rails?.update(e);
     if (this.wallShade) this.wallShade.visible = this.city.shadows && U.shade.value > .03 && on;
   }
   light() {

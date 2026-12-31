@@ -73,8 +73,11 @@ function camera(now) {
     const p = spot(v), plane = v.kind === 'flight'; if (plane && !inView(v)) { stopFollow(); map.jumpTo(HOME); return; }
     const dt = clamp((now - (chase?.t || now)) / 1000, 0, .1), k = 1 - Math.exp(-dt * 2.2);
     chase ||= { b: map.getBearing(), z: map.getZoom(), p: map.getPitch(), t: now }; chase.t = now;
-    chase.b += (((p.hdg + (plane ? 28 : 9) - chase.b) % 360 + 540) % 360 - 180) * k; chase.z += ((plane ? 16.7 : v.kind === 'tram' ? 18.1 : 17.4) - chase.z) * k; chase.p += ((plane ? 72 : 60) - chase.p) * k;
-    map.jumpTo({ center: toLngLat(p.x, p.y), elevation: p.z, bearing: chase.b, pitch: chase.p, zoom: chase.z });
+    chase.b += (((p.hdg + (plane ? 28 : 9) - chase.b) % 360 + 540) % 360 - 180) * k; chase.z += ((plane ? 16.7 : v.kind === 'tram' ? 19.3 : 18.6) - chase.z) * k; chase.p += ((plane ? 72 : 60) - chase.p) * k;
+    // On a phone the card covers the middle of the map: look a little behind the vehicle, so that it stays in the free part above the card.
+    const card = $('card'), H = innerHeight, up = innerWidth <= 820 && !card.hidden ? clamp(H / 2 - (card.offsetTop + 104) / 2, 0, H * .27) : 0; chase.up = (chase.up || 0) + (up - (chase.up || 0)) * k;
+    const a = chase.p * Math.PI / 180, C = 1.5 * H, back = chase.up * C / (C * Math.cos(a) - chase.up * Math.sin(a)) * 78271.5 * Math.cos(34.02 * Math.PI / 180) / 2 ** chase.z, h = chase.b * Math.PI / 180;
+    map.jumpTo({ center: toLngLat(p.x - Math.sin(h) * back, p.y - Math.cos(h) * back), elevation: p.z, bearing: chase.b, pitch: chase.p, zoom: chase.z });
   } else if (orbit) map.jumpTo({ bearing: map.getBearing() + orbit * clamp((now - (lastOrbit || now)) / 16.7, 0, 4) });
   lastOrbit = now;
 }
