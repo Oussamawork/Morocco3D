@@ -1,0 +1,17 @@
+<!DOCTYPE html><body style="margin:0;background:#9fc3e6"><canvas id=c style="width:100vw;height:100vh;display:block"></canvas>
+<script type="importmap">{"imports":{"three":"./nm/three/build/three.module.js"}}</script><script type="module">
+import * as T from 'three'; import './js/closeups.js'; import {CityLayer,state} from './js/scene.js'; import {toLocal,toLngLat,ORIGIN,sun} from './js/geo.js';
+const q=new URLSearchParams(location.search),c=document.getElementById('c');c.width=innerWidth*2;c.height=innerHeight*2;
+const R=6378137*Math.PI;window.maplibregl={MercatorCoordinate:{fromLngLat:(o)=>({x:(o[0]+180)/360,y:.5-Math.log(Math.tan(Math.PI/4+o[1]*Math.PI/360))/Math.PI/2,meterInMercatorCoordinateUnits:()=>1/(2*R*Math.cos(o[1]*Math.PI/180))})}};
+const at=(q.get('at')||'-6.88907,33.95979').split(',').map(Number),gz=+(q.get('z')||23.3),[X,Y]=toLocal(...at),A=(+q.get('b')||0)*Math.PI/180,D=+q.get('d')||500,H=+q.get('h')||200,tz=+(q.get('t')||15);
+const eye=[X-Math.sin(A)*D,Y-Math.cos(A)*D,gz+H],ll=toLngLat(eye[0],eye[1]);
+const map={getCanvas:()=>c,transform:{getCameraLngLat:()=>({lng:ll[0],lat:ll[1]}),getCameraAltitude:()=>eye[2]},getZoom:()=>16,getCenter:()=>({lat:34}),getPixelRatio:()=>2,triggerRepaint(){}};
+const gl=c.getContext('webgl2',{antialias:true,stencil:true,preserveDrawingBuffer:true,alpha:true});
+const L=new CityLayer({trees:3200,cars:0,dpr:2,reach:8000,lod:1,photo:17});state.sun=sun(Date.UTC(2026,11,31)+(+q.get('hr')||13)*36e5);state.ms=Date.UTC(2026,11,31)+(+q.get('hr')||13)*36e5;state.night=Math.min(1,Math.max(0,(2-state.sun.alt)/10));
+L.onAdd(map,gl);const g=new T.Mesh(new T.PlaneGeometry(3000,3000),new T.MeshLambertMaterial({color:0x8d8a72}));g.position.set(X,Y,gz-.2);g.renderOrder=-1;L.scene.add(g);
+const cam=new T.PerspectiveCamera(37,innerWidth/innerHeight,5,9000);cam.up.set(0,0,1);cam.position.set(...eye);cam.lookAt(X,Y,gz+tz);cam.updateMatrixWorld();
+const m=cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).multiply(L.model.clone().invert());
+const n=state.night;gl.clearColor(.62*(1-n)+.05*n,.76*(1-n)+.08*n,.9*(1-n)+.18*n,1);
+for(let i=0;i<2;i++){gl.viewport(0,0,c.width,c.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);const t=performance.now();L.render(gl,m.elements);console.log('ms',performance.now()-t|0)}
+document.title='ok '+L.r.info.render.triangles+' '+L.r.info.render.calls+' '+gl.getError()+' n'+n;
+</script>

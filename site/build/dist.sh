@@ -1,3 +1,3 @@
-# Bundle the close-up models into one small file for the live site (needs esbuild).
-esbuild web/js/closeups.js --bundle --minify --format=esm --charset=utf8 --external:three --external:./scene.js --external:./models.js --external:./city.js --outfile="$1/js/closeups.js"
+# Minify the close-up modules for the live site (needs esbuild).
+for f in closeups stadium; do esbuild web/js/$f.js --minify --format=esm --charset=utf8 --outfile="$1/js/$f.js"; done
 cp web/index.html "$1/"

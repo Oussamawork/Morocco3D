@@ -172,7 +172,7 @@ function siteLight(s, site, kind) {
     { vec2 e=pow(abs(vLoc.xz)/vec2(${(SPEC.a - 24).toFixed(1)},${(SPEC.b - 24).toFixed(1)}),vec2(2.45)); if(e.x+e.y<1.){ vec3 h=vLoc+sunL*max(0.,46.-vLoc.y)/max(sunL.y,.03); vec2 o=pow(abs(h.xz)/vec2(${SPEC.openA.toFixed(1)},${SPEC.openB.toFixed(1)}),vec2(4.)); float q=1.-smoothstep(.93,1.07,o.x+o.y); reflectedLight.directDiffuse*=.1+.9*q; reflectedLight.directSpecular*=q; reflectedLight.indirectDiffuse*=.86; }
       else if(vLoc.y<9.){ float q=1.; for(int i=0;i<4;i++){ float y=i==0?14.:i==1?22.:i==2?33.:44., k=i==0?14.:i==1?5.:i==2?0.:6.; vec3 h=vLoc+sunL*(y-vLoc.y)/max(sunL.y,.05); vec2 o=pow(abs(h.xz)/vec2(${SPEC.a.toFixed(1)}-k,${SPEC.b.toFixed(1)}-k),vec2(2.45)); q=min(q,smoothstep(.985,1.015,o.x+o.y)); } reflectedLight.directDiffuse*=.12+.88*q; reflectedLight.directSpecular*=q; } }`);
   if (kind === 'metal') s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-    { vec3 R=reflect(-geometryViewDir,normal); float f=.32+.5*pow(1.-saturate(dot(geometryViewDir,normal)),4.); reflectedLight.indirectSpecular+=diffuseColor.rgb*mix(gnd,skyc,smoothstep(-.35,.35,R.z))*f; reflectedLight.indirectDiffuse*=.8; }`);
+    { vec3 R=reflect(-geometryViewDir,normal); float f=.2+.5*pow(1.-saturate(dot(geometryViewDir,normal)),4.); reflectedLight.indirectSpecular+=diffuseColor.rgb*vec3(1.06,.97,.84)*mix(gnd,skyc,smoothstep(-.35,.35,R.z))*f; reflectedLight.indirectDiffuse*=.8; }`);
 }
 
 export function buildStadium(THREE, { near = true, site = null } = {}) {

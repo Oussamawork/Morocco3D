@@ -1,0 +1,8 @@
+<!DOCTYPE html><script src="ml/node_modules/maplibre-gl/dist/maplibre-gl.js"></script><script type="importmap">{"imports":{"three":"./nm/three/build/three.module.js"}}</script><script type="module">
+import './js/closeups.js'; const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='rgb(128,23,77)';g.fillRect(0,0,256,256);const png=await(await new Promise(r=>c.toBlob(r))).arrayBuffer();
+maplibregl.addProtocol('pack',async()=>({data:png.slice(0)}));
+const lon=-6.88907,lat=33.95979,n=4096,x=Math.floor((lon+180)/360*n),y=Math.floor((.5-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/Math.PI/2)*n);
+const el=document.createElement('div');el.style='width:600px;height:400px';document.body.append(el);
+const m=new maplibregl.Map({container:el,center:[lon,lat],zoom:15,style:{version:8,sources:{dem:{type:'raster-dem',tiles:['pack://dem/{z}/{x}/{y}'],minzoom:8,maxzoom:12,tileSize:256,encoding:'terrarium'}},layers:[{id:'b',type:'background'}],terrain:{source:'dem'}}});
+await new Promise(r=>m.once('idle',r));await new Promise(r=>setTimeout(r,500));document.title='ok '+[0,100,180,215,260,400].map(r=>r+'='+m.queryTerrainElevation([lon+r/92300,lat]).toFixed(1)).join(' ');
+</script>
