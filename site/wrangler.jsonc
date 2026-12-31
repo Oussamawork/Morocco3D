@@ -1,0 +1,8 @@
+{
+  "name": "rabat-live",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": true },
+  "vars": { "BUILD": "3" },
+  "observability": { "enabled": false }
+}

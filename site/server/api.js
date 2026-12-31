@@ -1,0 +1,47 @@
+// The two live endpoints. Runs unchanged on Cloudflare Workers and in the local Node server.
+const LAT = 34.02, LON = -6.83;
+const json = (d, ttl, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttl}` } });
+const get = async (u, ms = 9000, seen) => { const r = await fetch(u, { headers: { accept: 'application/json', 'user-agent': 'rabat-live/0.1 (non-commercial prototype)' }, signal: AbortSignal.timeout(ms) }); if (seen) seen(r); if (!r.ok) throw new Error(new URL(u).host + ' ' + r.status); return r.json(); };
+
+// Kept off the map on purpose: military and state aircraft.
+const hidden = a => (a.dbFlags & 1) || /^CN-?A/i.test(a.r || '') || /^(CNA|RMAF|FRA\d|CNV|RCH)/i.test(a.flight || '');
+const num = v => Number.isFinite(v) ? v : null;
+const clean = d => (d.ac || d.aircraft || []).filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon) && !hidden(a)).slice(0, 90).map(a => ({
+  hex: String(a.hex).slice(0, 8), flight: String(a.flight || '').trim().slice(0, 10), reg: String(a.r || '').slice(0, 12), type: String(a.t || '').slice(0, 6), desc: String(a.desc || '').slice(0, 60),
+  lat: a.lat, lon: a.lon, alt: a.alt_baro === 'ground' ? 0 : num(a.alt_geom) ?? num(a.alt_baro) ?? 0, gs: num(a.gs), track: num(a.track) ?? num(a.true_heading), vr: num(a.baro_rate) ?? num(a.geom_rate), seen: num(a.seen_pos) ?? 0 }));
+
+// adsb.fi does not support access from Cloudflare Workers, so there only adsb.lol is asked. It allows 500 requests
+// a day: ask every 30 s, and every 2 minutes when the allowance runs low. The page moves aircraft on in between.
+async function flights(onWorkers) {
+  const fi = [`adsb.fi`, `https://opendata.adsb.fi/api/v3/lat/${LAT}/lon/${LON}/dist/110`, 6], lol = ['adsb.lol', `https://api.adsb.lol/v2/point/${LAT}/${LON}/110`, 30]; let err;
+  for (const [name, u, every] of onWorkers ? [lol] : [fi, lol]) try {
+    let left = null; const ac = clean(await get(u, 9000, r => { const h = r.headers.get('x-ratelimit-remaining'); left = h === null ? null : +h; }));
+    return { at: Date.now(), source: name, every: left !== null && left < 120 ? 120 : every, ac };
+  } catch (e) { err = e; }
+  throw err;
+}
+async function weather() {
+  const q = `latitude=${LAT}&longitude=${LON}&timezone=GMT&timeformat=unixtime&past_days=2&forecast_days=4`;
+  const parts = { air: [`https://api.open-meteo.com/v1/forecast?${q}&hourly=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code`],
+    sea: [`https://marine-api.open-meteo.com/v1/marine?latitude=34.04&longitude=-6.87&timezone=GMT&timeformat=unixtime&past_days=2&forecast_days=4&hourly=wave_height,wave_direction,wave_period,sea_level_height_msl,sea_surface_temperature`],
+    aq: [`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=pm10,pm2_5,dust,european_aqi`] };
+  const hourly = {}, res = await Promise.allSettled(Object.entries(parts).map(async ([k, [u]]) => { const h = (await get(u).catch(() => get(u))).hourly, { time, ...v } = h; hourly[k] = { t0: time[0], v }; }));
+  if (!hourly.air) throw res.find(r => r.status === 'rejected').reason;
+  return { at: Date.now(), partial: Object.keys(hourly).length < 3, hourly };
+}
+const ROUTES = { '/api/flights': [flights, 6], '/api/weather': [weather, 900] };
+const mem = new Map();                                            // per instance: value, time, request in flight
+
+export async function api(path, shared) {
+  const route = ROUTES[path]; if (!route) return json({ error: 'not found' }, 0, 404);
+  const m = mem.get(path) || {}, age = (Date.now() - (m.t || 0)) / 1000, fn = () => route[0](!!shared), life = v => v?.partial ? 60 : v?.every || route[1], ttl = life(m.v);
+  if (m.v && age < ttl) return json(m.v, 2);
+  const hit = shared && await shared.match(path); if (hit) return hit;
+  const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 240 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable' }, 0, 502);   // slightly old beats nothing, and it carries its own time
+  if (Date.now() - (m.failed || 0) < 3e4) return stale();          // leave a source alone for a while after it refused
+  try {
+    mem.set(path, m); m.v = await (shared ? fn() : m.p ||= fn().finally(() => { m.p = null; }));   // Workers may not await another request's work
+    m.t = Date.now();
+    const r = json(m.v, life(m.v)); if (shared) await shared.put(path, r.clone()); return r;
+  } catch (e) { m.failed = Date.now(); return stale(); }
+}

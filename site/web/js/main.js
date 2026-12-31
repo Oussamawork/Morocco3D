@@ -1,0 +1,231 @@
+import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
+import { initPacks, grab } from './packs.js';
+import { loadTransit, trams, trainsAt, tramStops, LINES, headway } from './transit.js';
+import { CityLayer, state, show, live } from './scene.js';
+import { LANDMARKS as OWN } from './models.js';
+import { MONUMENTS, NAMED } from './monuments.js';
+import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
+import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
+import { t, tx, setLang, getLang, firstLang, oneScript, PLACES, SCENES } from './i18n.js';
+
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
+const phone = matchMedia('(max-width:820px)').matches || navigator.maxTouchPoints > 1 && innerWidth < 1100, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const quality = phone ? { trees: 1300, cars: 900, dpr: 1.5, reach: 4200, lod: .6, photo: 16 } : { trees: 3200, cars: 3200, dpr: 2, reach: 8000, lod: 1, photo: 17 };
+const HOME = { center: [-6.8262, 34.0232], zoom: phone ? 13.9 : 14.6, pitch: 64, bearing: 118 };
+const LANDMARKS = [...OWN, ...NAMED, ...MONUMENTS];
+let map, city, base = 'sat', sel = null, following = null, tab = null, ready = false, wx = null, names = [], orbit = null;
+
+// --- clock: live, or a chosen moment that can run faster
+const clock = { live: true, at: 0, real: 0, speed: 1, playing: true };
+const simNow = () => clock.live ? Date.now() : clock.at + (clock.playing ? (performance.now() - clock.real) * clock.speed : 0);
+const setTime = (ms, speed = clock.speed, playing = clock.playing) => { const lo = dayStart(Date.now()) - DAY, hi = dayStart(Date.now()) + 3 * DAY - 1; Object.assign(clock, { live: false, at: clamp(ms, lo, hi), real: performance.now(), speed, playing }); drawTime(true); };
+const goLive = () => { Object.assign(clock, { live: true, speed: 1, playing: true }); drawTime(true); drawPanel(); };
+export const app = { clock, setTime, goLive, state, live, status, get map() { return map; }, get city() { return city; }, scene: k => runScene(k), select: s => select(s), get ready() { return ready; } };
+window.rabat = app;
+
+const progress = p => { $('bar').style.width = p + '%'; };
+
+async function start() {
+  firstLang(); drawText();
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
+  if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
+  await Promise.all([initPacks(ml), loadGround(), loadTransit()]); progress(30);
+  pollWeather().then(() => drawNow()); pollFlights();
+  map = new ml.Map({ container: 'map', style: makeStyle(getLang()), ...HOME, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
+  map.touchZoomRotate.enableRotation(); map.keyboard.enable();
+  map.on('webglcontextrestored', () => location.reload());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
+  map.on('error', e => console.warn('map', e.error?.message || e));
+  await new Promise(r => map.once('style.load', r)); progress(55);
+  city = new CityLayer(quality); map.addLayer(city, LABELS[0]); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
+  city.load().then(() => progress(85)).catch(e => console.error('city data', e));
+  requestAnimationFrame(frame);
+  await Promise.race([new Promise(r => map.once('idle', r)), new Promise(r => { const i = setInterval(() => { if (city.ready && map.areTilesLoaded()) { clearInterval(i); r(); } }, 250); }), new Promise(r => setTimeout(r, 20000))]);
+  progress(100); ready = true; $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900);
+  map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
+  if (!phone) openTab('scenes');
+  names = await (await grab('data/places.json')).json();
+}
+
+// --- every frame
+let slow = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null;
+function frame(now) {
+  requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
+  if (ready && prev && city.ready) { const d = now - prev; slow = d > 400 ? slow : slow * .97 + d * .03; if (slow > 42 && steps < 3) { steps++; slow = 0; city.lighter(); map.setPixelRatio(Math.max(1, map.getPixelRatio() * .75)); } } prev = now;   // step down on slower devices
+  const ms = simNow(); state.ms = ms; state.sun = sun(ms);
+  const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
+  if (now - lastMood > 120) {
+    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
+    state.night = setMood(map, state.sun, state.cloud, base); setGround(map, base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
+  }
+  if (now - lastUi > 500) { lastUi = now; drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
+  camera(now); tags(); rain(now); map.triggerRepaint();
+}
+const find = s => s && (s.kind === 'tram' ? live.trams : s.kind === 'train' ? live.trains : s.kind === 'flight' ? live.planes : []).find(v => v.id === s.id);
+const spot = v => { if (v.path) { const o = v.path.at(v.s); return { x: o.x, y: o.y, z: o.z + 3, hdg: 90 - Math.atan2(o.dy, o.dx) * 180 / Math.PI }; } return { x: v.x, y: v.y, z: v.z, hdg: v.hdg }; };
+function camera(now) {
+  if (following) {
+    const v = find(following); if (!v) { stopFollow(); return; }
+    const p = spot(v), plane = v.kind === 'flight'; if (plane && !inView(v)) { stopFollow(); map.jumpTo(HOME); return; }
+    const dt = clamp((now - (chase?.t || now)) / 1000, 0, .1), k = 1 - Math.exp(-dt * 2.2);
+    chase ||= { b: map.getBearing(), z: map.getZoom(), p: map.getPitch(), t: now }; chase.t = now;
+    chase.b += (((p.hdg + (plane ? 28 : 9) - chase.b) % 360 + 540) % 360 - 180) * k; chase.z += ((plane ? 16.7 : v.kind === 'tram' ? 18.1 : 17.4) - chase.z) * k; chase.p += ((plane ? 72 : 60) - chase.p) * k;
+    map.jumpTo({ center: toLngLat(p.x, p.y), elevation: p.z, bearing: chase.b, pitch: chase.p, zoom: chase.z });
+  } else if (orbit) map.jumpTo({ bearing: map.getBearing() + orbit * clamp((now - (lastOrbit || now)) / 16.7, 0, 4) });
+  lastOrbit = now;
+}
+const BOUNDS = [[-7.32, 33.7], [-6.4, 34.32]], inView = p => { const [x, y] = toLngLat(p.x, p.y); return x > -7.5 && x < -6.2 && y > 33.5 && y < 34.3; };
+function startFollow(s) { orbit = null; flight++; if (s.kind === 'flight') map.setMaxBounds(null); following = s; chase = null; map.stop(); map.setCenterClampedToGround(false); drawCard(true); }
+function stopFollow() { if (!following) return; const air = following.kind === 'flight'; following = null; chase = null; map.setCenterClampedToGround(true); if (air) { map.setMaxBounds(BOUNDS); map.jumpTo({ zoom: Math.min(map.getZoom(), 12.5), pitch: 55 }); } drawCard(true); }
+
+// --- floating names
+const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum']);
+function ranked() { const z = map.getZoom(), e = city.eye, R = z > 12.4 ? 1 : 0; return LANDMARKS.filter(l => R && !l.quiet).map(l => [Math.hypot(l.x - e.x, l.y - e.y, (l.gz - e.z) * .5) * (MAIN.has(l.id) ? .3 : 1), l]).filter(a => a[0] < 2600).sort((a, b) => (MAIN.has(b[1].id) - MAIN.has(a[1].id)) || a[0] - b[0]).map(a => a[1]); }
+const pool = new Map();
+function tags() {
+  const want = [], o = {}, z = map.getZoom(), W = innerWidth, H = innerHeight, used = [];
+  if (show.flights) for (const p of live.planes) want.push(['f' + p.id, p.x, p.y, p.z + 8 * state.mpp, `${esc(p.flight || p.reg || p.hex)}<small>${p.alt ? Math.round(p.alt * .3048 / 10) * 10 + ' m' : t('gnd')}</small>`, '']);
+  if (labels) for (const l of ranked()) want.push(['l' + l.id, l.x, l.y, l.gz + l.h + 6, esc(tx(PLACES[l.id])[0]), 'p']);
+  if (labels && z > 14.6) for (const s of tramStops) want.push(['s' + s.n, s.x, s.y, s.z + 6, esc(s.n), '']);
+  const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
+  for (const [id, x, y, h, html, c] of want) {
+    if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (o.x < 340 ? 130 : 70) || o.y > H) continue;
+    if (id[0] === 's') { const r = Math.hypot(x - cx, y - cy); if (r > 1100 || following && r < 90) continue; }
+    const w = html.replace(/<.*/, '').length * 7.4 + 8, r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
+    let e = pool.get(id); if (!e) { e = document.createElement('div'); e.className = 'tag ' + c; $('tags').append(e); pool.set(id, e); } if (e._h !== html) e.innerHTML = e._h = html;
+    e.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`;
+  }
+  for (const [id, e] of pool) if (!keep.has(id)) { e.remove(); pool.delete(id); }
+}
+let labels = true;
+
+// --- rain, only when the model says so
+const drops = Array.from({ length: 260 }, () => [Math.random(), Math.random(), .5 + Math.random()]); let wet = false;
+function rain(now) {
+  const c = $('rain'), mm = wx?.precipitation || 0; if (mm < .15 || calm) { if (wet) { c.getContext('2d').clearRect(0, 0, c.width, c.height); wet = false; } return; }
+  if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; } const g = c.getContext('2d'); wet = true; g.clearRect(0, 0, c.width, c.height); g.strokeStyle = 'rgba(205,220,240,.32)'; g.beginPath();
+  const n = Math.min(260, 60 + mm * 90); for (let i = 0; i < n; i++) { const [a, b, s] = drops[i], y = ((b + now / 900 * s) % 1) * (c.height + 40) - 20, x = a * c.width - (y * .08); g.moveTo(x, y); g.lineTo(x - 1.6 * s, y + 19 * s); } g.stroke();
+}
+
+// --- picking
+function onClick(e) {
+  const o = {}, hits = [], add = (v, s, r) => { if (city.project(s.x, s.y, s.z, o)) { const d = Math.hypot(o.x - e.point.x, o.y - e.point.y); if (d < r) hits.push([d, v]); } };
+  if (show.flights) for (const p of live.planes) add({ kind: 'flight', id: p.id }, p, 30); if (show.tram) for (const v of live.trams) add({ kind: 'tram', id: v.id }, spot(v), 26); if (show.train) for (const v of live.trains) add({ kind: 'train', id: v.id }, spot(v), 30);
+  if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
+  for (const l of LANDMARKS) add({ kind: 'mark', id: l.id }, { x: l.x, y: l.y, z: l.gz + l.h * .5 }, clamp(l.h / state.mpp * .5, 14, 70)); for (const s of tramStops) if (map.getZoom() > 14.6) add({ kind: 'stop', id: s.n }, s, 16);
+  if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
+  const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
+}
+function select(s) { if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
+
+// --- card
+let cardKey = '';
+function drawCard(force) {
+  const c = $('card'); if (!sel) { c.hidden = true; cardKey = ''; return; }
+  const v = find(sel); let h = '', p = '', rows = [], go = false;
+  if (['tram', 'train', 'flight'].includes(sel.kind) && !v) { select(null); return; }
+  const nowS = secOfDay(state.ms);
+  if (sel.kind === 'flight') { go = inView(v); h = v.flight || v.reg || v.hex; p = v.desc || v.type; rows = [[t('alt'), v.alt ? `${Math.round(v.alt * .3048).toLocaleString('en').replace(',', ' ')} m` : t('gnd')], [t('spd'), v.gs ? `${Math.round(v.gs * 1.852)} ${t('kmh')}` : '–'], [t('reg'), v.reg || '–']]; }
+  else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: v.to }); rows = v.stops.map((s, i) => [s.n, i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
+  else if (sel.kind === 'mark') { [h, p] = tx(PLACES[sel.id]); }
+  else if (sel.kind === 'stop') { const s = tramStops.find(x => x.n === sel.id); h = sel.id; p = t('stopn'); rows = live.trams.concat().filter(x => x.stops.some(q => q.n === s.n && q.t >= nowS)).map(x => [`${x.line} ${t('to', { n: x.to })}`, x.stops.find(q => q.n === s.n).t]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([a, b]) => [a, hhmmSec(b)]); }
+  else if (sel.kind === 'bld') { h = sel.name || t('building'); rows = [[t('height'), `${Math.round(sel.h)} m`]]; p = sel.src ? t('hs')[sel.src] : ''; }
+  else { h = sel.name; p = sel.cat || t('place'); }
+  const on = following && following.id === sel.id, key = JSON.stringify([h, p, rows, on, getLang()]); if (!force && key === cardKey) return; cardKey = key; c.hidden = false;
+  c.innerHTML = `<button class="x" aria-label="${t('close')}">×</button><h2>${esc(h)}</h2><p>${esc(p)}</p>${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}${go ? `<button class="go" aria-pressed="${!!on}">${on ? t('stop') : t('follow')}</button>` : ''}`;
+  c.querySelector('.x').onclick = () => select(null); if (go) c.querySelector('.go').onclick = () => on ? stopFollow() : startFollow({ kind: sel.kind, id: sel.id });
+}
+
+// --- conditions
+const compass = d => ({ en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], fr: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], ar: ['ش', 'ش ق', 'ق', 'ج ق', 'ج', 'ج غ', 'غ', 'ش غ'] })[getLang()][Math.round(d / 45) % 8];
+function drawNow() {
+  const el = $('now'), ms = simNow(), w = weatherAt(ms), s = sunTimes(dayStart(ms)); if (!w) { el.innerHTML = `<p style="margin:0;display:block">${status.weather.ok === false ? t('n_err') : t('n_load')}</p>`; return; }
+  const later = weatherAt(ms + 18e5), q = w.european_aqi, i = q == null ? null : q <= 20 ? 0 : q <= 40 ? 1 : q <= 60 ? 2 : q <= 80 ? 3 : q <= 100 ? 4 : 5, up = later && later.sea_level_height_msl > w.sea_level_height_msl, nextSun = ms < s.rise ? ['sunrise', s.rise] : ['sunset', s.set];
+  const rows = [[t('wind'), `${Math.round(w.wind_speed_10m)} ${t('kmh')} ${compass(w.wind_direction_10m)}`]];
+  if (w.wave_height != null) rows.push([t('waves'), getLang() === 'ar' ? `${w.wave_height.toFixed(1)} م، ${Math.round(w.wave_period)} ث` : `${w.wave_height.toFixed(1)} m, ${Math.round(w.wave_period)} s`], [t('tide'), up ? t('rising') : t('falling')], [t('water'), `<bdi dir="ltr">${Math.round(w.sea_surface_temperature)} °C</bdi>`]); if (i != null) rows.push([t('air'), t('aq')[i]]); rows.push([t(nextSun[0]), hhmm(nextSun[1])]);
+  const html = `<h2 dir="ltr">${Math.round(w.temperature_2m)}°<span>${w.precipitation > .1 ? w.precipitation.toFixed(1) + ' mm' : ''}</span></h2><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p>${t('model', { t: hhmm(ms) })}</p>`; if (el._h !== html) el.innerHTML = el._h = html;
+}
+$('now').onclick = () => $('now').classList.toggle('open');
+
+// --- time bar
+function buildTime() {
+  $('time').innerHTML = `<div id="clock" dir="ltr"></div><div class="ctl"><button id="golive"></button><button id="play"></button><select id="speed" dir="ltr" aria-label="${t('speed')}">${[1, 10, 60, 180, 300].map(s => `<option value="${s}">${s}×</option>`).join('')}</select></div><div id="track"><canvas width="720" height="14"></canvas><input id="min" type="range" min="0" max="1439" step="1" aria-label="${t('today')}"></div><div id="date"><button id="dp" aria-label="${t('day')}">‹</button><span id="dl"></span><button id="dn" aria-label="${t('dayn')}">›</button></div>`;
+  $('golive').onclick = goLive; $('play').onclick = () => clock.live ? setTime(Date.now(), 1, false) : setTime(simNow(), clock.speed, !clock.playing);
+  $('speed').onchange = e => setTime(simNow(), +e.target.value, true); $('min').oninput = e => setTime(dayStart(simNow()) + e.target.value * 6e4, clock.speed, clock.playing);
+  $('dp').onclick = () => setTime(simNow() - DAY); $('dn').onclick = () => setTime(simNow() + DAY); barDay = 0; drawTime(true);
+}
+let barDay = 0;
+function drawTime(force) {
+  if (!$('clock')) return; const ms = simNow(), d = dayStart(ms), k = Math.round((d - dayStart(Date.now())) / DAY); $('clock').textContent = hhmm(ms);
+  $('dl').textContent = k === 0 ? t('today') : k === -1 ? t('yest') : k === 1 ? t('tom') : new Date(ms).toLocaleDateString(getLang() === 'ar' ? 'ar-MA' : getLang(), { weekday: 'long', timeZone: 'UTC' });
+  if (document.activeElement !== $('min') || force) $('min').value = Math.floor(secOfDay(ms) / 60); $('golive').textContent = clock.live || innerWidth < 821 ? t('live') : t('now'); $('golive').title = t('now'); $('golive').classList.toggle('on', clock.live); $('play').textContent = clock.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', clock.playing ? t('pause') : t('play')); $('play').title = clock.playing ? t('pause') : t('play'); $('speed').value = clock.speed; $('dp').disabled = k <= -1; $('dn').disabled = k >= 2;
+  if (barDay !== d) { barDay = d; const c = $('track').querySelector('canvas'), g = c.getContext('2d'); for (let x = 0; x < 720; x++) { const a = sun(d + x * 12e4).alt; g.fillStyle = a > 8 ? '#7fb7ea' : a > 0 ? '#f7b27c' : a > -6 ? '#d9694c' : a > -12 ? '#4a4a86' : '#1c2c5a'; g.fillRect(x, 0, 1, 14); } }
+}
+
+// --- panels
+const LAYERS = ['flights', 'tram', 'train', 'cars', 'sea', 'buildings', 'trees', 'shadows', 'labels'], on = Object.fromEntries(LAYERS.map(k => [k, 1]));
+function setLayer(k, v) { on[k] = v; if (k in show) show[k] = !!v; if (k === 'buildings') city.city.visible = !!v; if (k === 'shadows') city.city.shadows = !!v; if (k === 'labels') { labels = !!v; for (const l of LABELS) map.setLayoutProperty(l, 'visibility', v ? 'visible' : 'none'); } }
+const note = k => k === 'flights' ? !clock.live ? t('n_off') : status.flights.ok === false ? t('n_err') : status.flights.ok ? `${t('n_flights')}, ${t('n_ago', { s: Math.max(0, Math.round((Date.now() - status.flights.at) / 1000)) })}` : t('n_load') : ['tram', 'train', 'cars', 'sea'].includes(k) ? t('n_' + k) : '';
+const count = k => k === 'flights' ? clock.live ? live.planes.length : '' : k === 'tram' ? live.trams.length : k === 'train' ? live.trains.length : '';
+function counts() { for (const k of LAYERS) { const r = $('r-' + k); if (r) { r.querySelector('output').textContent = count(k); const s = r.querySelector('small'); if (s) s.textContent = note(k); } } }
+function openTab(k) { tab = tab === k ? null : k; drawPanel(); }
+function drawTabs() { $('tabs').innerHTML = ['scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
+let panelKey = '';
+function drawPanel() {
+  const key = tab + getLang() + base; if (key === panelKey) { if (tab === 'layers') counts(); return; } panelKey = key; drawTabs(); const p = $('panel'); p.hidden = !tab; if (!tab) return;
+  if (tab === 'layers') { p.innerHTML = LAYERS.map(k => `<label class="row" id="r-${k}"><input type="checkbox" ${on[k] ? 'checked' : ''}><span>${t(k)}${note(k) ? `<small>${note(k)}</small>` : ''}</span><output></output></label>`).join('') + `<div class="seg" role="group" aria-label="${t('base')}">${['sat', 'map'].map(b => `<button data-b="${b}" aria-pressed="${base === b}">${t(b)}</button>`).join('')}</div>`;
+    for (const k of LAYERS) p.querySelector(`#r-${k} input`).onchange = e => setLayer(k, e.target.checked); for (const b of p.querySelectorAll('[data-b]')) b.onclick = () => { base = b.dataset.b; setBase(map, base); drawPanel(); }; counts(); }
+  if (tab === 'scenes') { p.innerHTML = Object.entries(SCENES).map(([k, v]) => `<button class="scene" data-s="${k}"><b>${tx(v)[0]}</b><small>${tx(v)[1]}</small></button>`).join(''); for (const b of p.querySelectorAll('.scene')) b.onclick = () => runScene(b.dataset.s); }
+  if (tab === 'about') p.innerHTML = `<div id="about">${ABOUT[getLang()].map(x => `<p>${x}</p>`).join('')}<p dir="ltr">${CREDITS}</p></div>`;
+}
+const CREDITS = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://openmaptiles.org">OpenMapTiles</a>, <a href="https://overturemaps.org">Overture Maps</a>, Microsoft ML Buildings (ODbL), <a href="https://github.com/zhu-xlab/GlobalBuildingAtlas">GlobalBuildingAtlas</a> (CC BY-NC 4.0). Ground photo: <a href="https://satellogic-earthview.s3.us-west-2.amazonaws.com/index.html">Satellogic EarthView</a> (CC BY 4.0, modified) and <a href="https://huggingface.co/tacofoundation/sen2sr">SEN2SR</a> (CC0). Contains modified Copernicus Sentinel data 2026 and Copernicus GLO-30 elevation © DLR, Airbus, provided by ESA. Aircraft: <a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>. Weather and sea: <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Trains: <a href="https://github.com/orhazal/oncf-gtfs-unofficial">unofficial ONCF timetable</a>. Built with MapLibre and Three.js. Font: Readex Pro (OFL).';
+const ABOUT = {
+  en: ['A free, non-commercial prototype. Not affiliated with any operator or authority. Do not use it to travel, fly or sail.', '<b>Live:</b> aircraft, received by volunteers. Positions arrive every 30 seconds to 2 minutes and are projected in between. Aircraft without a signal, and military or state aircraft, are not shown.', '<b>Weather model:</b> weather, waves, tide and air quality. They are not measured on the spot.', '<b>Calculated:</b> trams from an announced frequency (every 13 minutes, 20 on Sundays) and trains from an unofficial timetable copy. Real services can differ.', '<b>Illustration:</b> cars, windows, facade colours and street lamps. Trees stand where the satellite sees canopy.', 'About 9,000 building heights come from OpenStreetMap, 131,000 are satellite estimates and 12,000 are rough guesses. Around 250 minarets stand on mapped mosques, with estimated heights. Monuments are simplified models. The ground photo combines Sentinel-2 colours from spring 2026 with Satellogic detail from late 2022, so new buildings can be missing.', 'No accounts, no tracking. Only your language choice stays in this browser, plus the key that opens the page.'],
+  fr: ["Prototype gratuit et non commercial, sans lien avec un opérateur ou une autorité. Ne l'utilisez pas pour voyager, voler ou naviguer.", '<b>En direct :</b> les avions, captés par des bénévoles. Les positions arrivent toutes les 30 secondes à 2 minutes et sont prolongées entre-temps. Les avions sans signal, militaires ou d\'État ne sont pas affichés.', "<b>Modèle météo :</b> temps, vagues, marée et qualité de l'air. Rien n'est mesuré sur place.", "<b>Calculés :</b> les tramways selon une fréquence annoncée (13 minutes, 20 le dimanche) et les trains selon une copie non officielle de l'horaire. La réalité peut différer.", '<b>Illustration :</b> voitures, fenêtres, couleurs des façades et lampadaires. Les arbres sont placés là où le satellite voit de la végétation.', "Environ 9 000 hauteurs de bâtiments viennent d'OpenStreetMap, 131 000 sont estimées par satellite et 12 000 sont approximatives. Environ 250 minarets sont placés sur les mosquées cartographiées, hauteurs estimées. Les monuments sont simplifiés. La photo du sol combine les couleurs de Sentinel-2 (printemps 2026) et le détail de Satellogic (fin 2022) : des bâtiments récents peuvent manquer.", 'Ni compte ni suivi. Seul le choix de la langue reste dans ce navigateur, avec la clé qui ouvre la page.'],
+  ar: ['نموذج أولي مجاني وغير تجاري، ولا علاقة له بأي مشغل أو سلطة. لا تعتمد عليه في السفر أو الطيران أو الملاحة.', '<b>مباشر:</b> الطائرات، ويلتقط إشاراتها متطوعون. تصل المواقع كل 30 ثانية إلى دقيقتين، ويجري تقديرها فيما بينها. لا تظهر الطائرات بلا إشارة ولا الطائرات العسكرية أو الحكومية.', '<b>نموذج الطقس:</b> الطقس والأمواج والمد وجودة الهواء. ليست قياسات ميدانية.', '<b>محسوب:</b> الترامواي حسب تواتر معلن (كل 13 دقيقة، و20 يوم الأحد)، والقطارات حسب نسخة غير رسمية من المواعيد. قد يختلف الواقع.', '<b>رسم توضيحي:</b> السيارات والنوافذ وألوان الواجهات ومصابيح الشوارع. الأشجار حيث يرى القمر الصناعي غطاء نباتيا.', 'نحو 9000 ارتفاع للمباني من OpenStreetMap، و131000 تقدير من الأقمار الصناعية، و12000 تقدير تقريبي. وضعت نحو 250 مئذنة على المساجد المسجلة بارتفاعات تقديرية. المعالم نماذج مبسطة. تجمع صورة الأرض بين ألوان Sentinel-2 لربيع 2026 وتفاصيل Satellogic لأواخر 2022، وقد تغيب المباني الجديدة.', 'لا حسابات ولا تتبع. يحفظ المتصفح اختيار اللغة والمفتاح الذي يفتح الصفحة فقط.'],
+};
+
+// --- scenes
+let toastT;
+function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
+const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
+function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
+function runScene(k) {
+  const d = dayStart(simNow()), s = sunTimes(d); select(null); if (phone && tab) openTab(tab);
+  if (k === 'sunset') { setTime(s.set - 14 * 6e4, 10, true); fly([-6.8372, 34.0318], 16.1, 74, sun(s.set).az - 4, .004); }
+  if (k === 'heritage') { if (state.sun.alt < 8) setTime(d + 15.2 * 36e5, 1, true); tour([[[-6.8231, 34.0066], 16.6, 62, 60], [[-6.8375, 34.0128], 17, 66, -10], [[-6.8402, 34.0215], 16.9, 66, 30], [[-6.8366, 34.0308], 17, 66, 35], [[-6.8203, 34.0335], 17, 64, 330], [[-6.8226, 34.0238], 16.6, 62, 330]]); }
+  if (k === 'bridge') { if (state.sun.alt < 6) setTime(d + 15.5 * 36e5, 1, true); fly([-6.7597, 33.9385], 15.3, 72, 330, .012); }
+  if (k === 'tower') { setTime(s.set + 50 * 6e4, 1, true); fly([-6.8056, 34.0196], 15.9, 74, 300, .02); }
+  if (k === 'match') { setTime(s.set + 75 * 6e4, 1, true); fly([-6.88907, 33.95979], 16.4, 62, 30, .02); }
+  if (k === 'rush') { setTime(d + 6.5 * 36e5, 180, true); fly([-6.8330, 34.0150], 14.9, 60, 25, .008); }
+  if (k === 'surf') { goLive(); fly([-6.8440, 34.0352], 16, 72, 118, .004); }
+  if (k === 'tram') {                                             // jump to the next moment a line 1 tram heads onto the bridge
+    let from = simNow(), v; const h = secOfDay(from) / 3600; if (h < 7.4 || h > 22) from = d + 10 * 36e5;
+    for (let i = 0; i < 200 && !v; i++) { v = trams(from + i * 5000).find(x => x.line === 'L1' && x.to.startsWith('Madinat') && x.s > 3300 && x.s < 3700); if (v) setTime(from + i * 5000, 1, true); }
+    if (!v) return toast(t('notram')); live.trams = trams(simNow()); select({ kind: 'tram', id: v.id }); startFollow({ kind: 'tram', id: v.id }); }
+  if (k === 'train') { const inside = x => { const o = x.path.at(x.s), l = toLngLat(o.x, o.y); return l[0] > -6.95 && l[0] < -6.7 && l[1] > 33.9 && l[1] < 34.12; }; let ms = simNow(), v = []; for (let i = 0; i < 720 && !v.length; i++) { v = trainsAt(ms + i * 12e4).filter(inside); if (v.length && i) setTime(ms + i * 12e4, 1, true); }
+    if (!v.length) return toast(t('notrain')); live.trains = v; select({ kind: 'train', id: v[0].id }); startFollow({ kind: 'train', id: v[0].id }); }
+  if (k === 'flight') { goLive(); movePlanes(true); const v = live.planes.filter(p => p.alt > 0 && inView(p)).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0]; if (!v) return toast(t('noplane')); select({ kind: 'flight', id: v.id }); startFollow({ kind: 'flight', id: v.id }); }
+}
+
+// --- search
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
+function search() {
+  const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
+  const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
+  for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
+  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { fly(l.at, 16.4, 66, map.getBearing(), 0); select({ kind: 'mark', id: l.id }); }]); break; }
+  for (const s of tramStops) add(s.n, t('stopn'), () => { fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: s.n }); }, -1);
+  for (const [n, c, x, y] of names) add(n, c.replace(/_/g, ' '), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: c.replace(/_/g, ' ') }); }, .5);
+  hits = out.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+  $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
+}
+const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }, choose = i => { const h = hits[i]; if (h) { closeHits(); $('q').blur(); h[3](); } };
+$('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = e => { const l = e.target.closest('[data-i]'); if (l) { e.preventDefault(); choose(+l.dataset.i); } };
+$('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
+
+function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
+for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) select(null); if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
+
+start().catch(e => { console.error(e); $('loadt').textContent = t(e.message === 'no webgl2' ? 'fail' : 'err'); });
