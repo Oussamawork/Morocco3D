@@ -11,8 +11,8 @@ export function front(p, q, z, H, st, sb, c, free, put, R) {
   for (const f of plan(st, sb, L, H)) for (let i = 0; i < f.nb; i++) {
     const u = f.at + (i + .5) * f.wn, open = free(...at(u, 1.3), z + 2); if (!open && !free(...at(u, 1.3), z + H - 2)) continue; const from = open ? 1 : Math.max(1, Math.ceil((H - 4) / f.fh));
     if (f.bal(i)) for (let k = from; k < f.nf; k++) {
-      const loggia = st === 0 && f.v < .33, d = loggia ? .5 : st === 1 ? .85 : 1.05, w = Math.min(loggia ? f.wn * .92 : st === 1 ? 1.75 : 2.6, f.wn - .12), h = k * f.fh, iron = st === 1 || f.sb % 3 === 0, col = iron ? IRON : f.sb % 3 === 1 ? pale : c, t = iron ? .03 : .09, rail = iron ? .98 : .92;
-      box(u, d / 2, h - .06, w, d, .15, pale.map((v, i) => v * [.86, .83, .77][i])); box(u, d - t / 2, h + .09, w, t, rail, col); for (const s of [-1, 1]) put(...at(u + s * (w - t) / 2, d / 2), z + h + .09, a + Math.PI / 2, d, t, rail, col, 0);
+      const loggia = st === 0 && f.v < .33, d = loggia ? .5 : st === 1 ? .85 : 1.05, w = Math.min(loggia ? f.wn * .92 : st === 1 ? 1.75 : 2.6, f.wn - .12), h = k * f.fh, iron = st === 1 || f.sb % 3 === 0, col = iron ? IRON : f.sb % 3 === 1 ? pale : c;
+      put(...at(u, d / 2), z + h - .06, a, w, d, 1.08, col, 0, 'balcony');
       const r = R(); if (r < .13) box(u + (R() - .5) * w * .4, d + .03, h + .42, .7 + R() * .6, .04, .66, [[.92, .91, .88], [.70, .28, .26], [.32, .46, .66], [.85, .70, .42]][R() * 4 | 0]); else if (r < .3) box(u + (R() - .5) * w * .5, d - .16, h + .85, .5 + R() * .7, .24, .34, [.24, .38, .17]);
     } else if (st !== 1) for (let k = from; k < f.nf; k++) if (R() < (st === 0 ? .16 : .07)) box(u + (R() < .5 ? -1 : 1) * Math.min(1.15, f.wn * .36), .2, k * f.fh + .25, .82, .34, .56, [.86, .86, .83]);
     if (f.shops && open && R() < .42) { const g = 1.1 + R() * .5; box(u, g / 2, 2.35, f.wn * .9, g, .05, AWN[R() * AWN.length | 0], .32); }
