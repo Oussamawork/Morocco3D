@@ -1,5 +1,13 @@
 import { api } from './api.js';
 import { count, stats } from './stats.js';
+// The map moved to its own domain. The old address forwards its pages and hands over the visit, so nobody has to find the private link again.
+// Only pages are forwarded: a map that is still open there keeps loading its parts.
+const OLD = 'morocco3d.pages.dev', HOME = 'https://rabat3d.com';
+function moved(url, req, visit) {
+  const to = new URL(url.pathname + url.search, HOME), seen = /(?:^|;\s*)rs=([\w-]+)/.exec(req.headers.get('cookie') || '')?.[1];
+  if (url.pathname === '/stats') { if (seen && !to.searchParams.has('s')) to.searchParams.set('s', seen); } else if (visit && !to.searchParams.has('k')) to.searchParams.set('k', visit);
+  return new Response(null, { status: 302, headers: { location: to.href, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+}
 const page = '<!doctype html><meta name="viewport" content="width=device-width"><title>Rabat Live</title><body style="font:18px system-ui;margin:15vh auto;max-width:28em;padding:0 20px;background:#0c2a57;color:#fff"><h1 style="font-weight:600">Rabat Live</h1><p>This prototype is private. Open it with the full link you were given.';
 const same = (a, b) => { if (!a || a.length !== b.length) return false; let d = 0; for (let i = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };
 // The guide's walking network may be left out of a release: then it comes from this project's public repository, at a fixed commit,
@@ -16,6 +24,7 @@ async function walk(ctx) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), given = url.searchParams.get('k'), cookie = /(?:^|;\s*)rl=([\w-]+)/.exec(req.headers.get('cookie') || '')?.[1];
+    if (url.hostname === OLD && (req.method === 'GET' || req.method === 'HEAD') && ['/', '/index.html', '/stats'].includes(url.pathname)) return moved(url, req, same(cookie, env.ACCESS_KEY) ? cookie : null);
     if (url.pathname === '/stats' && req.method === 'GET') return stats(req, env, url);
     if (url.pathname === '/api/count' && req.method === 'POST') return same(cookie, env.ACCESS_KEY) ? count(req, env) : new Response('', { status: 403 });
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('', { status: 405 });

@@ -9,7 +9,7 @@ import { MONUMENTS, NAMED } from './monuments.js';
 import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
 import { count as tally, ready as tallyReady } from './count.js';
-import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags } from './guide.js';
+import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
@@ -102,7 +102,7 @@ function tags() {
   for (const [id, x, y, h, html, c] of want) {
     if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (o.x < 340 ? 130 : 70) || o.y > H) continue;
     if (id[0] === 's') { const r = Math.hypot(x - cx, y - cy); if (r > 1100 || following && r < 90) continue; }
-    const w = html.replace(/<.*/, '').length * 7.4 + 8, r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
+    const w = html.replace(/<.*/, '').length * 7.4 + 8; if (c === 'p r') o.x = clamp(o.x, w / 2 + 10, Math.max(w / 2 + 10, W - w / 2 - 10)); const r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
     let e = pool.get(id); if (!e) { e = document.createElement('div'); e.className = 'tag ' + c; $('tags').append(e); pool.set(id, e); } if (e._h !== html) e.innerHTML = e._h = html;
     e.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`;
   }
@@ -230,19 +230,20 @@ function runScene(k) {
 // places that repeat a landmark of this map under a misspelt name, or in the wrong spot
 const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement']);
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
-// Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name twice within about 150 m.
+// Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name and kind twice within about 600 m.
 function distinct(list) {
   const own = new Set(LANDMARKS.flatMap(l => Object.values(PLACES[l.id]).map(v => fold(v[0])))), seen = new Map();
-  return list.filter(([n, , x, y]) => { const k = fold(n.split(',')[0]).trim(); if (COPIES.has(n) || own.has(k)) return false; const at = seen.get(k) || []; if (at.some(([u, v]) => Math.hypot((u - x) * 92, (v - y) * 111) < .15)) return false; seen.set(k, [...at, [x, y]]); return true; });
+  return list.filter(([n, c, x, y]) => { const k = fold(n.split(',')[0]).trim(); if (COPIES.has(n) || own.has(k) || k === 'kasbah des gnaouas' && y < 34.05) return false;   // that kasbah is in Sale; the second entry sits in Rabat
+    const at = seen.get(k) || []; if (at.some(([u, v, d]) => { const m = Math.hypot((u - x) * 92, (v - y) * 111); return m < .15 || d === c && m < .6; })) return false; seen.set(k, [...at, [x, y, c]]); return true; });
 }
 function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, map.getBearing(), 0); }, l.id === 'stadium']); break; }
+  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
   for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
-  hits = out.sort((a, b) => a[0] - b[0] || !!b[4] - !!a[4] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+  hits = out.sort((a, b) => a[0] - b[0] || (b[4] || 0) - (a[4] || 0) || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
 }
 const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }, choose = i => { const h = hits[i]; if (h) { if (tab) openTab(tab); closeHits(); $('q').blur(); h[3](); } };

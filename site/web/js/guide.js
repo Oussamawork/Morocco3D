@@ -59,12 +59,13 @@ function leave() { turn++; view = 'home'; res = null; state = ''; picking = fals
 
 // --- search inside the route form
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '');
+export const FIRST = { stadium: 2, theatre: 1 };       // the place most visitors mean when several names match equally well
 function lookup(q) {
-  q = fold(q.trim()); if (q.length < 2) return []; const o = [], add = (names, v, w) => { let b = 9; for (const n of names) { const f = fold(n), i = f.indexOf(q); if (i >= 0) b = Math.min(b, i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2); } if (b < 9) o.push([b + w, v]); };
+  q = fold(q.trim()); if (q.length < 2) return []; const o = [], add = (names, v, w) => { let b = 9; for (const n of names) { const f = fold(n), i = f.indexOf(q); if (i >= 0) b = Math.min(b, i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2); } if (b === 1 && FIRST[v.id]) b = 0; if (b < 9) o.push([b + w, v]); };
   for (const l of app.marks) add(Object.values(PLACES[l.id]).map(x => x[0]), mark(l.id), -2);
   for (const n of Object.keys(STATIONS)) if (!/Ville|Agdal/.test(n)) add([n, stopName('ar', n)], station(n), -1.5);
   for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1); for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
-  return o.sort((a, b) => a[0] - b[0] || (b[1].id === 'stadium') - (a[1].id === 'stadium') || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);
+  return o.sort((a, b) => a[0] - b[0] || (FIRST[b[1].id] || 0) - (FIRST[a[1].id] || 0) || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);
 }
 function field(p, id, get, set) {
   const i = p.querySelector('#' + id), u = p.querySelector(`#${id}-l`); let hits = [];
@@ -101,8 +102,8 @@ function step(s, i, all) {
 function route(p) {
   const o = res?.options[opt], soon = res?.later && res.options.find(x => x.kind !== 'walk' && x.kind !== 'taxi'), km = res ? Math.max(1, Math.round(res.metres / 1000)) : 0, chip = (k, l) => `<button data-c="${k}">${l}</button>`;
   const el = document.activeElement, typing = p.contains(el) && el.matches('.g-f input') ? [el.id, el.value, el.selectionStart, el.selectionEnd] : null;   // a route can arrive while the next place is being typed
-  p.innerHTML = head(G('plan')) + `<div class="g-f"><label for="g-from">${G('from')}</label><input id="g-from" autocomplete="off" placeholder="${G('type')}" value="${esc(from?.n || '')}"><ul id="g-from-l" hidden></ul>
-    <label for="g-to">${G('dest')}</label><input id="g-to" autocomplete="off" placeholder="${G('type')}" value="${esc(to?.n || '')}"><ul id="g-to-l" hidden></ul><div class="g-k">${chip('me', G('mine')) + chip('map', G('pick')) + chip('air', G('air')) + chip('swap', G('swap'))}</div></div>`
+  p.innerHTML = head(G('plan')).replace('</h2>', `</h2><button class="g-sw" data-c="swap" aria-label="${G('swap')}" title="${G('swap')}"><span aria-hidden="true">⇅</span></button>`) + `<div class="g-f"><label for="g-from">${G('from')}</label><input id="g-from" autocomplete="off" placeholder="${G('type')}" value="${esc(from?.n || '')}"><ul id="g-from-l" hidden></ul>
+    <label for="g-to">${G('dest')}</label><input id="g-to" autocomplete="off" placeholder="${G('type')}" value="${esc(to?.n || '')}"><ul id="g-to-l" hidden></ul><div class="g-k">${chip('me', G('mine')) + chip('map', G('pick')) + chip('air', G('air'))}</div></div>`
     + `<div aria-live="polite">${picking ? `<p class="g-m">${G('picking')}</p>` : state ? `<p class="g-m">${G(state)}</p>` : ''}</div>`
     + (soon ? `<p class="g-m g-w">${G(dayStart(soon.go) === dayStart(res.ms) ? 'later' : 'tomorrow', { t: hhmm(soon.go) })}</p>` : '')
     + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k === 'taxi' ? 'taxi1' : k)).join(' + ')}</small><small dir="ltr">${hhmm(x.go)}–${hhmm(x.end)}</small></button>`).join('')}</div><p class="g-m"><b>${G('leave', { t: hhmm(o.go), a: hhmm(o.end) })}</b></p><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}${o.steps.some(s => s.lent) ? unsure('u_fri') : ''}<p class="g-c">${G('est')}${o.steps.some(rough) ? ' ' + G('dash') : ''}</p>` : '')
