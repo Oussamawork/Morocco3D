@@ -88,7 +88,8 @@ export class Fleet {
     const tex = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = this.size > 600 ? 8 : 2; t.colorSpace = THREE.NoColorSpace; return t; }, [a, b] = paint(name, this.size).map(tex);
     const m = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: a }, mask: { value: b }, len: { value: CARS[name].len }, front: { value: FRONT[name] ?? 2 }, blind: { value: name in FRONT && name !== 'loco' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG }), n);
     const l = CARS[name].len, w = 2.8, h = name.startsWith('tram') ? 3.3 : 4.1, box = new THREE.BoxGeometry(l - .3, w, h - .3); box.translate(0, 0, h / 2 + .1);
-    const sh = new THREE.InstancedMesh(box, this.shade, n); sh.instanceMatrix = m.instanceMatrix; sh.renderOrder = -.5;
+    const sh = new THREE.InstancedMesh(box, this.shade, n); sh.instanceMatrix = m.instanceMatrix; sh.renderOrder = -.5; m.renderOrder = 1;   // after the tracks on bridges
+   
     for (const o of [m, sh]) { o.frustumCulled = false; o.count = 0; this.scene.add(o); } m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return this.kinds[name] = { m, sh, tag, n: 0 };
   }
   begin() { for (const k of Object.values(this.kinds)) k.n = 0; }

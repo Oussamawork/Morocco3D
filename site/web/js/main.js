@@ -202,7 +202,7 @@ const ABOUT = {
 let toastT;
 function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
 // On a phone the open card covers the lower part: aim for the part of the map above it. The card grows once the nearest stops are known.
-const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 90 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
+const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 115 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
 const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
