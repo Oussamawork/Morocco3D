@@ -3,7 +3,7 @@ const {chromium}=require('playwright');(async()=>{const dir=process.argv[3],b=aw
 const url=process.argv[2]||'http://localhost:8080/';
 const only=process.argv[4],run=async(name,opt,body)=>{if(only&&only!==name)return;const x=await b.newContext(opt),p=await x.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/502/.test(m.text()))errs.push(m.text())});await p.route('**/api/flights',r=>r.fulfill({json:{at:Date.now(),source:'t',ac:[]}}));
  await p.addInitScript('{const n=Date.now.bind(Date),o=Date.UTC(2027,0,6,10,0)-n();Date.now=()=>n()+o}');   // a Wednesday at 10:00
- await p.goto(url);await p.waitForFunction('window.rabat?.ready',{timeout:60000});await p.waitForTimeout(1200);
+ await p.goto(url);await p.waitForFunction('window.rabat?.ready',null,{timeout:60000});await p.waitForTimeout(1200);
  const txt=s=>p.locator(s).innerText(),pic=async n=>{if(dir){await p.waitForTimeout(3500);await p.screenshot({path:`${dir}/${name}-${n}.png`})}};
  await body(p,txt,pic,x);T(name+': no page errors',!errs.length,errs.slice(0,3));await x.close()};
 await run('desktop',{viewport:{width:900,height:620},geolocation:{longitude:-6.8229,latitude:34.0237},permissions:['geolocation']},async(p,txt,pic)=>{
