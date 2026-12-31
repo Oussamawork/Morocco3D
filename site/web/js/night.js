@@ -70,7 +70,7 @@ export class Night {
     for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; I.push(a, a + 1, a + n, a + n, a + 1, a + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I);
     const mk = (dst, out) => new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: dst, blendDst: THREE.OneFactor,
-      vertexShader: LIGHT + 'varying vec3 w; void main(){ w=position; vec3 p=w; p+=normalize(eye-p)*min(9.,.04*length(eye-p)+.8); gl_Position=projectionMatrix*vec4(p,1.); }',
+      vertexShader: LIGHT + 'varying vec3 w; void main(){ w=position; vec3 p=w; p+=normalize(eye-p)*min(4.,.02*length(eye-p)+.5); gl_Position=projectionMatrix*vec4(p,1.); }',
       fragmentShader: LIGHT + `varying vec3 w; void main(){ vec3 e=street(w,vec3(0.,0.,1.))*exp(-pow(length(w-eye)/far,1.6)); ${out} gl_FragColor=vec4(e,1.); }` });
     // the first pass shows more of the photo, the second adds light, because the photo is nearly black in places
     const passes = [mk(THREE.DstColorFactor, 'e/=1.+.35*max(e.r,max(e.g,e.b));'), mk(THREE.OneFactor, 'e=(e-.05)*.42/(1.+.7*max(e.r,max(e.g,e.b)));')];
