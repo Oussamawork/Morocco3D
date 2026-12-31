@@ -117,6 +117,7 @@ export class CityLayer {
     }
   }
   heritage(walls, mins, decks) {
+    this.wallData = walls;
     const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
     const m6 = decks.filter(d => d.k === 'motorway' && Math.abs(d.p[0][0] + 6.7597) < 4e-4 && d.p[0][1] > 33.93 && d.p[0][1] < 33.945); const prof = m6[0] ? [...m6[0].p].sort((a, b) => a[1] - b[1]) : null;
     still(cableBridge(t => { if (!prof) return 90; const la = 33.93354 + t * .00862; let i = 0; while (i < prof.length - 2 && prof[i + 1][1] < la) i++; const a = prof[i], b = prof[i + 1]; return mix(a[2], b[2], clamp((la - a[1]) / (b[1] - a[1] || 1), 0, 1)); }));
