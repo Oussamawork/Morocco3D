@@ -1,0 +1,7 @@
+# Map data: restored from the backup with build/mapdata.py, never committed.
+web/data/
+web/fonts/
+web/packs/
+web/vendor/
+build/__pycache__/
+dist/
