@@ -13,6 +13,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
+<script>navigator.webdriver||navigator.sendBeacon&&navigator.sendBeacon('/api/count','open')</script>
 <div id="map"></div>
 <canvas id="rain" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
@@ -29,6 +30,6 @@
 <div id="load"><div><b id="loadt"></b><i><u id="bar"></u></i></div></div>
 <script src="vendor/maplibre-gl.js"></script>
 <script type="module" src="js/closeups.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js" onerror="navigator.webdriver||navigator.sendBeacon&&navigator.sendBeacon('/api/count','problem:script')"></script>
 </body>
 </html>
