@@ -7,3 +7,4 @@ adsb.fi and adsb.lol aircraft positions; Open-Meteo.com weather (CC BY 4.0)
 Satellogic EarthView, 1 m imagery of November and December 2022 (CC BY 4.0), modified: colours fused with Sentinel-2
 SEN2SR super-resolution model, ESA OpenSR / tacofoundation (CC0)
 Walking network of the guide (web/guide/walk.bin): derived from OpenStreetMap through Overture Maps, December 2026 (ODbL 1.0)
+Esri World Imagery, shown live through ArcGIS Location Platform and not stored. Powered by Esri. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community
