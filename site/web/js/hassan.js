@@ -77,8 +77,8 @@ const H = 44, W = 16.2;
 // openings and reliefs of the four faces, shared by the carved version and the painted far version
 function towerFace(side) {
   const kind = side % 2, v = side >> 1;   // every side has its own arch and net
-  const u0 = 28.2, u1 = 43.5, l0 = 14.7, l1 = 24.9, wide = 5.2, a = [-3.47, 0, 3.47].map(x => [x, 2.95]), top = curve(2.95, .72), clear = x => { for (const [c, w] of a) if (Math.abs(x - c) < w / 2 + .22) return 32 + top(Math.min(Math.abs(x - c), w / 2 - .02)) + .42; return 32; };
-  const upper = { rect: rect(-wide, u0, wide, u1), arches: a.map(([c, w]) => arch(c, w, u0 + .03, 32, .72, v ? 4 : 5, 1.05)), net: sebka(-wide + .05, wide - .05, 32, u1, [1.3, 1.16, 1.04, 1.48][side], [1.02, .92, .86, 1.14][side], clear) };
+  const u0 = 28.2, u1 = 43.5, l0 = 14.7, l1 = 24.9, wide = 5.2, a = [-3.47, 0, 3.47].map(x => [x, v ? 2.7 : 2.95]), top = curve(a[0][1], .72), clear = x => { for (const [c, w] of a) if (Math.abs(x - c) < w / 2 + .22) return 32 + top(Math.min(Math.abs(x - c), w / 2 - .02)) + .42; return 32; };
+  const upper = { rect: rect(-wide, u0, wide, u1), arches: a.map(([c, w]) => arch(c, w, u0 + .03, 32, .72, v ? 4 : 5, v ? .72 : 1.05)), net: sebka(-wide + .05, wide - .05, 32, u1, [1.3, 1.16, 1.04, 1.48][side], [1.02, .92, .86, 1.14][side], clear) };
   const lower = { rect: rect(-5.1, l0, 5.1, l1) };
   if (!kind) { // north and south: horseshoe arch inside a lobed halo
     lower.outer = arch(0, v ? 7.2 : 8.1, l0 + .03, v ? 19.6 : 18.9, v ? .6 : .56, v ? 6 : 8, 1); lower.inner = arch(0, 4.9, l0 + .03, 18.6, .6, 0, 1, .2);

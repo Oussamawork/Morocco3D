@@ -62,6 +62,8 @@ export const MONUMENTS = [
 export const NAMED = [
   { id: 'bnrm', at: [-6.84268, 34.00792], h: 40 }, { id: 'mmvi', at: [-6.83288, 34.01523], h: 22 }, { id: 'parlement', at: [-6.83649, 34.01761], h: 20 }, { id: 'archeo', at: [-6.83159, 34.01376], h: 14 }, { id: 'theatremv', at: [-6.83326, 34.02033], h: 24 },
   { id: 'medersa', at: [-6.82723, 34.03988], h: 18 }, { id: 'mosqueesale', at: [-6.82715, 34.04049], h: 34 }, { id: 'mosqueerabat', at: [-6.83362, 34.02601], h: 34 }, { id: 'pontm6', at: [-6.7597, 33.93785], h: 200 }, { id: 'ponth2', at: [-6.8195, 34.0262], h: 16 }, { id: 'zoo', at: [-6.8954, 33.9535], h: 12 }, { id: 'medinasale', at: [-6.8225, 34.0415], h: 16 }, { id: 'airport', at: [-6.7515, 34.0480], h: 20 }, { id: 'chellah', at: [-6.8216, 34.0062], h: 24 },
+  // round the big stadium; `near` is how close, in metres, one must be to see the name
+  { id: 'olympic', at: [-6.89117, 33.95711], h: 24, near: 4200 }, { id: 'sporthall', at: [-6.88706, 33.96230], h: 16, near: 1700 }, { id: 'sportpool', at: [-6.88620, 33.96331], h: 8, near: 1500 }, { id: 'gatenorth', at: [-6.88814, 33.96185], h: 7, near: 1400 }, { id: 'gateeast', at: [-6.88712, 33.96056], h: 7, near: 1400 }, { id: 'bridgeeast', at: [-6.88604, 33.95985], h: 12, near: 1500 }, { id: 'bridgesouth', at: [-6.88965, 33.95542], h: 12, near: 1500 },
 ];
 
 export function ramparts(d) {

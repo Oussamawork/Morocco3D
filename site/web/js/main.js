@@ -82,7 +82,7 @@ function stopFollow() { if (!following) return; const air = following.kind === '
 
 // --- floating names
 const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum']);
-function ranked() { const z = map.getZoom(), e = city.eye, R = z > 12.4 ? 1 : 0; return LANDMARKS.filter(l => R && !l.quiet).map(l => [Math.hypot(l.x - e.x, l.y - e.y, (l.gz - e.z) * .5) * (MAIN.has(l.id) ? .3 : 1), l]).filter(a => a[0] < 2600).sort((a, b) => (MAIN.has(b[1].id) - MAIN.has(a[1].id)) || a[0] - b[0]).map(a => a[1]); }
+function ranked() { const z = map.getZoom(), e = city.eye, R = z > 12.4 ? 1 : 0; return LANDMARKS.filter(l => R && !l.quiet).map(l => [Math.hypot(l.x - e.x, l.y - e.y, (l.gz - e.z) * .5) * (MAIN.has(l.id) ? .3 : 1), l]).filter(a => a[0] < (a[1].near || 2600)).sort((a, b) => (MAIN.has(b[1].id) - MAIN.has(a[1].id)) || a[0] - b[0]).map(a => a[1]); }
 const pool = new Map();
 function tags() {
   const want = [], o = {}, z = map.getZoom(), W = innerWidth, H = innerHeight, used = [];
@@ -114,7 +114,7 @@ function onClick(e) {
   const o = {}, hits = [], add = (v, s, r) => { if (city.project(s.x, s.y, s.z, o)) { const d = Math.hypot(o.x - e.point.x, o.y - e.point.y); if (d < r) hits.push([d, v]); } };
   if (show.flights) for (const p of live.planes) add({ kind: 'flight', id: p.id }, p, 30); if (show.tram) for (const v of live.trams) add({ kind: 'tram', id: v.id }, spot(v), 26); if (show.train) for (const v of live.trains) add({ kind: 'train', id: v.id }, spot(v), 30);
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
-  for (const l of LANDMARKS) add({ kind: 'mark', id: l.id }, { x: l.x, y: l.y, z: l.gz + l.h * .5 }, clamp(l.h / state.mpp * .5, 14, 70)); for (const s of tramStops) if (map.getZoom() > 14.6) add({ kind: 'stop', id: s.n }, s, 16);
+  for (const l of LANDMARKS) if (!(l.near < 2000) || map.getZoom() > 15) add({ kind: 'mark', id: l.id }, { x: l.x, y: l.y, z: l.gz + l.h * .5 }, clamp(l.h / state.mpp * .5, 14, 70)); for (const s of tramStops) if (map.getZoom() > 14.6) add({ kind: 'stop', id: s.n }, s, 16);
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
@@ -218,7 +218,7 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { fly(l.at, 16.4, 66, map.getBearing(), 0); select({ kind: 'mark', id: l.id }); }]); break; }
+  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - (MAIN.has(l.id) ? 2.5 : l.near < 2000 ? .4 : 2), tx(PLACES[l.id])[0], '', () => { fly(l.at, 16.4, 66, map.getBearing(), 0); select({ kind: 'mark', id: l.id }); }]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: s.n }); }, -1);
   for (const [n, c, x, y] of names) add(n, kindOf(c), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c) }); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
