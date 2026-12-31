@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 checks() { local log; log=$(mktemp); node build/func.cjs "$1" | tee "$log"; grep -q ' 0 failed' "$log"; }
-if [ "${1:-}" = live ]; then checks "${RABAT_SITE:-https://morocco3d.pages.dev}/?k=${RABAT_KEY:?set RABAT_KEY}"; exit; fi
+if [ "${1:-}" = live ]; then checks "${RABAT_SITE:-https://rabat3d.com}/?k=${RABAT_KEY:?set RABAT_KEY}"; exit; fi
 tar=$(realpath "$1"); port=${2:-8080}
 python3 build/mapdata.py restore "$tar"
 export PATH="$PATH:${ESBUILD_DIR:-/tmp/esbuild}/node_modules/.bin"

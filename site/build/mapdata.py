@@ -7,7 +7,7 @@
 mapdata.txt holds path|size|hash per file, with the same hash as the live Worker's manifest.txt."""
 import concurrent.futures, hashlib, http.cookiejar, json, os, sys, tarfile, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '../web'); LIST = os.path.join(HERE, 'mapdata.txt'); DIRS = ('data', 'fonts', 'packs', 'vendor')
-SITE = os.environ.get('RABAT_SITE', 'https://morocco3d.pages.dev')
+SITE = os.environ.get('RABAT_SITE', 'https://rabat3d.com')
 
 def digest(b, name): return hashlib.sha256(b + name.encode()).hexdigest()[:8]
 def listed(): return [(p, int(n), h) for p, n, h in (l.split('|') for l in open(LIST, encoding='utf-8').read().split('\n') if l)]
