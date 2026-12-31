@@ -3,7 +3,7 @@ import { initPacks, grab } from './packs.js';
 import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
 import { CityLayer, state, show, live } from './scene.js';
 import { sharpen } from './photo.js';
-import { choose as pickQuality, light, watchGraphics, progress, trackLoad, firstView, keepTelling } from './loading.js';
+import { choose as pickQuality, light, lean, watchGraphics, progress, trackLoad, firstView, keepTelling } from './loading.js';
 import { LANDMARKS as OWN } from './models.js';
 import { MONUMENTS, NAMED } from './monuments.js';
 import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
@@ -32,7 +32,7 @@ async function start() {
   if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
   await Promise.all([initPacks(ml), loadGround(), loadTransit()]);
   pollWeather().then(() => drawNow()); pollFlights();
-  map = new ml.Map({ container: 'map', style: makeStyle(getLang()), ...HOME, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
+  map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   map.touchZoomRotate.enableRotation(); map.keyboard.enable();
   map.on('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });

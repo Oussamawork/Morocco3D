@@ -99,5 +99,5 @@ CityLayer.prototype.load = async function () {
   if (!this.groves) { const [t, cells] = await Promise.all([bin('trees.bin'), js('trees.json')]); this.trees(new Float32Array(t), cells); this.map.triggerRepaint(); }
 };
 // roof photos: not sharper than the quality allows
-const { photo } = City.prototype; City.prototype.photo = async function (t, id, z) { const v = Math.min(z, this.q.photo); if ((t.lv || 0) < v) return photo.call(this, t, id, v); };
+const { photo } = City.prototype; City.prototype.photo = async function (t, id, z) { const v = Math.min(z, this.q.photo); if ((t.lv || 0) < v) return photo.call(this, t, id, v).catch(() => {}); };
 const { lighter } = CityLayer.prototype; CityLayer.prototype.lighter = function () { const p = this.q.photo; lighter.call(this); this.q.photo = Math.min(p, 16); };

@@ -14,7 +14,7 @@ const c = navigator.connection || {};
 export const light = c.saveData === true || /2g|3g/.test(c.effectiveType || '') || (navigator.deviceMemory || 8) <= 3 || kept.n > 0 || new URLSearchParams(location.search).has('light');
 // every size starts with the small ground photos; the sharp ones follow when the first view stands
 export function choose(phone) {
-  const q = light ? { trees: 500, cars: 300, dpr: 1, reach: 2800, lod: .4, best: 14 } : phone ? { trees: 1300, cars: 900, dpr: 1.5, reach: 4200, lod: .6, best: 16 } : { trees: 3200, cars: 3200, dpr: 2, reach: 8000, lod: 1, best: 17 };
+  const q = light ? { trees: 500, cars: 300, dpr: 1, reach: 3600, lod: .4, best: 14 } : phone ? { trees: 1300, cars: 900, dpr: 1.5, reach: 4200, lod: .6, best: 16 } : { trees: 3200, cars: 3200, dpr: 2, reach: 8000, lod: 1, best: 17 };
   return { ...q, photo: 14, light };
 }
 // a lost graphics context: start again in the light version, and stop after three times
@@ -22,6 +22,8 @@ export function watchGraphics(map, city) {
   if (light) city.city.shadows = false;
   map.on('webglcontextlost', () => { if (document.hidden) return; kept.n++; if (kept.n < 4) setTimeout(() => location.reload(), 1200); else pill(say('gone')); });
 }
+
+export const lean = style => { style.sources.sat.maxzoom = 14; return style; };
 
 let box, bar = 0;
 function pill(text, act) {
@@ -41,7 +43,7 @@ export function trackLoad() {
 export const firstView = (map, city) => new Promise(done => { const t0 = performance.now(), i = setInterval(() => { const t = performance.now() - t0, ground = map.isSourceLoaded('sat') && map.isSourceLoaded('dem'); if (t > 600 && city.ready && ground && (map.areTilesLoaded() || map.isSourceLoaded('osm') || t > 12000) || t > 60000) { clearInterval(i); done(); } }, 200); });
 // afterwards a small line says when something is still on its way, and offers a new try when it failed
 export function keepTelling(map, city) {
-  let since = 0, first = true, speed = net.got / performance.now(); const again = () => { net.failed.clear(); for (const s of ['sat', 'osm', 'dem', 'sathi']) if (map.getSource(s)) map.refreshTiles(s); if (!city.ready || !city.groves) city.load().catch(() => {}); };
+  let since = 0, first = true, speed = net.got / performance.now(); const again = () => { net.failed.clear(); for (const s of ['sat', 'osm', 'dem', 'sathi']) map.getSource(s)?.setTiles([`pack://${s === 'sathi' ? 'sat' : s}/{z}/{x}/{y}`]); if (!city.ready || !city.groves) city.load().catch(() => {}); };
   addEventListener('online', () => { if (net.failed.size) again(); });
   setInterval(() => {
     if (net.pending) { since ||= performance.now(); if (performance.now() - since > 1500) pill(say('more')); return; }

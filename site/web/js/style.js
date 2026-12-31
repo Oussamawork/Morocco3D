@@ -12,7 +12,7 @@ export function makeStyle(lang) {
   return {
     version: 8, transition: { duration: 0, delay: 0 }, glyphs: new URL('fonts/{fontstack}/{range}.pbf', location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}'),
     sources: {
-      sat: src('raster', 'sat', 8, 14, { tileSize: 256, bounds: [-7.6, 33.45, -6.1, 34.33] }), dem: src('raster-dem', 'dem', 8, 12, { tileSize: 256, encoding: 'terrarium', bounds: [-7.2, 33.74, -6.5, 34.28] }),
+      sat: src('raster', 'sat', 8, 17, { tileSize: 256, bounds: [-7.6, 33.45, -6.1, 34.33] }), dem: src('raster-dem', 'dem', 8, 12, { tileSize: 256, encoding: 'terrarium', bounds: [-7.2, 33.74, -6.5, 34.28] }),
       osm: src('vector', 'osm', 6, 14, { bounds: [-7.8, 33.4, -6, 34.6] }),
     },
     terrain: { source: 'dem', exaggeration: 1 },
