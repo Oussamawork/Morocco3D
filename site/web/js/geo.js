@@ -43,6 +43,11 @@ export class Path {
     out.dx = (q[0] - p[0]) / l; out.dy = (q[1] - p[1]) / l; out.dz = (q[2] - p[2]) / l;
     return out;
   }
+  near(x, y) {                                      // distance along the line of the point closest to x, y
+    let best = 1e9, s = 0;
+    for (let i = 1; i < this.p.length; i++) { const a = this.p[i - 1], b = this.p[i], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1), 0, 1), d = Math.hypot(a[0] + u * t - x, a[1] + v * t - y); if (d < best) { best = d; s = this.d[i - 1] + (this.d[i] - this.d[i - 1]) * t; } }
+    return s;
+  }
 }
 
 // Sun position (NOAA short form). Returns degrees: altitude above the horizon, azimuth from north.

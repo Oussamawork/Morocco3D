@@ -1,11 +1,12 @@
 import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
 import { initPacks, grab } from './packs.js';
-import { loadTransit, trams, trainsAt, tramStops, LINES, headway } from './transit.js';
+import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
 import { CityLayer, state, show, live } from './scene.js';
 import { LANDMARKS as OWN } from './models.js';
 import { MONUMENTS, NAMED } from './monuments.js';
 import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
+import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags } from './guide.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, PLACES, SCENES } from './i18n.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
@@ -43,7 +44,8 @@ async function start() {
   await Promise.race([new Promise(r => map.once('idle', r)), new Promise(r => { const i = setInterval(() => { if (city.ready && map.areTilesLoaded()) { clearInterval(i); r(); } }, 250); }), new Promise(r => setTimeout(r, 20000))]);
   progress(100); ready = true; $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900);
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
-  if (!phone) openTab('scenes');
+  startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
+  if (!phone) openTab('guide');
   names = await (await grab('data/places.json')).json();
 }
 
@@ -87,6 +89,7 @@ function tags() {
   if (show.flights) for (const p of live.planes) want.push(['f' + p.id, p.x, p.y, p.z + 8 * state.mpp, `${esc(p.flight || p.reg || p.hex)}<small>${p.alt ? Math.round(p.alt * .3048 / 10) * 10 + ' m' : t('gnd')}</small>`, '']);
   if (labels) for (const l of ranked()) want.push(['l' + l.id, l.x, l.y, l.gz + l.h + 6, esc(tx(PLACES[l.id])[0]), 'p']);
   if (labels && z > 14.6) for (const s of tramStops) want.push(['s' + s.n, s.x, s.y, s.z + 6, esc(s.n), '']);
+  for (const [id, at, html] of routeTags()) { const [x, y] = toLocal(...at); want.unshift([id, x, y, ground(...at) + 4, html, 'p r']); }
   const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
   for (const [id, x, y, h, html, c] of want) {
     if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (o.x < 340 ? 130 : 70) || o.y > H) continue;
@@ -109,6 +112,7 @@ function rain(now) {
 
 // --- picking
 function onClick(e) {
+  if (pickAt(e.lngLat.toArray())) return;
   const o = {}, hits = [], add = (v, s, r) => { if (city.project(s.x, s.y, s.z, o)) { const d = Math.hypot(o.x - e.point.x, o.y - e.point.y); if (d < r) hits.push([d, v]); } };
   if (show.flights) for (const p of live.planes) add({ kind: 'flight', id: p.id }, p, 30); if (show.tram) for (const v of live.trams) add({ kind: 'tram', id: v.id }, spot(v), 26); if (show.train) for (const v of live.trains) add({ kind: 'train', id: v.id }, spot(v), 30);
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
@@ -116,6 +120,8 @@ function onClick(e) {
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
+const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); fly(l.at, id === 'stadium' ? 15.8 : 16.4, 60, map.getBearing(), 0); select({ kind: 'mark', id }); };
+const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: n }); };
 function select(s) { if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
 // --- card
@@ -128,12 +134,12 @@ function drawCard(force) {
   if (sel.kind === 'flight') { go = inView(v); h = v.flight || v.reg || v.hex; p = v.desc || v.type; rows = [[t('alt'), v.alt ? `${Math.round(v.alt * .3048).toLocaleString('en').replace(',', ' ')} m` : t('gnd')], [t('spd'), v.gs ? `${Math.round(v.gs * 1.852)} ${t('kmh')}` : '–'], [t('reg'), v.reg || '–']]; }
   else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: v.to }); rows = v.stops.map((s, i) => [s.n, i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
   else if (sel.kind === 'mark') { [h, p] = tx(PLACES[sel.id]); }
-  else if (sel.kind === 'stop') { const s = tramStops.find(x => x.n === sel.id); h = sel.id; p = t('stopn'); rows = live.trams.concat().filter(x => x.stops.some(q => q.n === s.n && q.t >= nowS)).map(x => [`${x.line} ${t('to', { n: x.to })}`, x.stops.find(q => q.n === s.n).t]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([a, b]) => [a, hhmmSec(b)]); }
+  else if (sel.kind === 'stop') { const s = tramStops.find(x => x.n === sel.id); h = sel.id; p = `${t('stopn')} ${s.lines.join(', ')}`; rows = live.trams.concat().filter(x => x.stops.some(q => q.n === s.n && q.t >= nowS)).map(x => [`${x.line} ${t('to', { n: x.to })}`, x.stops.find(q => q.n === s.n).t]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([a, b]) => [a, hhmmSec(b)]); }
   else if (sel.kind === 'bld') { h = sel.name || t('building'); rows = [[t('height'), `${Math.round(sel.h)} m`]]; p = sel.src ? t('hs')[sel.src] : ''; }
   else { h = sel.name; p = sel.cat || t('place'); }
   const on = following && following.id === sel.id, key = JSON.stringify([h, p, rows, on, getLang()]); if (!force && key === cardKey) return; cardKey = key; c.hidden = false;
   c.innerHTML = `<button class="x" aria-label="${t('close')}">×</button><h2>${esc(h)}</h2><p>${esc(p)}</p>${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}${go ? `<button class="go" aria-pressed="${!!on}">${on ? t('stop') : t('follow')}</button>` : ''}`;
-  c.querySelector('.x').onclick = () => select(null); if (go) c.querySelector('.go').onclick = () => on ? stopFollow() : startFollow({ kind: sel.kind, id: sel.id });
+  cardExtra(c, sel); c.querySelector('.x').onclick = () => select(null); if (go) c.querySelector('.go').onclick = () => on ? stopFollow() : startFollow({ kind: sel.kind, id: sel.id });
 }
 
 // --- conditions
@@ -169,20 +175,21 @@ const note = k => k === 'flights' ? !clock.live ? t('n_off') : status.flights.ok
 const count = k => k === 'flights' ? clock.live ? live.planes.length : '' : k === 'tram' ? live.trams.length : k === 'train' ? live.trains.length : '';
 function counts() { for (const k of LAYERS) { const r = $('r-' + k); if (r) { r.querySelector('output').textContent = count(k); const s = r.querySelector('small'); if (s) s.textContent = note(k); } } }
 function openTab(k) { tab = tab === k ? null : k; drawPanel(); }
-function drawTabs() { $('tabs').innerHTML = ['scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
+function drawTabs() { $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
 let panelKey = '';
 function drawPanel() {
   const key = tab + getLang() + base; if (key === panelKey) { if (tab === 'layers') counts(); return; } panelKey = key; drawTabs(); const p = $('panel'); p.hidden = !tab; if (!tab) return;
   if (tab === 'layers') { p.innerHTML = LAYERS.map(k => `<label class="row" id="r-${k}"><input type="checkbox" ${on[k] ? 'checked' : ''}><span>${t(k)}${note(k) ? `<small>${note(k)}</small>` : ''}</span><output></output></label>`).join('') + `<div class="seg" role="group" aria-label="${t('base')}">${['sat', 'map'].map(b => `<button data-b="${b}" aria-pressed="${base === b}">${t(b)}</button>`).join('')}</div>`;
     for (const k of LAYERS) p.querySelector(`#r-${k} input`).onchange = e => setLayer(k, e.target.checked); for (const b of p.querySelectorAll('[data-b]')) b.onclick = () => { base = b.dataset.b; setBase(map, base); drawPanel(); }; counts(); }
+  if (tab === 'guide') guidePanel(p);
   if (tab === 'scenes') { p.innerHTML = Object.entries(SCENES).map(([k, v]) => `<button class="scene" data-s="${k}"><b>${tx(v)[0]}</b><small>${tx(v)[1]}</small></button>`).join(''); for (const b of p.querySelectorAll('.scene')) b.onclick = () => runScene(b.dataset.s); }
   if (tab === 'about') p.innerHTML = `<div id="about">${ABOUT[getLang()].map(x => `<p>${x}</p>`).join('')}<p dir="ltr">${CREDITS}</p></div>`;
 }
 const CREDITS = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://openmaptiles.org">OpenMapTiles</a>, <a href="https://overturemaps.org">Overture Maps</a>, Microsoft ML Buildings (ODbL), <a href="https://github.com/zhu-xlab/GlobalBuildingAtlas">GlobalBuildingAtlas</a> (CC BY-NC 4.0). Ground photo: <a href="https://satellogic-earthview.s3.us-west-2.amazonaws.com/index.html">Satellogic EarthView</a> (CC BY 4.0, modified) and <a href="https://huggingface.co/tacofoundation/sen2sr">SEN2SR</a> (CC0). Contains modified Copernicus Sentinel data 2026 and Copernicus GLO-30 elevation © DLR, Airbus, provided by ESA. Aircraft: <a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>. Weather and sea: <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Trains: <a href="https://github.com/orhazal/oncf-gtfs-unofficial">unofficial ONCF timetable</a>. Built with MapLibre and Three.js. Font: Readex Pro (OFL).';
 const ABOUT = {
-  en: ['A free, non-commercial prototype. Not affiliated with any operator or authority. Do not use it to travel, fly or sail.', '<b>Live:</b> aircraft, received by volunteers. Positions arrive every 30 seconds to 2 minutes and are projected in between. Aircraft without a signal, and military or state aircraft, are not shown.', '<b>Weather model:</b> weather, waves, tide and air quality. They are not measured on the spot.', '<b>Calculated:</b> trams from an announced frequency (every 13 minutes, 20 on Sundays) and trains from an unofficial timetable copy. Real services can differ.', '<b>Illustration:</b> cars, windows, facade colours and street lamps. Trees stand where the satellite sees canopy.', 'About 9,000 building heights come from OpenStreetMap, 131,000 are satellite estimates and 12,000 are rough guesses. Around 250 minarets stand on mapped mosques, with estimated heights. Monuments are simplified models. The ground photo combines Sentinel-2 colours from spring 2026 with Satellogic detail from late 2022, so new buildings can be missing.', 'No accounts, no tracking. Only your language choice stays in this browser, plus the key that opens the page.'],
-  fr: ["Prototype gratuit et non commercial, sans lien avec un opérateur ou une autorité. Ne l'utilisez pas pour voyager, voler ou naviguer.", '<b>En direct :</b> les avions, captés par des bénévoles. Les positions arrivent toutes les 30 secondes à 2 minutes et sont prolongées entre-temps. Les avions sans signal, militaires ou d\'État ne sont pas affichés.', "<b>Modèle météo :</b> temps, vagues, marée et qualité de l'air. Rien n'est mesuré sur place.", "<b>Calculés :</b> les tramways selon une fréquence annoncée (13 minutes, 20 le dimanche) et les trains selon une copie non officielle de l'horaire. La réalité peut différer.", '<b>Illustration :</b> voitures, fenêtres, couleurs des façades et lampadaires. Les arbres sont placés là où le satellite voit de la végétation.', "Environ 9 000 hauteurs de bâtiments viennent d'OpenStreetMap, 131 000 sont estimées par satellite et 12 000 sont approximatives. Environ 250 minarets sont placés sur les mosquées cartographiées, hauteurs estimées. Les monuments sont simplifiés. La photo du sol combine les couleurs de Sentinel-2 (printemps 2026) et le détail de Satellogic (fin 2022) : des bâtiments récents peuvent manquer.", 'Ni compte ni suivi. Seul le choix de la langue reste dans ce navigateur, avec la clé qui ouvre la page.'],
-  ar: ['نموذج أولي مجاني وغير تجاري، ولا علاقة له بأي مشغل أو سلطة. لا تعتمد عليه في السفر أو الطيران أو الملاحة.', '<b>مباشر:</b> الطائرات، ويلتقط إشاراتها متطوعون. تصل المواقع كل 30 ثانية إلى دقيقتين، ويجري تقديرها فيما بينها. لا تظهر الطائرات بلا إشارة ولا الطائرات العسكرية أو الحكومية.', '<b>نموذج الطقس:</b> الطقس والأمواج والمد وجودة الهواء. ليست قياسات ميدانية.', '<b>محسوب:</b> الترامواي حسب تواتر معلن (كل 13 دقيقة، و20 يوم الأحد)، والقطارات حسب نسخة غير رسمية من المواعيد. قد يختلف الواقع.', '<b>رسم توضيحي:</b> السيارات والنوافذ وألوان الواجهات ومصابيح الشوارع. الأشجار حيث يرى القمر الصناعي غطاء نباتيا.', 'نحو 9000 ارتفاع للمباني من OpenStreetMap، و131000 تقدير من الأقمار الصناعية، و12000 تقدير تقريبي. وضعت نحو 250 مئذنة على المساجد المسجلة بارتفاعات تقديرية. المعالم نماذج مبسطة. تجمع صورة الأرض بين ألوان Sentinel-2 لربيع 2026 وتفاصيل Satellogic لأواخر 2022، وقد تغيب المباني الجديدة.', 'لا حسابات ولا تتبع. يحفظ المتصفح اختيار اللغة والمفتاح الذي يفتح الصفحة فقط.'],
+  en: ['A free, non-commercial prototype. Not affiliated with any operator or authority. Do not use it to fly or sail.', '<b>Guide:</b> walking routes use OpenStreetMap paths from December 2026. Travel times are estimates, and opening times and prices were checked in December 2026. City buses are not included. Confirm times that matter with the operator. Your location stays in this browser.', '<b>Live:</b> aircraft, received by volunteers. Positions arrive every 30 seconds to 2 minutes and are projected in between. Aircraft without a signal, and military or state aircraft, are not shown.', '<b>Weather model:</b> weather, waves, tide and air quality. They are not measured on the spot.', '<b>Calculated:</b> trams from the announced frequency (every 5 to 20 minutes) and trains from an unofficial timetable copy. Real services can differ.', '<b>Illustration:</b> cars, windows, facade colours and street lamps. Trees stand where the satellite sees canopy.', 'About 9,000 building heights come from OpenStreetMap, 131,000 are satellite estimates and 12,000 are rough guesses. Around 250 minarets stand on mapped mosques, with estimated heights. Monuments are simplified models. The ground photo combines Sentinel-2 colours from spring 2026 with Satellogic detail from late 2022, so new buildings can be missing.', 'No accounts, no tracking. Only your language choice stays in this browser, plus the key that opens the page.'],
+  fr: ["Prototype gratuit et non commercial, sans lien avec un opérateur ou une autorité. Ne l'utilisez pas pour voler ou naviguer.", "<b>Guide :</b> les trajets à pied suivent les chemins d'OpenStreetMap de décembre 2026. Les durées sont estimées ; horaires et prix ont été vérifiés en décembre 2026. Les bus urbains ne sont pas inclus. Confirmez les horaires importants auprès de l'exploitant. Votre position reste dans ce navigateur.", '<b>En direct :</b> les avions, captés par des bénévoles. Les positions arrivent toutes les 30 secondes à 2 minutes et sont prolongées entre-temps. Les avions sans signal, militaires ou d\'État ne sont pas affichés.', "<b>Modèle météo :</b> temps, vagues, marée et qualité de l'air. Rien n'est mesuré sur place.", "<b>Calculés :</b> les tramways selon la fréquence annoncée (toutes les 5 à 20 minutes) et les trains selon une copie non officielle de l'horaire. La réalité peut différer.", '<b>Illustration :</b> voitures, fenêtres, couleurs des façades et lampadaires. Les arbres sont placés là où le satellite voit de la végétation.', "Environ 9 000 hauteurs de bâtiments viennent d'OpenStreetMap, 131 000 sont estimées par satellite et 12 000 sont approximatives. Environ 250 minarets sont placés sur les mosquées cartographiées, hauteurs estimées. Les monuments sont simplifiés. La photo du sol combine les couleurs de Sentinel-2 (printemps 2026) et le détail de Satellogic (fin 2022) : des bâtiments récents peuvent manquer.", 'Ni compte ni suivi. Seul le choix de la langue reste dans ce navigateur, avec la clé qui ouvre la page.'],
+  ar: ['نموذج أولي مجاني وغير تجاري، ولا علاقة له بأي مشغل أو سلطة. لا تعتمد عليه في الطيران أو الملاحة.', '<b>الدليل:</b> تتبع مسارات المشي طرق OpenStreetMap لدجنبر 2026. المدد تقديرية، وقد روجعت الأوقات والأسعار في دجنبر 2026. حافلات المدينة غير مدرجة. تأكد من المواعيد المهمة لدى المشغل. يبقى موقعك في هذا المتصفح.', '<b>مباشر:</b> الطائرات، ويلتقط إشاراتها متطوعون. تصل المواقع كل 30 ثانية إلى دقيقتين، ويجري تقديرها فيما بينها. لا تظهر الطائرات بلا إشارة ولا الطائرات العسكرية أو الحكومية.', '<b>نموذج الطقس:</b> الطقس والأمواج والمد وجودة الهواء. ليست قياسات ميدانية.', '<b>محسوب:</b> الترامواي حسب التواتر المعلن (كل 5 إلى 20 دقيقة)، والقطارات حسب نسخة غير رسمية من المواعيد. قد يختلف الواقع.', '<b>رسم توضيحي:</b> السيارات والنوافذ وألوان الواجهات ومصابيح الشوارع. الأشجار حيث يرى القمر الصناعي غطاء نباتيا.', 'نحو 9000 ارتفاع للمباني من OpenStreetMap، و131000 تقدير من الأقمار الصناعية، و12000 تقدير تقريبي. وضعت نحو 250 مئذنة على المساجد المسجلة بارتفاعات تقديرية. المعالم نماذج مبسطة. تجمع صورة الأرض بين ألوان Sentinel-2 لربيع 2026 وتفاصيل Satellogic لأواخر 2022، وقد تغيب المباني الجديدة.', 'لا حسابات ولا تتبع. يحفظ المتصفح اختيار اللغة والمفتاح الذي يفتح الصفحة فقط.'],
 };
 
 // --- scenes
@@ -216,7 +223,7 @@ function search() {
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
   for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { fly(l.at, 16.4, 66, map.getBearing(), 0); select({ kind: 'mark', id: l.id }); }]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); select({ kind: 'stop', id: s.n }); }, -1);
-  for (const [n, c, x, y] of names) add(n, c.replace(/_/g, ' '), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: c.replace(/_/g, ' ') }); }, .5);
+  for (const [n, c, x, y] of names) add(n, c.replace(/_/g, ' '), () => { fly([x, y], 17, 58, map.getBearing(), 0); select({ kind: 'place', id: 'p', name: oneScript(n), cat: c.replace(/_/g, ' '), at: [x, y] }); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
 }

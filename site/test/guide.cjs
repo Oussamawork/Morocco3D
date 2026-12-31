@@ -1,0 +1,30 @@
+// Checks of the visitor's guide: node test/guide.cjs URL [folder for pictures] [desktop|phone|arabic]
+const {chromium}=require('playwright');(async()=>{const dir=process.argv[3],b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)};
+const url=process.argv[2]||'http://localhost:8080/';
+const only=process.argv[4],run=async(name,opt,body)=>{if(only&&only!==name)return;const x=await b.newContext(opt),p=await x.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/502/.test(m.text()))errs.push(m.text())});await p.route('**/api/flights',r=>r.fulfill({json:{at:Date.now(),source:'t',ac:[]}}));
+ await p.addInitScript('{const n=Date.now.bind(Date),o=Date.UTC(2027,0,6,10,0)-n();Date.now=()=>n()+o}');   // a Wednesday at 10:00
+ await p.goto(url);await p.waitForFunction('window.rabat?.ready',{timeout:60000});await p.waitForTimeout(1200);
+ const txt=s=>p.locator(s).innerText(),pic=async n=>{if(dir){await p.waitForTimeout(3500);await p.screenshot({path:`${dir}/${name}-${n}.png`})}};
+ await body(p,txt,pic,x);T(name+': no page errors',!errs.length,errs.slice(0,3));await x.close()};
+await run('desktop',{viewport:{width:900,height:620},geolocation:{longitude:-6.8229,latitude:34.0237},permissions:['geolocation']},async(p,txt,pic)=>{
+ T('guide opens first',/Stadiums/.test(await txt('#panel')));await pic('home');
+ await p.click('[data-go=stadiums]');T('four stadiums',await p.locator('#panel [data-p]').count()===4);
+ await p.click('[data-p=stadium]');await p.waitForFunction(()=>/Rabat Riad/.test(document.querySelector('#card').innerText),{timeout:15000}).catch(()=>{});T('stadium card names Rabat Riad station',/Rabat Riad/.test(await txt('#card')),await txt('#card'));await pic('stadium');
+ await p.click('#card .g-x .go');await p.waitForSelector('.g-r',{timeout:15000});T('train to the stadium',/train towards/.test(await txt('.g-r')),await txt('#panel'));T('route is on the map',await p.evaluate(()=>rabat.map.getSource('route').serialize().data.features.length)>=2);await pic('route');
+ await p.click('[data-c=me]');await p.waitForFunction(()=>/My location/.test(document.querySelector('#g-from').value)&&document.querySelector('.g-r'));T('from my location: tram, then train',/Tram L1 towards[\s\S]*train towards/.test(await txt('.g-r')),await txt('.g-r'));
+ await p.click('[data-c=air]');await p.waitForFunction(()=>/Airport/.test(document.querySelector('#g-from').value)&&document.querySelector('.g-r'));T('from the airport: bus, no petit taxi',/Airport bus/.test(await txt('.g-r'))&&/do not serve the airport/.test(await txt('#panel')),await txt('#panel'));
+ await p.fill('#g-to','moulay el hassan');await p.waitForTimeout(150);await p.keyboard.press('Enter');await p.fill('#g-from','bab el had');await p.waitForTimeout(150);await p.keyboard.press('Enter');await p.waitForFunction(()=>/petit taxi/.test(document.querySelector('#panel').innerText));T('no stop close: taxi',/No tram or train gets you close/.test(await txt('#panel')),await txt('#panel'));
+ await p.fill('#g-to','chellah');await p.waitForTimeout(150);await p.locator('#g-to-l button').first().click();await p.click('[data-c=map]');T('asks for a tap',/Tap the map/.test(await txt('#panel')));await p.mouse.click(560,330);await p.waitForFunction(()=>/Point on the map/.test(document.querySelector('#g-from').value));T('start from a tap',true);
+ await p.fill('#g-from','<img src=x onerror=window.hacked=1>');await p.waitForTimeout(200);T('typed text is not run',!(await p.evaluate('window.hacked')));
+ await p.evaluate(()=>rabat.setTime(Date.UTC(2027,0,6,2,0),1,false));await p.fill('#g-from','agdal station');await p.waitForTimeout(150);await p.keyboard.press('Enter');await p.fill('#g-to','rabat olympic');await p.waitForTimeout(150);await p.keyboard.press('Enter');await p.waitForFunction(()=>/Leaving at/.test(document.querySelector('#panel').innerText)&&/Olympic/.test(document.querySelector('#g-to').value));T('at night: shows the way at 10:00',/Leaving at 10:00/.test(await txt('#panel')),await txt('#panel'));
+ await p.click('[data-go=home]');T('leaving clears the line',await p.evaluate(()=>rabat.map.getSource('route').serialize().data.features.length)===0);
+ await p.click('[data-go=around]');await p.locator('summary').first().click();T('line 1 has 21 stops',await p.locator('details').first().locator('li').count()===21);T('line 2 has 26 stops',await p.locator('details').nth(1).locator('li').count()===26);await pic('around');
+ await p.click('[data-stop="Agdal-Avenue de France"]');T('stop card',/L1/.test(await txt('#card')),await txt('#card'));
+});
+await run('phone',{viewport:{width:390,height:800},isMobile:true,hasTouch:true,locale:'fr-FR'},async(p,txt,pic)=>{
+ T('phone starts on the map',await p.locator('#panel').isHidden());await pic('start');await p.click('[data-t=guide]');await pic('home');await p.click('[data-go=museums]');await p.click('[data-p=mmvi]');await p.waitForTimeout(1500);T('museum card in French',/Fermé le mardi/.test(await txt('#card')),await txt('#card'));await pic('card');
+ await p.click('#card .g-x .go');await p.waitForSelector('.g-r',{timeout:15000});await pic('route');
+ const w=await p.evaluate(()=>[...document.querySelectorAll('#panel,#tabs,#card')].filter(e=>!e.hidden).every(e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1}));T('nothing wider than the phone',w);
+});
+await run('arabic',{viewport:{width:1200,height:760},locale:'ar-MA'},async(p,txt,pic)=>{await p.click('[data-go=stadiums]');await p.click('[data-p=almedina]');await p.waitForTimeout(800);await p.click('#card .g-x .go');await p.waitForSelector('.g-r',{timeout:15000});T('Arabic route',/ترامواي/.test(await txt('.g-r')));await pic('route')});
+console.log(ok,'passed',bad,'failed');await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,500));process.exit(1)});
