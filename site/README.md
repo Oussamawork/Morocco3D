@@ -14,6 +14,7 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 
 - `web/js/guide.js` the Guide tab, the extra lines on cards and the route on the map; `web/js/guide-data.js` places, opening times, prices and all texts in three languages; `web/js/route.js` the route finder, which runs in the browser.
 - `web/guide/walk.bin` the walking network, made by `build/walknet.py` from Overture data that `build/ovpull.py` downloads. Run both again when new streets or stations open. The Worker can serve it from this repository when a release leaves it out: then update the commit and fingerprint in `server/worker.js`.
+- City bus lines: `web/js/bus.js` and `web/guide/bus.json`, made by `build/buslines.py` from OpenStreetMap line relations (ODbL). They have no times and were not compared with ALSA's network. Never add times that nobody published.
 - Tram stops, frequencies and hours are at the top of `web/js/transit.js`; train stations and the airport bus at the top of `web/js/route.js`.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
