@@ -3,6 +3,7 @@ import { initPacks, grab } from './packs.js';
 import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
 import { CityLayer, state, show, live } from './scene.js';
 import { sharpen } from './photo.js';
+import { choose as pickQuality, light, watchGraphics, progress, trackLoad, firstView, keepTelling } from './loading.js';
 import { LANDMARKS as OWN } from './models.js';
 import { MONUMENTS, NAMED } from './monuments.js';
 import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
@@ -12,10 +13,10 @@ import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES }
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
 const phone = matchMedia('(max-width:820px)').matches || navigator.maxTouchPoints > 1 && innerWidth < 1100, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const quality = phone ? { trees: 1300, cars: 900, dpr: 1.5, reach: 4200, lod: .6, photo: 16 } : { trees: 3200, cars: 3200, dpr: 2, reach: 8000, lod: 1, photo: 17 };
+const quality = pickQuality(phone);
 const HOME = { center: [-6.8262, 34.0232], zoom: phone ? 13.9 : 14.6, pitch: 64, bearing: 118 };
 const LANDMARKS = [...OWN, ...NAMED, ...MONUMENTS];
-let map, city, base = 'sat', sel = null, following = null, tab = null, ready = false, wx = null, names = [], orbit = null;
+let map, city, base = 'sat', sel = null, following = null, tab = null, ready = false, wx = null, names = [], orbit = null, bare = true;
 
 // --- clock: live, or a chosen moment that can run faster
 const clock = { live: true, at: 0, real: 0, speed: 1, playing: true };
@@ -25,26 +26,24 @@ const goLive = () => { Object.assign(clock, { live: true, speed: 1, playing: tru
 export const app = { clock, setTime, goLive, state, live, status, get map() { return map; }, get city() { return city; }, scene: k => runScene(k), select: s => select(s), get ready() { return ready; } };
 window.rabat = app;
 
-const progress = p => { $('bar').style.width = p + '%'; };
-
 async function start() {
-  firstLang(); drawText();
+  firstLang(); drawText(); trackLoad();
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
   if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
-  await Promise.all([initPacks(ml), loadGround(), loadTransit()]); progress(30);
+  await Promise.all([initPacks(ml), loadGround(), loadTransit()]);
   pollWeather().then(() => drawNow()); pollFlights();
-  map = new ml.Map({ container: 'map', style: makeStyle(getLang()), ...HOME, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
+  map = new ml.Map({ container: 'map', style: makeStyle(getLang()), ...HOME, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   map.touchZoomRotate.enableRotation(); map.keyboard.enable();
   map.on('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
   map.on('error', e => console.warn('map', e.error?.message || e));
-  await new Promise(r => map.once('style.load', r)); progress(55);
-  city = new CityLayer(quality); map.addLayer(city, LABELS[1]); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
-  sharpen(map).catch(e => console.warn('photo', e.message));
-  city.load().then(() => progress(85)).catch(e => console.error('city data', e));
+  await new Promise(r => map.once('style.load', r));
+  city = new CityLayer(quality); map.addLayer(city, LABELS[1]); watchGraphics(map, city); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
+  sharpen(map, quality.best).catch(e => console.warn('photo', e.message));
+  city.load().catch(e => console.error('city data', e));
   requestAnimationFrame(frame);
-  await Promise.race([new Promise(r => map.once('idle', r)), new Promise(r => { const i = setInterval(() => { if (city.ready && map.areTilesLoaded()) { clearInterval(i); r(); } }, 250); }), new Promise(r => setTimeout(r, 20000))]);
-  progress(100); ready = true; $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900);
+  await firstView(map, city);
+  progress(100); ready = true; $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
   if (!phone) openTab('guide');
@@ -60,7 +59,8 @@ function frame(now) {
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
     lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
-    state.night = setMood(map, state.sun, state.cloud, base); setGround(map, base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
+    state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
+    setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
   if (now - lastUi > 500) { lastUi = now; drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
   camera(now); tags(); rain(now); map.triggerRepaint();

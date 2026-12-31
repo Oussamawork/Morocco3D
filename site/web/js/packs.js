@@ -1,8 +1,19 @@
 // Tiles come out of a few dozen bundle files instead of thousands of small ones.
 const cache = new Map();
 let index;
-export async function grab(url) {                                // a short hiccup should not leave a hole in the map
-  for (let i = 0; ; i++) try { const r = await fetch(url); if (r.ok) return r; throw new Error(url + ' ' + r.status); } catch (e) { if (i > 2) throw e; await new Promise(r => setTimeout(r, 500 * 3 ** i)); }
+export const net = { pending: 0, got: 0, failed: new Set() };       // what is on its way, for the loading sign
+const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(t)); };
+const WAIT = [500, 1500, 4000, 8000];
+export async function grab(url) {                                // a short hiccup, or a line that goes quiet, should not leave a hole in the map
+  net.pending++;
+  try {
+    for (let i = 0; ; i++) try {
+      const go = async () => { const r = await fetch(url); return r; }, r = await within(go(), 30000); if (!r.ok) throw new Error(url + ' ' + r.status);
+      const rd = r.body.getReader(), parts = [];
+      for (;;) { let c; try { c = await within(rd.read(), 20000); } catch (e) { rd.cancel().catch(() => {}); throw e; } if (c.done) break; parts.push(c.value); net.got += c.value.length; }
+      net.failed.delete(url); return new Response(new Blob(parts));
+    } catch (e) { if (i >= WAIT.length) { net.failed.add(url); throw e; } await new Promise(r => setTimeout(r, WAIT[i])); }
+  } finally { net.pending--; }
 }
 async function open(name) {
   if (cache.has(name)) return cache.get(name);

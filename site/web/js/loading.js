@@ -1,0 +1,51 @@
+// What the visitor sees while the map is still arriving, and the lighter version for weak phones and slow lines.
+import { net } from './packs.js';
+import { getLang } from './i18n.js';
+
+const SAY = {
+  en: { got: '{n} MB loaded', slow: 'Slow connection. The map will appear in a moment.', more: 'Loading the rest of the map', bad: 'Part of the map did not arrive.', again: 'Try again', gone: 'This phone ran out of graphics memory. Close other tabs and reload the page.' },
+  fr: { got: '{n} Mo chargés', slow: 'Connexion lente. La carte arrive dans un instant.', more: 'Chargement du reste de la carte', bad: "Une partie de la carte n'est pas arrivée.", again: 'Réessayer', gone: "Ce téléphone manque de mémoire graphique. Fermez d'autres onglets et rechargez la page." },
+  ar: { got: 'تم تحميل {n} م.ب', slow: 'الاتصال بطيء. ستظهر الخريطة بعد لحظات.', more: 'جار تحميل بقية الخريطة', bad: 'لم يصل جزء من الخريطة.', again: 'حاول مجددا', gone: 'نفدت ذاكرة الرسوميات في هذا الهاتف. أغلق علامات تبويب أخرى وأعد تحميل الصفحة.' },
+};
+const say = k => (SAY[getLang()] || SAY.en)[k], $ = id => document.getElementById(id), kept = { get n() { try { return +sessionStorage.getItem('rl-gl') || 0; } catch { return 0; } }, set n(v) { try { sessionStorage.setItem('rl-gl', v); } catch { /* private window */ } } };
+
+// weak phone, data saver, slow line, or the graphics chip gave up before
+const c = navigator.connection || {};
+export const light = c.saveData === true || /2g|3g/.test(c.effectiveType || '') || (navigator.deviceMemory || 8) <= 3 || kept.n > 0 || new URLSearchParams(location.search).has('light');
+// every size starts with the small ground photos; the sharp ones follow when the first view stands
+export function choose(phone) {
+  const q = light ? { trees: 500, cars: 300, dpr: 1, reach: 2800, lod: .4, best: 14 } : phone ? { trees: 1300, cars: 900, dpr: 1.5, reach: 4200, lod: .6, best: 16 } : { trees: 3200, cars: 3200, dpr: 2, reach: 8000, lod: 1, best: 17 };
+  return { ...q, photo: 14, light };
+}
+// a lost graphics context: start again in the light version, and stop after three times
+export function watchGraphics(map, city) {
+  if (light) city.city.shadows = false;
+  map.on('webglcontextlost', () => { if (document.hidden) return; kept.n++; if (kept.n < 4) setTimeout(() => location.reload(), 1200); else pill(say('gone')); });
+}
+
+let box, bar = 0;
+function pill(text, act) {
+  if (!text) { if (box) box.hidden = true; return; }
+  if (!box) { box = document.createElement('div'); box.id = 'busy'; box.setAttribute('role', 'status'); box.style.cssText = `position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(${innerWidth < 821 ? 116 : 76}px + var(--safe-t));background:var(--blue);color:#fff;border-radius:20px;padding:7px 14px;font-size:13px;white-space:nowrap;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis`; document.body.append(box); }
+  if (box._t === text + !!act) { box.hidden = false; return; } box._t = text + !!act; box.textContent = text; box.hidden = false;
+  if (act) { const b = document.createElement('button'); b.textContent = say('again'); b.style.cssText = 'margin-inline-start:10px;font-weight:600;text-decoration:underline;min-height:28px'; b.onclick = act; box.append(b); }
+}
+const FIRST = 9e6;   // about what the first view needs
+export const progress = p => { bar = Math.max(bar, p); const b = $('bar'); if (b) b.style.width = bar + '%'; };
+export function trackLoad() {
+  const t0 = performance.now(), i = setInterval(() => { const l = $('loadt'); if (!l || net.stop) return clearInterval(i); progress(Math.min(95, 5 + 90 * net.got / FIRST));
+    let s = $('loadm'); if (!s) { s = document.createElement('small'); s.id = 'loadm'; s.style.cssText = 'display:block;margin-top:14px;color:var(--soft);font-size:14px;min-height:3em;max-width:80vw'; l.parentNode.append(s); }
+    s.textContent = (net.got > 2e5 ? say('got').replace('{n}', (net.got / 1e6).toFixed(1)) : '') + (performance.now() - t0 > 12000 ? ' · ' + say('slow') : ''); }, 300);
+}
+// the first view stands when its ground photo and the city's own data are there; after a minute it opens anyway and says what is missing
+export const firstView = (map, city) => new Promise(done => { const t0 = performance.now(), i = setInterval(() => { const t = performance.now() - t0, ground = map.isSourceLoaded('sat') && map.isSourceLoaded('dem'); if (t > 600 && city.ready && ground && (map.areTilesLoaded() || map.isSourceLoaded('osm') || t > 12000) || t > 60000) { clearInterval(i); done(); } }, 200); });
+// afterwards a small line says when something is still on its way, and offers a new try when it failed
+export function keepTelling(map, city) {
+  let since = 0, first = true, speed = net.got / performance.now(); const again = () => { net.failed.clear(); for (const s of ['sat', 'osm', 'dem', 'sathi']) if (map.getSource(s)) map.refreshTiles(s); if (!city.ready || !city.groves) city.load().catch(() => {}); };
+  addEventListener('online', () => { if (net.failed.size) again(); });
+  setInterval(() => {
+    if (net.pending) { since ||= performance.now(); if (performance.now() - since > 1500) pill(say('more')); return; }
+    since = 0; pill(net.failed.size ? say('bad') : '', again);
+    if (first) { first = false; if (!light && (city.q.best < 17 ? speed > 400 : speed > 250)) city.q.photo = Math.max(city.q.photo, city.q.best); }   // sharper roofs, when the line is quick enough (bytes per millisecond)
+  }, 500);
+}

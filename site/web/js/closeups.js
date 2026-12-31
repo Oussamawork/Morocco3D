@@ -4,10 +4,14 @@ import { CityLayer, state } from './scene.js';
 import { LANDMARKS } from './models.js';
 import { U, City, flatShadow } from './city.js';
 import { toLocal } from './geo.js';
+import { grab } from './packs.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
 import './stadium-names.js';
+import { buildTower, PODIUM } from './towers.js';
+import { riverBridges, liftRoads, liftTrains } from './bridges.js';
+import { paths } from './transit.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
 // pad: areas of ground to level, as a circle (r, at), rectangles in the model's frame (rects) or an outline (poly). clear: outlines whose plain building boxes go away. more: a second model on the same spot.
@@ -19,6 +23,7 @@ const DETAIL = {
     clear: [[[-450, -310], [-360, -410], [-180, -475], [-100, -440], [180, -60], [250, 60], [292, 165], [262, 200], [262, 310], [165, 356], [110, 330], [60, 240], [40, 200], [-160, 0], [-300, -120]], [[195, 340], [335, 330], [335, 390], [240, 450], [195, 445]]],
     more: { build: buildStadiumSite, turn: 0, z: SITE, ball: [560, 20], reach: 900, sink: 0 } },
   hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: [{ z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }], clear: [[[-72.7, -17.3], [58.8, 46.2], [167.1, -178.1], [35.6, -241.6]]] },
+  tower: { build: buildTower, turn: 0, z: 2, h: 250, ball: [170, 125], reach: 900, sink: 0, pad: [{ z: 1.9, soft: 12, poly: PODIUM }], clear: [PODIUM.map(p => p.map(v => v * 1.1))] },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 const ml = window.maplibregl;
@@ -53,7 +58,7 @@ City.prototype.build = async function (t, ...a) {
   }
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
-function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink }) {
+function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0 }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
   const put = near => { const m = build(THREE, { near, site }); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
@@ -62,7 +67,7 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink }) {
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
   const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = from * city.q.lod; let near = null;
   return { update: () => {
-    const d = Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
+    const d = Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
     if (!near && d < reach * 1.25) near = put(true);
     const close = near && d < reach * (near.group.visible ? 1.1 : 1); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
@@ -76,5 +81,23 @@ CityLayer.prototype.landmarks = function () {
 };
 CityLayer.prototype.near = function () { near.call(this); for (const c of this.closeups) c.update(); };
 // The road data bends the avenue and the railway over the two footbridges by the stadium; in reality they stay flat and the footbridges cross above.
-const { bridges } = CityLayer.prototype, FLAT = [[-6.88629, 33.95996], [-6.88966, 33.95559], [-6.88571, 33.95963], [-6.88947, 33.95535]];
-CityLayer.prototype.bridges = function (decks) { return bridges.call(this, decks.filter(d => !FLAT.some(f => d.p.some(p => Math.abs(p[0] - f[0]) < 1.5e-4 && Math.abs(p[1] - f[1]) < 1.2e-4)))); };
+const { bridges, cars, heritage } = CityLayer.prototype, FLAT = [[-6.88629, 33.95996], [-6.88966, 33.95559], [-6.88571, 33.95963], [-6.88947, 33.95535]];
+CityLayer.prototype.bridges = function (decks) {
+  const { models, used, lifted, track } = riverBridges(decks); this.lifted = lifted; liftTrains(paths().shapes, track);
+  for (const { id, at, base, ...m } of models) { const [x, y] = toLocal(...at); this.closeups.push(closeUp(this, { id: 'bridge-' + id, x, y, gz: 0 }, { ...m, turn: 0, sink: -base })); }
+  return bridges.call(this, decks.filter(d => !used.has(d) && !FLAT.some(f => d.p.some(p => Math.abs(p[0] - f[0]) < 1.5e-4 && Math.abs(p[1] - f[1]) < 1.2e-4))));
+};
+CityLayer.prototype.cars = function (roads) { liftRoads(roads, this.lifted); return cars.call(this, roads); };
+// the old plain cable bridge goes away
+CityLayer.prototype.heritage = function (...a) { const n = this.scene.children.length, r = heritage.apply(this, a); for (const o of this.scene.children.slice(n)) { let old = false; o.traverse(q => { old ||= q.isLineSegments; }); if (old) this.scene.remove(o); } return r; };
+
+// The big tree file comes last, so that a slow line first gets the ground, the streets and the houses.
+CityLayer.prototype.load = async function () {
+  const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint(); }
+  while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
+  if (!this.groves) { const [t, cells] = await Promise.all([bin('trees.bin'), js('trees.json')]); this.trees(new Float32Array(t), cells); this.map.triggerRepaint(); }
+};
+// roof photos: not sharper than the quality allows
+const { photo } = City.prototype; City.prototype.photo = async function (t, id, z) { const v = Math.min(z, this.q.photo); if ((t.lv || 0) < v) return photo.call(this, t, id, v); };
+const { lighter } = CityLayer.prototype; CityLayer.prototype.lighter = function () { const p = this.q.photo; lighter.call(this); this.q.photo = Math.min(p, 16); };
