@@ -4,6 +4,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 
 - `web/` the site. The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is not in this repository.
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
+- `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
 - `web/js/theatre.js` the Grand Théâtre de Rabat and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
 - `server/` the Cloudflare Worker. It needs the secrets `ACCESS_KEY` and `ESRI_KEY`.
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
