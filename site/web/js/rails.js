@@ -76,7 +76,16 @@ export class Rails {
           float g=h3(vec3(floor(w.xy*9.),1.)),rail=bar(abs(v)-.7175,tram?.03:.036,fv)*min(1.,.072/fv+.25); vec3 c; float al;
           if(tram){ c=vec3(.47,.46,.44)+.05*(g-.5); c=mix(c,vec3(.20,.20,.20),bar(abs(v)-.655,.03,fv)*min(1.,.06/fv)); al=.62*smoothstep(1.3,1.1,abs(v)); }
           else { c=vec3(.50,.45,.40)*(.80+.40*mix(g,.5,smoothstep(.05,.3,fv))); float sl=bar(fract(a.y/.6)*.6-.3,.13,fu); sl=mix(sl,.43,smoothstep(.2,.5,fu)); c=mix(c,vec3(.70,.68,.64),sl*bar(v,1.22,fv)*.85); al=.95*smoothstep(2.1,1.55,abs(v)); }
-          vec3 o=shadeit(c,vec3(0.,0.,1.),1.); vec3 R=reflect(normalize(w-eye),vec3(0.,0.,1.)); o=mix(o,shadeit(tram?vec3(.52,.53,.54):vec3(.60,.56,.52),vec3(0.,0.,1.),1.)*.9+sunc*pow(max(dot(R,sun),0.),24.)*.6,rail); gl_FragColor=vec4(air(o,w),max(al,rail)*gone); }` }))); m.renderOrder = -.8;
+          vec3 o=shadeit(c,vec3(0.,0.,1.),1.); vec3 R=reflect(normalize(w-eye),vec3(0.,0.,1.)); o=mix(o,shadeit(tram?vec3(.52,.53,.54):vec3(.60,.56,.52),vec3(0.,0.,1.),1.)*.9+sunc*pow(max(dot(R,sun),0.),24.)*.6,rail); gl_FragColor=vec4(air(o,w),max(al,rail)*gone); }` }))); m.renderOrder = -.8; this.ribbon = { P, I, g, m };
+  }
+  // The ribbon is painted before everything else, so bridge decks would cover it: their stretches are painted again after the decks and before the trains
+  onDecks(decks) {
+    const { P, I, g, m } = this.ribbon, on = [grid(5), grid(5)], J = [], A = g.getAttribute('at').array;
+    for (const d of decks) { const tram = d.k === 'tram'; if (!tram && d.k !== 'rail' || tram && d.p.some(q => Math.hypot((q[0] + 6.8197) * 92300, (q[1] - 34.027) * 110900) < 40)) continue;   // Hassan II Bridge has its own painted tracks
+      const l = d.p.map(q => toLocal(q[0], q[1])); for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3) || 1; for (let j = 0; j <= n; j++) on[+tram].add(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, 1); } }
+    for (let i = 0; i < I.length; i += 6) { const a = I[i] * 3, b = I[i + 5] * 3; if (!on[A[a + 2]].around((P[a] + P[b]) / 2, (P[a + 1] + P[b + 1]) / 2).next().done) J.push(...I.slice(i, i + 6)); }
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', g.getAttribute('position')); h.setAttribute('at', g.getAttribute('at')); h.setIndex(J);
+    const c = m.material.clone(); c.uniforms = U; c.vertexShader = c.vertexShader.replace('min(2.4,.02*d+.4)', 'min(2.,.015*d+.35)'); this.add(new THREE.Mesh(h, c)).renderOrder = .5; for (const q of this.parts) q.m.renderOrder = 1;
   }
   masts(tram) {
     const seen = grid(20), wires = [], wire = (path, hs) => { for (const h of hs) { let a = null; for (const [x, y, z] of steps(path, 20)) { const c = [x, y, z + h]; if (covered(x, y) && h !== 5.75) { a = null; continue; } if (a) wires.push(...a, ...c); a = c; } } }, free = (x, y, r) => { for (const q of seen.around(x, y)) if (Math.hypot(q[0] - x, q[1] - y) < r) return false; return true; };
