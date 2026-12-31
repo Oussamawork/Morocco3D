@@ -1,16 +1,17 @@
 // The visitor's guide: stadiums, places to see, getting around, and routes drawn on the map. main.js shows it as a tab and adds it to the cards.
 import { GUIDE, CATS, g, stopName } from './guide-data.js';
 import { PLACES, tx, getLang, oneScript } from './i18n.js';
-import { toLngLat, hhmm, hhmmSec, dayStart, secOfDay } from './geo.js';
+import { toLngLat, hhmm, hhmmSec, dayStart } from './geo.js';
 import { LINES, tramStops, every, paths } from './transit.js';
 import { loadNet, plan, nearby, minutes, STATIONS, AIRPORT } from './route.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), G = (k, o) => g(getLang(), k, o), bdi = s => `<bdi>${esc(s)}</bdi>`;
-const RAIL = '#5b3fa8', COLOR = s => s.mode === 'tram' ? LINES[s.line].css2 : s.mode === 'train' ? RAIL : s.mode === 'bus' ? '#0b7a5b' : '#1f6fe0';
+const RAIL = '#5b3fa8', COLOR = s => s.mode === 'tram' ? LINES[s.line].css2 : s.mode === 'train' ? RAIL : s.mode === 'bus' ? '#0b7a5b' : s.mode === 'taxi' ? '#a86a00' : '#1f6fe0';
 let app, view = 'home', from = null, to = null, res = null, opt = 0, state = '', picking = false, turn = 0;
 const mark = id => ({ id, get n() { return tx(PLACES[id])[0]; }, at: GUIDE[id]?.at || app.marks.find(l => l.id === id).at });
 const station = n => ({ get n() { return n === 'Rabat Ville' ? tx(PLACES.rabatville)[0] : n === 'Rabat Agdal' ? tx(PLACES.agdal)[0] : `${name(n)} (${G('trainst')})`; }, at: STATIONS[n] });
 const airport = { get n() { return G('air'); }, at: AIRPORT };
-const unsure = k => `<p class="g-u"><b>${G('unsure')}</b> ${G(k)}</p>`;
+const ALSA = 'https://www.alsa.ma/en/rabat/navette-aeroport-rabat';
+const unsure = k => k === 'u_bus' ? `<p class="g-u">${G(k)} <a href="${ALSA}" target="_blank" rel="noopener">${G('source')}</a></p>` : `<p class="g-u"><b>${G('unsure')}</b> ${G(k)}</p>`;
 const time = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? G('min', { n: m }) : G('hmin', { h: m / 60 | 0, n: String(m % 60).padStart(2, '0') }); };
 const dist = m => getLang() === 'ar' ? m < 950 ? `${Math.round(m / 50) * 50 || 50} م` : `${(m / 1000).toFixed(1)} كم` : m < 950 ? `${Math.round(m / 50) * 50 || 50} m` : `${(m / 1000).toFixed(1)} km`;
 const name = n => stopName(getLang(), n), place = s => s.n === 'airport' ? G('airport') : name(s.n);
@@ -33,10 +34,9 @@ function frame(pts) {
 async function find() {
   const id = ++turn; res = null; opt = 0; draw(); if (!from || !to) return redraw(); state = 'working'; redraw();
   try {
-    await loadNet(); await new Promise(r => setTimeout(r, 30)); if (id !== turn) return; const ms = app.now(); let r = plan(from.at, to.at, ms);
+    await loadNet(); await new Promise(r => setTimeout(r, 30)); if (id !== turn) return; const ms = app.now(), r = plan(from.at, to.at, ms);
     if (r.far) { state = 'outside'; return redraw(); }
-    if (!r.options.some(o => o.kind !== 'walk')) { const day = plan(from.at, to.at, dayStart(ms) + 36e6); if (day.options.some(o => o.kind !== 'walk')) { r = day; r.day = true; } }   // nothing runs now: show the way at 10:00
-    r.ms = r.day ? dayStart(ms) + 36e6 : ms; res = r; state = ''; redraw(); frame(draw());
+    r.ms = ms; res = r; state = ''; redraw(); frame(draw());
   } catch (e) { console.error(e); if (id === turn) { state = 'failed'; redraw(); } }
 }
 export function routeTo(p) { to = p; from ||= station('Rabat Ville'); view = 'route'; app.select(null); app.open('guide'); find(); }
@@ -50,12 +50,12 @@ function lookup(q) {
   for (const l of app.marks) add(Object.values(PLACES[l.id]).map(x => x[0]), mark(l.id), -2);
   for (const n of Object.keys(STATIONS)) if (!/Ville|Agdal/.test(n)) add([n, stopName('ar', n)], station(n), -1.5);
   for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1); for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
-  return o.sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);
+  return o.sort((a, b) => a[0] - b[0] || (b[1].id === 'stadium') - (a[1].id === 'stadium') || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);
 }
 function field(p, id, get, set) {
   const i = p.querySelector('#' + id), u = p.querySelector(`#${id}-l`); let hits = [];
   i.oninput = () => { hits = lookup(i.value); u.hidden = !hits.length; u.innerHTML = hits.map((h, k) => `<li><button data-k="${k}">${esc(h.n)}${h.k ? ` <small>${esc(h.k)}</small>` : ''}</button></li>`).join(''); };
-  u.onpointerdown = e => e.preventDefault(); u.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { set(hits[b.dataset.k]); find(); } };
+  u.onpointerdown = e => e.preventDefault(); u.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { i.blur(); set(hits[b.dataset.k]); find(); } };
   i.onfocus = () => i.select(); i.onblur = () => setTimeout(() => { if (!i.isConnected || u.contains(document.activeElement)) return; u.hidden = true; i.value = get()?.n || ''; }, 200);
   i.onkeydown = e => { if (e.key === 'Enter' && hits[0]) { set(hits[0]); i.blur(); find(); } };
 }
@@ -71,20 +71,23 @@ export function panel(p) {
 }
 function wire(p) { for (const b of p.querySelectorAll('[data-go]')) b.onclick = () => { const k = b.dataset.go; if (k === 'home') return leave(); view = k; if (k === 'route') from ||= station('Rabat Ville'); redraw(); document.getElementById('panel').scrollTop = 0; }; }
 const lines = () => paths().tram.filter(r => !r.dir).map(r => `<details><summary><i class="g-l" style="background:${LINES[r.line].css2}">${r.line}</i>${bdi(name(r.stops[0].n))} – ${bdi(name(r.to))}</summary><ol class="g-s" style="--c:${LINES[r.line].css2}">${r.stops.map(s => { const o = tramStops.find(q => q.n === s.n)?.lines.find(l => l !== r.line); return `<li><button data-stop="${esc(s.n)}">${bdi(name(s.n))}${o ? `<small>${G('change', { l: o })}</small>` : ''}</button></li>`; }).join('')}</ol></details>`).join('');
+const pause = s => s.wait > 420 ? G('wait', { n: Math.round(s.wait / 60) }) + '. ' : '';
 function step(s, i, all) {
   const last = i === all.length - 1; if (s.mode === 'walk') { const o = { n: minutes(s.m), m: dist(s.m), p: s.to ? bdi(place(s.to)) : '' }; return s.to && !last ? G('w_to', o) : G('w_end', o); }
+  if (s.mode === 'taxi') return G(s.to ? 'x_to' : 'x_end', { n: Math.max(1, Math.round(s.m / 1000)), p: bdi(place(s.to || s.from)) });
   if (s.mode === 'tram') return `${G('t_ride', { l: s.line, d: bdi(name(s.dir)), c: s.count === 1 ? G('stop1') : G('stops', { n: s.count }) })}<small>${G('every', { n: Math.round(s.gap / 60) })}. ${G('t_off', { p: bdi(name(s.to.n)), n: Math.max(1, Math.round((s.arr - s.dep) / 60)) })}</small>`;
-  if (s.mode === 'train') return `${G('tr_ride', { l: esc(s.line), d: bdi(name(s.dir)), a: hhmmSec(s.dep), b: hhmmSec(s.arr) })}<small>${G('t_off', { p: bdi(name(s.to.n)), n: Math.max(1, Math.round((s.arr - s.dep) / 60)) })}</small>`;
-  return G('b_ride', { p: bdi(place(s.to)), n: 50 });
+  if (s.mode === 'train') return `${G('tr_ride', { l: esc(s.line), d: bdi(name(s.dir)), a: hhmmSec(s.dep), b: hhmmSec(s.arr) })}<small>${pause(s)}${G('t_off', { p: bdi(name(s.to.n)), n: Math.max(1, Math.round((s.arr - s.dep) / 60)) })}</small>`;
+  return `${G('b_ride', { p: bdi(place(s.to)), a: hhmmSec(s.dep), b: hhmmSec(s.arr) })}<small>${pause(s)}${G('b_fare')}</small>`;
 }
 function route(p) {
-  const o = res?.options[opt], km = res ? Math.max(1, Math.round(res.metres / 1000)) : 0, chip = (k, l) => `<button data-c="${k}">${l}</button>`, ride = res?.options.some(x => x.kind !== 'walk');
+  const o = res?.options[opt], soon = res?.later && res.options.find(x => x.kind !== 'walk'), km = res ? Math.max(1, Math.round(res.metres / 1000)) : 0, chip = (k, l) => `<button data-c="${k}">${l}</button>`;
   const el = document.activeElement, typing = p.contains(el) && el.matches('.g-f input') ? [el.id, el.value, el.selectionStart, el.selectionEnd] : null;   // a route can arrive while the next place is being typed
   p.innerHTML = head(G('plan')) + `<div class="g-f"><label for="g-from">${G('from')}</label><input id="g-from" autocomplete="off" placeholder="${G('type')}" value="${esc(from?.n || '')}"><ul id="g-from-l" hidden></ul>
     <label for="g-to">${G('dest')}</label><input id="g-to" autocomplete="off" placeholder="${G('type')}" value="${esc(to?.n || '')}"><ul id="g-to-l" hidden></ul><div class="g-k">${chip('me', G('mine')) + chip('map', G('pick')) + chip('air', G('air')) + chip('swap', G('swap'))}</div></div>`
     + `<div aria-live="polite">${picking ? `<p class="g-m">${G('picking')}</p>` : state ? `<p class="g-m">${G(state)}</p>` : ''}</div>`
-    + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k)).join(' + ')}</small></button>`).join('')}</div><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}<p class="g-c">${G('leave', { t: hhmm(res.ms) })}${res.day ? ' ' + G('closed') : ''}</p>` : '')
-    + (res ? `<p class="g-c">${res.airport ? G('taxiair') : km > 1 ? G(ride ? 'taxi' : 'nostop', { n: km }) : ''}</p>${GUIDE[to?.id]?.cat === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : ''}` : '');
+    + (soon ? `<p class="g-m g-w">${G(dayStart(soon.go) === dayStart(res.ms) ? 'later' : 'tomorrow', { t: hhmm(soon.go) })}</p>` : '')
+    + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k === 'taxi' ? 'taxi1' : k)).join(' + ')}</small><small dir="ltr">${hhmm(x.go)}–${hhmm(x.end)}</small></button>`).join('')}</div><p class="g-m"><b>${G('leave', { t: hhmm(o.go), a: hhmm(o.end) })}</b></p><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}<p class="g-c">${G('est')}</p>` : '')
+    + (res ? `<p class="g-c">${res.airport ? G('taxiair') : km > 1 ? G(res.none ? 'nostop' : 'taxi', { n: km }) : ''}</p>${GUIDE[to?.id]?.cat === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : ''}` : '');
   wire(p); field(p, 'g-from', () => from, v => { from = v; picking = false; }); field(p, 'g-to', () => to, v => { to = v; });
   if (typing) { const i = p.querySelector('#' + typing[0]); i.focus(); i.value = typing[1]; i.setSelectionRange(typing[2], typing[3]); i.oninput(); }
   const act = { me: locate, map: () => { picking = !picking; app.select(null); redraw(); }, air: () => { from = airport; find(); }, swap: () => { [from, to] = [to, from]; find(); } }; for (const b of p.querySelectorAll('[data-c]')) b.onclick = act[b.dataset.c];
