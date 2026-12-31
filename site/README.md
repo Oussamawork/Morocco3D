@@ -31,3 +31,9 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - The Worker needs the D1 binding `COUNTS` (database `rabat-visitors`, stored in the EU). List it in the metadata of every release. Without it the map works, but nothing is counted.
 - `/stats` has its own key. The database holds only its SHA-256 fingerprint, in the table `settings`. To change the key, replace the fingerprint.
 - Automated browsers are not counted, so the checks do not change the numbers. A new place or tour needs a name in `server/stats.js`; without one its id is shown.
+
+## Publishing
+
+1. `bash build/dist.sh dist/web` on a fresh copy of `web` and `server`, run the checks, then `node build/bundle.mjs`: it packs what changed into `live/release.txt`. Commit and push.
+2. The publishing step reads that file at the pushed commit, checks its fingerprint and every file's fingerprint, uploads the assets and then the Worker (bindings: ASSETS, BUILD, COUNTS; the two secrets are kept).
+3. `node build/bundle.mjs --done` and commit, so that the next release starts from what is live.
