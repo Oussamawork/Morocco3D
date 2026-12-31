@@ -10,6 +10,9 @@ import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from '
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
 import { count as tally, ready as tallyReady } from './count.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
+import { startDock } from './dock.js';
+import { readLink, startShare, shareText } from './share.js';
+import { startMe, meText, meFrame, leaveMe, here } from './me.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
@@ -36,12 +39,14 @@ async function start() {
   if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
   await Promise.all([initPacks(ml), loadGround(), loadTransit()]);
   pollWeather().then(() => drawNow()); pollFlights();
-  map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
+  const link = readLink(BOUNDS); if (link) linkTime(link);
+  map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   map.touchZoomRotate.enableRotation(); map.keyboard.enable();
   map.on('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
   map.on('error', e => console.warn('map', e.error?.message || e));
   await new Promise(r => map.once('style.load', r));
+  if (link?.base) { base = link.base; setBase(map, base); }
   city = new CityLayer(quality); map.addLayer(city, LABELS[1]); watchGraphics(map, city); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
   sharpen(map, quality.best).catch(e => { console.warn('photo', e.message); tally('problem', 'photo'); });
   city.load().catch(e => { console.error('city data', e); tally('problem', 'city'); });
@@ -50,8 +55,16 @@ async function start() {
   progress(100); ready = true; tallyReady(); $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
-  if (!phone) openTab('guide');
+  startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => null, here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
+  if (!phone && !link?.place) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
+}
+
+// --- a shared link: the view first, then what was open
+const linkTime = l => { if (l.time != null) setTime(dayStart(Date.now()) + l.time, 1, true); else if (!clock.live) goLive(); };
+function openLink(l, first) {
+  if (!first) { stopFollow(); orbit = null; flight++; if (l.view) map.jumpTo(l.view); if (base !== (l.base || 'sat')) { base = l.base || 'sat'; setBase(map, base); drawPanel(); } }
+  if (LANDMARKS.some(q => q.id === l.place)) { if (l.view) select({ kind: 'mark', id: l.place }); else goMark(l.place); } else if (tramStops.some(s => s.n === l.stop)) { if (l.view) select({ kind: 'stop', id: l.stop }); else goStop(l.stop); }
 }
 
 // --- every frame
@@ -67,7 +80,7 @@ function frame(now) {
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
   if (now - lastUi > 500) { lastUi = now; drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
-  camera(now); tags(); rain(now); map.triggerRepaint();
+  camera(now); if (ready) meFrame(now); tags(); rain(now); map.triggerRepaint();
 }
 const find = s => s && (s.kind === 'tram' ? live.trams : s.kind === 'train' ? live.trains : s.kind === 'flight' ? live.planes : []).find(v => v.id === s.id);
 const spot = v => { if (v.path) { const o = v.path.at(v.s); return { x: o.x, y: o.y, z: o.z + 3, hdg: 90 - Math.atan2(o.dy, o.dx) * 180 / Math.PI }; } return { x: v.x, y: v.y, z: v.z, hdg: v.hdg }; };
@@ -86,8 +99,8 @@ function camera(now) {
   lastOrbit = now;
 }
 const BOUNDS = [[-7.32, 33.7], [-6.4, 34.32]], inView = p => { const [x, y] = toLngLat(p.x, p.y); return x > -7.5 && x < -6.2 && y > 33.5 && y < 34.3; };
-function startFollow(s) { tally('ride', s.kind); orbit = null; flight++; if (s.kind === 'flight') map.setMaxBounds(null); following = s; chase = null; map.stop(); map.setCenterClampedToGround(false); drawCard(true); }
-function stopFollow() { if (!following) return; const air = following.kind === 'flight'; following = null; chase = null; map.setCenterClampedToGround(true); if (air) { map.setMaxBounds(BOUNDS); map.jumpTo({ zoom: Math.min(map.getZoom(), 12.5), pitch: 55 }); } drawCard(true); }
+function startFollow(s) { leaveMe(); tally('ride', s.kind); orbit = null; flight++; if (s.kind === 'flight') map.setMaxBounds(null); following = s; chase = null; map.stop(); map.setCenterClampedToGround(false); drawCard(true); }
+function stopFollow() { leaveMe(); if (!following) return; const air = following.kind === 'flight'; following = null; chase = null; map.setCenterClampedToGround(true); if (air) { map.setMaxBounds(BOUNDS); map.jumpTo({ zoom: Math.min(map.getZoom(), 12.5), pitch: 55 }); } drawCard(true); }
 
 // --- floating names
 const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum']);
@@ -251,7 +264,7 @@ const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-exp
 $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = $('hits').onmousedown = e => e.preventDefault(); $('hits').onclick = e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); };   // on click: closing the list earlier lets a tap fall through to the button behind it
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
-function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
+function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
 for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) select(null); if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
 
