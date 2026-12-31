@@ -83,6 +83,18 @@ def profile(l,tram):                               # height of the rail on the d
     for _ in range(2):                             # no steps in the track
         z=[p[2] for p in o]
         for i in range(1,len(o)-1): o[i][2]=max(z[i],(z[i-1]+2*z[i]+z[i+1])/4)
+    if not tram:                                   # over a bridge: an even slope from one end to the other, lifted only where the ground is higher
+        on=[bridge(p[0],p[1]) and not under(p[0],p[1]) for p in o];i=0
+        while i<len(o):
+            j=i
+            while j<len(o) and on[j]: j+=1
+            if j-i>2:
+                a,b=o[i][2],o[j-1][2];S=[0]
+                for k in range(i+1,j): S.append(S[-1]+math.dist(o[k][:2],o[k-1][:2]))
+                low=[land(*p[:2])+.3 for p in o[i:j]];z=[max(a+(b-a)*s/S[-1],l) for s,l in zip(S,low)]
+                for _ in range(12): z=[z[0]]+[max(l,(u+2*v+w)/4) for u,v,w,l in zip(z,z[1:],z[2:],low[1:])]+[z[-1]]
+                for k in range(i,j): o[k][2]=z[k-i]
+            i=max(j,i+1)
     return o
 def round_off(l,n=2):                              # corners of the drawn line become curves
     for _ in range(n):

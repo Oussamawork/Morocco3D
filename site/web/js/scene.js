@@ -52,7 +52,7 @@ export class CityLayer {
     this.onRails(decks); this.sea(w); this.bridges(decks); this.trees(this.offRails(new Float32Array(t)), cells); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint();
   }
   // rail bridges at the height the trains use, and no trees on the tracks
-  onRails(decks) { this.rails = new Rails(this.scene, this.q); for (const d of decks) if (d.k === 'rail') d.p = d.p.map(q => { const z = Rails.level(...toLocal(q[0], q[1])); return z == null ? q : [q[0], q[1], z + .2]; }); }
+  onRails(decks) { this.rails = new Rails(this.scene, this.q); for (const d of decks) if (d.k === 'rail') d.p = d.p.map(q => { const z = Rails.level(...toLocal(q[0], q[1])); return z == null ? q : [q[0], q[1], z + .2]; }); this.rails.onDecks(decks); }
   offRails(a) { for (let i = 0; i < a.length; i += 4) if (this.rails.near.has(a[i], a[i + 1])) a[i + 3] = 0; return a; }
 
   // --- sea and river
@@ -138,7 +138,7 @@ export class CityLayer {
   vehicles() {
     const mk = (geo, n, o = {}) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0, ...o }), n); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, COL.set(0xffffff)); this.scene.add(im); return im; };
     this.fleet = new Fleet(this.scene, this.q);
-    this.tram = mk(geoms.tram(), 400); this.train = mk(geoms.train(), 200); this.plane = mk(geoms.plane(), 90); this.car = mk(geoms.car(), this.q.cars);
+    this.tram = mk(geoms.tram(), 400); this.train = mk(geoms.train(), 200); this.tram.renderOrder = this.train.renderOrder = 1; this.plane = mk(geoms.plane(), 90); this.car = mk(geoms.car(), this.q.cars);
     // aircraft: line to the ground plus the track flown since the page opened
     this.lineGeo = new THREE.BufferGeometry(); this.lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 2 * 3 * 130), 3).setUsage(THREE.DynamicDrawUsage)); this.lineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(90 * 2 * 3 * 130), 3).setUsage(THREE.DynamicDrawUsage)); this.lineGeo.setDrawRange(0, 0);
     this.lines = new THREE.LineSegments(this.lineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 })); this.lines.frustumCulled = false; this.scene.add(this.lines);
