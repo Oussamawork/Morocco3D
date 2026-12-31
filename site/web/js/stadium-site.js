@@ -128,9 +128,21 @@ function trees(THREE, K, S, near) {
   const m = S.mat({ side: THREE.DoubleSide }, LIT.floor); S.many(K.done('broad'), m, 'trees', broad, 1); S.many(K.done('palm'), m, 'palms', palm, 1);
 }
 
+// paving round the podium. The photo underneath still holds the hard shadow of the day it was taken, widest in the north-west: this covers it and fades into the photo.
+function paving(THREE, S, near) {
+  const n = near ? 120 : 60, T = .24 + Math.PI / 2, c = Math.cos(T), s = Math.sin(T), rows = [[], [], [], []];
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * TAU, r = ((Math.abs(Math.cos(a)) / 154) ** 2.45 + (Math.abs(Math.sin(a)) / 133) ** 2.45) ** (-1 / 2.45), x = Math.cos(a) * r, z = Math.sin(a) * r, e = x * c + z * s, no = x * s - z * c, L = Math.hypot(e, no);
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(no, e) - 1.95), Math.cos(Math.atan2(no, e) - 1.95))), w = 20 + 38 * Math.exp(-((off / 1.3) ** 4));
+    rows.forEach((q, j) => { const k = 1 + w * j / 3 / L; q.push([e * k, .22, -no * k, i / n * 60, j / 3]); });
+  }
+  const map = canvas(THREE, 128, 256, (g, W, H) => { const im = g.createImageData(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, v = 1 - y / H, joint = x % 64 < 2 || y % 32 < 2 ? .93 : 1, k = joint * (.97 + hash(x >> 6, y >> 5) * .05), f = Math.min(1, (1 - v) / .38); im.data[o] = 238 * k; im.data[o + 1] = 231 * k; im.data[o + 2] = 214 * k; im.data[o + 3] = 255 * f * f * (3 - 2 * f); } g.putImageData(im, 0, 0); }, [1, 1]); map.wrapT = THREE.ClampToEdgeWrapping;
+  S.add(sheet(THREE, rows), S.mat({ map, vertexColors: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -10 }, LIT.floor), 'paving').renderOrder = -2;
+}
+
 export function buildStadiumSite(THREE, { near = true, site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site);
-  gates(THREE, K, S, near); fences(THREE, K, S, near); lights(THREE, K, S, near); hall(THREE, K, S, near); pool(THREE, K); olympic(THREE, K, S, near); trees(THREE, K, S, near);
+  paving(THREE, S, near); gates(THREE, K, S, near); fences(THREE, K, S, near); lights(THREE, K, S, near); hall(THREE, K, S, near); pool(THREE, K); olympic(THREE, K, S, near); trees(THREE, K, S, near);
   footbridge(THREE, K, near, [234, 39], [326, -25], 10.4, 3.4); footbridge(THREE, K, near, [-93, -456], [-15, -514], 10.4, 4);
   for (const [x, y, r] of [[351, 268, 1.13], [380, 254, 1.13]]) { K.put('conc', K.box(8, .18, 2), { x, y: 1.7, z: -y, ry: r, c: 0x2f6f63 }); for (const e of [-3.6, 3.6]) K.put('conc', K.box(.12, 2.7, 1.6), { x: x + Math.cos(r) * e, y: -1, z: -y - Math.sin(r) * e, ry: r, c: 0x59666a }); }   // the two bus shelters
   S.add(K.done('wall'), S.mat({}, LIT.floor), 'walls'); S.add(K.done('conc'), S.mat({ roughness: .7, side: THREE.DoubleSide }, LIT.white), 'structures', 1); S.add(K.done('cream'), S.mat({ roughness: .7, side: THREE.DoubleSide }, LIT.hall), 'roofs', 1); if (K.bins.steel) S.add(K.done('steel'), S.mat({}, LIT.white), 'gate-columns');
