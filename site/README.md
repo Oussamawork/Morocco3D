@@ -16,3 +16,10 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - Tram stops, frequencies and hours are at the top of `web/js/transit.js`; train stations and the airport bus at the top of `web/js/route.js`.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
+
+## Trams and trains
+
+- `web/js/vehicles.js` the detailed trams and trains shown on zoom, `web/js/liveries.js` their paint, `web/js/rails.js` tracks, wires, stops and platforms. From far away `scene.js` draws simple blocks.
+- `web/js/tracks.js` the mapped tracks, made by `build/tracks.py` from Overture data (OpenStreetMap, ODbL) that `build/ovpull.py` downloads. Run it again when a line is extended.
+- The map data gives no running side: trains are drawn on the right-hand track, which is an assumption. Positions are calculated from timetables.
+- `node test/vehicles.cjs URL FOLDER [night] [car ...]` takes a picture of every car.

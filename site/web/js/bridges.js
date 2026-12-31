@@ -115,16 +115,15 @@ export function girder(line, { w, spans, at, rail, lanes }) { return (THREE, { n
   const K = kit(THREE), S = stage(THREE, site), W = walk(line, near ? 4 : 10), piers = []; for (let i = 1; i < spans; i++) piers.push(W.L * i / spans);
   const depth = s => { const d = Math.min(...piers.map(p => Math.abs(p - s))), L = W.L / spans / 2; return rail ? 2.3 : 1.5 + 1.5 * (1 - clamp(d / L, 0, 1)) ** 2; }, h = w / 2 + .4;
   sweep(THREE, K, 'body', W, r => { const d = Math.max(.9, depth(r.s)); return [[-h + .4, TOP], [-h + .4, .7], [-h, .7], [-h, -.7], [-h * .72, -.9], [-h * .66, -d], [h * .66, -d], [h * .72, -.9], [h, -.7], [h, .7], [h - .4, .7], [h - .4, TOP]]; }, rail ? 0xbdb4a4 : concrete);
-  if (rail) { sweep(THREE, K, 'body', W, [[-h + .4, TOP], [h - .4, TOP]], 0x8d8478); for (const o of [-2.4 - .75, -2.4 + .75, 2.4 - .75, 2.4 + .75]) sweep(THREE, K, 'body', W, [[o - .07, TOP], [o - .07, -.02], [o + .07, -.02], [o + .07, TOP]], 0x77706a); }
+  if (rail) sweep(THREE, K, 'body', W, [[-h + .4, TOP], [h - .4, TOP]], 0x8d8478);
   else { const c = w / 2 - lanes[0] / 2; for (const o of [-c, c]) K.put(lanes[1], sheet(THREE, W.rows.map(r => [-1, 1].map(k => [...pt(r, o + k * lanes[0] / 2, TOP), (k + 1) / 2 * lanes[0], r.s])), false)); const m = w / 2 - lanes[0]; if (m > .2) sweep(THREE, K, 'body', W, [[-m, TOP], [-m, .25], [m, .25], [m, TOP]], 0xcfc9bb); }
   railing(THREE, K, W, [-h + .2, h - .2], .68, .75);
   for (const s of piers) {                                                // short wide piers, opened by an arch
-    const r = W.at(s), top = r.z - depth(s) + .2, g = Math.min(.1, ground(at[0] + r.e / 92300, at[1] + r.n / 110900)) - 1.5, p = pt(r, 0, 0), H = top - g, a = h * .8, b = h * .52; if (r.z < 5) continue; const legs = w > 14 ? 2 : 1, holes = [];
+    const r = W.at(s), top = r.z - depth(s) + .2, g = Math.min(.1, ground(at[0] + r.e / 92300, at[1] + r.n / 110900)) - 1.5, p = pt(r, 0, 0), H = top - g, a = h * .8, b = h * .52; if (r.z < 3.6) continue; const legs = w > 14 ? 2 : 1, holes = [];
     if (!rail) for (let i = 0; i < legs; i++) { const c = legs > 1 ? (i ? 1 : -1) * b * .5 : 0, q = b / legs * .52, y0 = 1.6, y1 = H - 1.5; if (y1 < y0 + .8) continue; const hole = [[c - q, y0]]; for (let k = 0; k <= 8; k++) { const t = Math.PI * (1 - k / 8); hole.push([c + Math.cos(t) * q, y1 - (y1 - y0) * .55 * (1 - Math.sin(t))]); } hole.push([c + q, y0]); holes.push(hole); }
     K.put('body', K.plate([[-b, 0], [b, 0], [b, H * .45], [a, H], [-a, H], [-b, H * .45]], holes, rail ? 2.4 : 3).translate(0, 0, rail ? 1.2 : 1.5), { x: p[0], y: g, z: p[2], ry: face(r), c: 0xc8c0b0 });
   }
   if (near && !rail) for (const [o, k] of [[-h + .2, 1], [h - .2, -1]]) lamps(THREE, K, W, 30, o, 9, [2 * k, -1.1 * k], 12);
-  if (near && rail) for (let s = 20; s < W.L; s += 45) { const r = W.at(s), a = -h + .2, b = h - .2; for (const o of [a, b]) K.put('metal', beam(THREE, pt(r, o, 0), pt(r, o, 7.4), .16, 5)); K.put('metal', beam(THREE, pt(r, a, 7), pt(r, b, 7), .13, 4)); }
   finish(THREE, K, S, near); return { group: S.g, update: S.update };
 }; }
 
@@ -144,8 +143,7 @@ export function riverBridges(decks) {
   take('youssef', 0, [get([-6.808472, 34.019471], [-6.805645, 34.019947]), get([-6.805604, 34.020055], [-6.808594, 34.019546])], ([a, b]) => ({ build: girder(between(a, b), { w: 27, spans: 6, at: MID.youssef, lanes: [12.6, 'road3'] }), ball: [170, 6], reach: 800, base: .4 }));
   take('fida', 0, [get([-6.809298, 34.020865], [-6.80606, 34.021703]), get([-6.806151, 34.021763], [-6.809357, 34.02093])], ([a, b]) => ({ build: girder(between(a, b), { w: 19, spans: 7, at: MID.fida, lanes: [8, 'road2'] }), ball: [180, 6], reach: 800, base: .4 }));
   take('rail', 0, [get([-6.810013, 34.018162], [-6.80581, 34.017834]), get([-6.805739, 34.017871], [-6.810102, 34.018192])], ([a, b]) => ({ build: girder(between(a, b), { w: 10.6, spans: 11, at: MID.rail, rail: true }), ball: [230, 8], reach: 800, base: .4 }));
-  const track = decks.filter(d => used.has(d) && d.k === 'rail').map(d => d.p.map(p => to(MID.rail, p)));
-  return { models: out, used, lifted, track };
+  return { models: out, used, lifted };
 }
 // roads that share the lifted decks follow them, and the slip roads climb to meet them
 export function liftRoads(roads, lifted) {
@@ -155,11 +153,4 @@ export function liftRoads(roads, lifted) {
     for (const p of r.p) { let best = 6, z = null; for (const d of lifted) for (let i = 0; i + 1 < d.p.length; i++) { const [x, y] = m(p, d.p[i]), [dx, dy] = m(d.p[i + 1], d.p[i]), t = clamp((x * dx + y * dy) / (dx * dx + dy * dy || 1), 0, 1), q = Math.hypot(x - dx * t, y - dy * t); if (q < best) { best = q; z = mix(d.p[i][2], d.p[i + 1][2], t); } }
       if (z != null) p[2] = z; else { const [x, y] = m(p, J), q = Math.hypot(x, y); if (q < 110 && y < 5) p[2] = mix(Math.max(p[2], 9), p[2], clamp((q - 15) / 90, 0, 1)); } }
   }
-}
-// the timetable's tracks run level across the river: let the trains climb onto the bridge
-export function liftTrains(paths, track) {
-  if (!track.length) return; const [x0, y0] = toLocal(...MID.rail), W = track.map(p => walk(p, 5).rows), deck = (x, y) => { let b = 14, z = null; for (const R of W) for (const r of R) { const q = Math.hypot(r.e - x, r.n - y); if (q < b) { b = q; z = r.z; } } return z; };
-  for (const q of paths) { const P = [], D = []; q.p.forEach((a, i) => { const b = q.p[i + 1]; P.push(a); D.push(q.d[i]); if (!b || Math.hypot(a[0] - x0, a[1] - y0) > 1500 || (Math.max(a[0], b[0]) - x0 < -260) || (Math.min(a[0], b[0]) - x0 > 260) || Math.min(a[1], b[1]) - y0 > 160 || Math.max(a[1], b[1]) - y0 < -160) return;
-      const n = Math.ceil((q.d[i + 1] - q.d[i]) / 8); for (let k = 1; k < n; k++) { const t = k / n; P.push([0, 1, 2].map(j => a[j] + (b[j] - a[j]) * t)); D.push(q.d[i] + (q.d[i + 1] - q.d[i]) * t); } });
-    for (const p of P) { const z = deck(p[0] - x0, p[1] - y0); if (z != null) p[2] = Math.max(p[2], z); } q.p = P; q.d = D; }
 }

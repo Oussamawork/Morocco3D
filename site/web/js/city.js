@@ -7,7 +7,7 @@ const Z = 14, WORLD = 6378137 * Math.PI * 2, SIDE = WORLD / 2 ** Z * SHRINK;
 const mx = ORIGIN[0] / 360 + .5, my = (1 - Math.asinh(Math.tan(ORIGIN[1] * Math.PI / 180)) / Math.PI) / 2;
 // shared by every tile
 export const U = { sun: { value: new THREE.Vector3(0, 0, 1) }, sunc: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, haze: { value: new THREE.Color() }, eye: { value: new THREE.Vector3() }, far: { value: 9000 }, night: { value: 0 }, lit: { value: .4 }, shade: { value: .4 }, slope: { value: new THREE.Vector2() } };
-const LIGHT = `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far,night,lit;
+export const LIGHT = `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far,night,lit;
   vec3 shadeit(vec3 c,vec3 n,float ao){ float d=max(dot(n,sun),0.); return c*(sunc*d+mix(gnd,skyc,n.z*.5+.5)*ao); }
   vec3 air(vec3 c,vec3 w){ float d=length(w-eye); return mix(c,haze,1.-exp(-pow(d/far,1.6))); }
   float h1(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }

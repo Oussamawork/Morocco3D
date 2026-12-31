@@ -10,7 +10,7 @@ import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
 import './stadium-names.js';
 import { buildTower, PODIUM } from './towers.js';
-import { riverBridges, liftRoads, liftTrains } from './bridges.js';
+import { riverBridges, liftRoads } from './bridges.js';
 import { paths } from './transit.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -83,7 +83,7 @@ CityLayer.prototype.near = function () { near.call(this); for (const c of this.c
 // The road data bends the avenue and the railway over the two footbridges by the stadium; in reality they stay flat and the footbridges cross above.
 const { bridges, cars, heritage } = CityLayer.prototype, FLAT = [[-6.88629, 33.95996], [-6.88966, 33.95559], [-6.88571, 33.95963], [-6.88947, 33.95535]];
 CityLayer.prototype.bridges = function (decks) {
-  const { models, used, lifted, track } = riverBridges(decks); this.lifted = lifted; liftTrains(paths().shapes, track);
+  const { models, used, lifted } = riverBridges(decks); this.lifted = lifted;
   for (const { id, at, base, ...m } of models) { const [x, y] = toLocal(...at); this.closeups.push(closeUp(this, { id: 'bridge-' + id, x, y, gz: 0 }, { ...m, turn: 0, sink: -base })); }
   return bridges.call(this, decks.filter(d => !used.has(d) && !FLAT.some(f => d.p.some(p => Math.abs(p[0] - f[0]) < 1.5e-4 && Math.abs(p[1] - f[1]) < 1.2e-4))));
 };
@@ -94,9 +94,9 @@ CityLayer.prototype.heritage = function (...a) { const n = this.scene.children.l
 // The big tree file comes last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
-  if (!this.groves) { const [t, cells] = await Promise.all([bin('trees.bin'), js('trees.json')]); this.trees(new Float32Array(t), cells); this.map.triggerRepaint(); }
+  if (!this.groves) { const [t, cells] = await Promise.all([bin('trees.bin'), js('trees.json')]); this.trees(this.offRails(new Float32Array(t)), cells); this.map.triggerRepaint(); }
 };
 // roof photos: not sharper than the quality allows
 const { photo } = City.prototype; City.prototype.photo = async function (t, id, z) { const v = Math.min(z, this.q.photo); if ((t.lv || 0) < v) return photo.call(this, t, id, v).catch(() => {}); };

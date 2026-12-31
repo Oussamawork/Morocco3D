@@ -51,7 +51,8 @@ export function setMood(map, sun, cloud, base) {
   const M = [['m-land', 'background-color', '#efe9dc', '#101d33'], ['m-park', 'fill-color', '#bdd8a6', '#12302e'], ['m-sand', 'fill-color', '#f3e2b3', '#2a2f3a'], ['m-water', 'fill-color', '#6fa9cf', '#08172e']]; for (const [l, k, a, b] of M) P(l, k, hex(a, b, night)); P('m-green', 'fill-opacity', mix(1, .16, night));
   const map2 = base === 'map';
   for (const [l, dayC, nightC, dayO, nightO] of [['r-min', '#ffffff', '#c98a48', map2 ? .95 : 0, .2], ['r-ter', '#ffffff', '#e09a4c', map2 ? 1 : 0, .42], ['r-main', map2 ? '#ffe6a6' : '#ffffff', '#f0a552', map2 ? 1 : .06, .62], ['r-high', '#ffd890', '#ffc27a', map2 ? 1 : .12, .78]]) { P(l, 'line-color', hex(dayC, nightC, night)); P(l, 'line-opacity', mix(dayO, nightO, night)); }
-  P('rail', 'line-opacity', map2 ? .7 : .12); P('tram', 'line-opacity', map2 ? .9 : mix(.35, .8, night)); P('runway', 'line-opacity', map2 ? .8 : .1);
+  const far = v => ['interpolate', ['linear'], ['zoom'], 16, v, 17.2, 0];   // real rails take over when close
+  P('rail', 'line-opacity', far(map2 ? .7 : .12)); P('tram', 'line-opacity', far(map2 ? .9 : mix(.35, .8, night))); P('runway', 'line-opacity', map2 ? .8 : .1);
   const lc = night > .02 ? hex(hex('#ffffff', '#ffb27d', dusk), '#294b6c', night) : hex(hex('#ffffff', '#d8dde4', cloud), '#ffb880', dusk);
   map.setLight({ anchor: 'map', color: lc, intensity: mix(mix(.3, .2, cloud), .14, night), position: [1.4, night > .8 ? 210 : sun.az, clamp(90 - Math.max(sun.alt, 8), 15, 58)] });
   const skyD = hex('#4f9be0', '#9fb0bf', cloud), horD = hex('#cfe6f5', '#cfd6db', cloud);
