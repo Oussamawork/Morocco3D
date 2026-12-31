@@ -2,7 +2,7 @@
   "name": "rabat-live",
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": false },
   "vars": { "BUILD": "3" },
   "d1_databases": [{ "binding": "COUNTS", "database_name": "rabat-visitors", "database_id": "24dd8452-ee78-4010-b0f9-542eecae9c92" }],
   "observability": { "enabled": false }

@@ -4,32 +4,36 @@ let index;
 export const net = { pending: 0, got: 0, failed: new Set() };       // what is on its way, for the loading sign
 const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(t)); };
 const WAIT = [500, 1500, 4000, 8000];
-export async function grab(url) {                                // a short hiccup, or a line that goes quiet, should not leave a hole in the map
+const EDITION = 3;                                                   // raise it when the map data changes, so that no old copy from a browser's cache is used
+export async function grab(url, tries = WAIT.length) {                                // a short hiccup, or a line that goes quiet, should not leave a hole in the map
   net.pending++;
   try {
     for (let i = 0; ; i++) try {
-      const go = async () => { const r = await fetch(url); return r; }, r = await within(go(), 30000); if (!r.ok) throw new Error(url + ' ' + r.status);
+      const go = async () => { return fetch(`${url}?v=${EDITION}`); }, r = await within(go(), 30000); if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { status: r.status });
       const rd = r.body.getReader(), parts = [];
       for (;;) { let c; try { c = await within(rd.read(), 20000); } catch (e) { rd.cancel().catch(() => {}); throw e; } if (c.done) break; parts.push(c.value); net.got += c.value.length; }
       net.failed.delete(url); return new Response(new Blob(parts));
-    } catch (e) { if (i >= WAIT.length) { net.failed.add(url); throw e; } await new Promise(r => setTimeout(r, WAIT[i])); }
+    } catch (e) { if (i >= tries) { net.failed.add(url); throw e; } await new Promise(r => setTimeout(r, WAIT[i])); }
   } finally { net.pending--; }
 }
 // A bundle holds a whole district, so only the pieces in view are asked for: /packs/NAME/FROM-TO. After a few of those the whole bundle comes, to save requests.
-const bytes = async url => (await grab(url)).arrayBuffer(), HEAD = 8192, TIMES = 8;
+// Pieces cost one of the server's free daily requests each, whole bundles do not: when pieces are refused, whole bundles take over.
+const bytes = async (url, tries) => (await grab(url, tries)).arrayBuffer(), TIMES = 8;
+let heads, refused = false;
 async function open(name) {
   if (cache.has(name)) return cache.get(name);
-  const p = (async () => { const buf = await bytes(`packs/${name}/0-${HEAD}`), n = new DataView(buf).getUint32(0, true); if (n + 4 > buf.byteLength) throw new Error('pack ' + name); return { name, base: 4 + n, idx: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), asked: 0 }; })();
+  const p = (async () => { const h = (await (heads ||= grab('packs/heads.json').then(r => r.json()).catch(e => { heads = null; throw e; })))[name]; if (!h) throw new Error('pack ' + name); return { name, base: h[0], idx: h[1], asked: 0 }; })();
   cache.set(name, p);
   p.catch(() => cache.delete(name));
   return p;
 }
+const whole = (k, list) => { if (!k.all) { k.all = bytes('packs/' + k.name); k.all.catch(() => { k.all = null; k.asked = 0; }); } for (const w of list) k.all.then(b => w.ok(b.slice(w.o, w.o + w.n)), w.no); };
 // tiles wanted at the same moment travel together, also over a small gap
 async function send(k) {
   const list = k.want.sort((a, b) => a.o - b.o), runs = []; k.want = null;
-  if (++k.asked > TIMES) { k.all = bytes('packs/' + k.name); k.all.catch(() => { k.all = null; k.asked = 0; }); for (const w of list) k.all.then(b => w.ok(b.slice(w.o, w.o + w.n)), w.no); return; }
-  for (const w of list) { const r = runs.at(-1); if (r && w.o - r.to < 3e4) { r.to = Math.max(r.to, w.o + w.n); r.l.push(w); } else runs.push({ from: w.o, to: w.o + w.n, l: [w] }); }
-  for (const r of runs) bytes(`packs/${k.name}/${r.from}-${r.to}`).then(b => { for (const w of r.l) w.ok(b.slice(w.o - r.from, w.o - r.from + w.n)); }, e => { for (const w of r.l) w.no(e); });
+  if (++k.asked > TIMES || refused) return whole(k, list);
+  for (const w of list) { const r = runs.at(-1); if (r && w.o - r.to < 6e4) { r.to = Math.max(r.to, w.o + w.n); r.l.push(w); } else runs.push({ from: w.o, to: w.o + w.n, l: [w] }); }
+  for (const r of runs) bytes(`packs/${k.name}/${r.from}-${r.to}`, 1).then(b => { for (const w of r.l) w.ok(b.slice(w.o - r.from, w.o - r.from + w.n)); }, e => { net.failed.delete(`packs/${k.name}/${r.from}-${r.to}`); if (e.status) refused = true; whole(k, r.l); });
 }
 const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
 const inflate = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

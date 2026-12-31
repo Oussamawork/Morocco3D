@@ -1,0 +1,12 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin
+  X-Robots-Tag: noindex, nofollow
+/fonts/*
+  Cache-Control: public, max-age=86400
+/vendor/*
+  Cache-Control: public, max-age=86400
+/packs/*
+  Cache-Control: public, max-age=604800
+/data/*
+  Cache-Control: public, max-age=604800
