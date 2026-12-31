@@ -7,6 +7,7 @@ import { toLocal } from './geo.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
+import './stadium-names.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
 // pad: areas of ground to level, as a circle (r, at), rectangles in the model's frame (rects) or an outline (poly). clear: outlines whose plain building boxes go away. more: a second model on the same spot.

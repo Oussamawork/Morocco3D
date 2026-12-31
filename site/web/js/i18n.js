@@ -59,13 +59,6 @@ export const PLACES = {
   medina: { en: ['Rabat medina', 'The old walled town'], fr: ['Médina de Rabat', 'La vieille ville'], ar: ['المدينة العتيقة', 'المدينة القديمة للرباط'] },
   rabatville: { en: ['Rabat Ville station', 'Trains to Casablanca, Kenitra and Fes'], fr: ['Gare Rabat Ville', 'Trains vers Casablanca, Kénitra et Fès'], ar: ['محطة الرباط المدينة', 'قطارات إلى الدار البيضاء والقنيطرة وفاس'] },
   agdal: { en: ['Rabat Agdal station', 'High-speed Al Boraq stops here'], fr: ['Gare Rabat Agdal', 'Arrêt du TGV Al Boraq'], ar: ['محطة الرباط أكدال', 'يتوقف هنا قطار البراق'] },
-  olympic: { en: ['Rabat Olympic Stadium', 'Beside the big stadium, about 21,000 seats'], fr: ['Stade olympique de Rabat', 'À côté du grand stade, environ 21 000 places'], ar: ['الملعب الأولمبي بالرباط', 'بجانب الملعب الكبير، نحو 21000 مقعد'] },
-  sporthall: { en: ['Covered sports hall', 'Indoor hall of the Prince Moulay Abdellah complex'], fr: ['Salle couverte', 'Salle de sport du complexe Prince Moulay Abdellah'], ar: ['القاعة المغطاة', 'قاعة رياضية بمجمع الأمير مولاي عبد الله'] },
-  sportpool: { en: ['Swimming pool', 'Pool of the Prince Moulay Abdellah complex'], fr: ['Piscine', 'Piscine du complexe Prince Moulay Abdellah'], ar: ['المسبح', 'مسبح مجمع الأمير مولاي عبد الله'] },
-  gatenorth: { en: ['Stadium entrance, north', 'Turnstiles under the white canopies'], fr: ['Entrée nord du stade', 'Tourniquets sous les auvents blancs'], ar: ['مدخل الملعب الشمالي', 'بوابات دوارة تحت المظلات البيضاء'] },
-  gateeast: { en: ['Stadium entrance, east', 'Turnstiles under the white canopies'], fr: ['Entrée est du stade', 'Tourniquets sous les auvents blancs'], ar: ['مدخل الملعب الشرقي', 'بوابات دوارة تحت المظلات البيضاء'] },
-  bridgeeast: { en: ['Stadium footbridge, east', 'Pedestrian crossing beside the big stadium'], fr: ['Passerelle est du stade', 'Passage piéton à côté du grand stade'], ar: ['جسر الراجلين شرق الملعب', 'ممر للراجلين بجانب الملعب الكبير'] },
-  bridgesouth: { en: ['Stadium footbridge, south', 'Pedestrian crossing beside the Olympic stadium'], fr: ['Passerelle sud du stade', 'Passage piéton à côté du stade olympique'], ar: ['جسر الراجلين جنوب الملعب', 'ممر للراجلين بجانب الملعب الأولمبي'] },
 };
 export const SCENES = {
   sunset: { en: ['Sunset at the Oudayas', 'The kasbah as the sun meets the Atlantic'], fr: ['Coucher de soleil aux Oudayas', "La kasbah quand le soleil touche l'Atlantique"], ar: ['غروب الأوداية', 'القصبة والشمس تلامس الأطلسي'] },
