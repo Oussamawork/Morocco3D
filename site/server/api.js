@@ -11,12 +11,13 @@ const clean = d => (d.ac || d.aircraft || []).filter(a => Number.isFinite(a.lat)
   lat: a.lat, lon: a.lon, alt: a.alt_baro === 'ground' ? 0 : num(a.alt_geom) ?? num(a.alt_baro) ?? 0, gs: num(a.gs), track: num(a.track) ?? num(a.true_heading), vr: num(a.baro_rate) ?? num(a.geom_rate), seen: num(a.seen_pos) ?? 0 }));
 
 // adsb.fi does not support access from Cloudflare Workers, so there only adsb.lol is asked. It allows 500 requests
-// a day: ask every 30 s, and every 2 minutes when the allowance runs low. The page moves aircraft on in between.
+// a day: spread what is left over the rest of the day, between every 30 s and every 5 minutes. The page moves aircraft on in between.
+const pace = (left, min) => Math.round(Math.min(300, Math.max(min, (864e5 - Date.now() % 864e5) / 1000 / Math.max(1, left))));
 async function flights(onWorkers) {
   const fi = [`adsb.fi`, `https://opendata.adsb.fi/api/v3/lat/${LAT}/lon/${LON}/dist/110`, 6], lol = ['adsb.lol', `https://api.adsb.lol/v2/point/${LAT}/${LON}/110`, 30]; let err;
   for (const [name, u, every] of onWorkers ? [lol] : [fi, lol]) try {
     let left = null; const ac = clean(await get(u, 9000, r => { const h = r.headers.get('x-ratelimit-remaining'); left = h === null ? null : +h; }));
-    return { at: Date.now(), source: name, every: left !== null && left < 120 ? 120 : every, ac };
+    return { at: Date.now(), source: name, every: left === null ? every : pace(left, every), ac };
   } catch (e) { err = e; }
   throw err;
 }
@@ -37,7 +38,7 @@ export async function api(path, shared) {
   const m = mem.get(path) || {}, age = (Date.now() - (m.t || 0)) / 1000, fn = () => route[0](!!shared), life = v => v?.partial ? 60 : v?.every || route[1], ttl = life(m.v);
   if (m.v && age < ttl) return json(m.v, 2);
   const hit = shared && await shared.match(path); if (hit) return hit;
-  const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 240 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable' }, 0, 502);   // slightly old beats nothing, and it carries its own time
+  const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 420 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable' }, 0, 502);   // slightly old beats nothing, and it carries its own time
   if (Date.now() - (m.failed || 0) < 3e4) return stale();          // leave a source alone for a while after it refused
   try {
     mem.set(path, m); m.v = await (shared ? fn() : m.p ||= fn().finally(() => { m.p = null; }));   // Workers may not await another request's work
