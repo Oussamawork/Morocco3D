@@ -48,7 +48,7 @@ async function start() {
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
   if (!phone) openTab('guide');
-  names = (await (await grab('data/places.json')).json()).filter(p => !COPIES.has(p[0]));
+  names = distinct(await (await grab('data/places.json')).json());
 }
 
 // --- every frame
@@ -226,8 +226,13 @@ function runScene(k) {
 
 // --- search
 // places that repeat a landmark of this map under a misspelt name, or in the wrong spot
-const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan']);
+const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement']);
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
+// Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name twice within about 150 m.
+function distinct(list) {
+  const own = new Set(LANDMARKS.flatMap(l => Object.values(PLACES[l.id]).map(v => fold(v[0])))), seen = new Map();
+  return list.filter(([n, , x, y]) => { const k = fold(n.split(',')[0]).trim(); if (COPIES.has(n) || own.has(k)) return false; const at = seen.get(k) || []; if (at.some(([u, v]) => Math.hypot((u - x) * 92, (v - y) * 111) < .15)) return false; seen.set(k, [...at, [x, y]]); return true; });
+}
 function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
