@@ -66,12 +66,20 @@ while i<len(low):
     i=max(j,i+1)
 TT=STRtree(tunnel);under=lambda x,y:TT.geometries[TT.nearest(Point(x,y))].distance(Point(x,y))<14
 decks=STRtree([LineString([f(p) for p in x['p']]) for x in json.load(open(W+'/data/decks.json')) if x['k'] in('rail','tram')]);bridge=lambda x,y:decks.geometries[decks.nearest(Point(x,y))].distance(Point(x,y))<11
+side_by_side=[None]
+def level(x,y):                                    # train tracks side by side lie at one height: that of the highest one
+    t=side_by_side[0]=side_by_side[0] or STRtree([LineString(l) for l in keep['rail']]);p=Point(x,y);top=lambda x,y:max(near((x,y))[1],land(x,y)+.05);g=top(x,y)
+    for i in t.query(p.buffer(9)):
+        l=t.geometries[i];q=l.interpolate(l.project(p))
+        if q.distance(p)<9: g=max(g,top(q.x,q.y))
+    return g
 def profile(l,tram):                               # height of the rail on the drawn ground, and how high it stands above it where there is no bridge
     o=[]
     for x,y,*_ in l:
-        z=near((x,y))[1];g=land(x,y)
-        if tram or not under(x,y): z=max(z,g+.05)
-        o.append([x,y,z,0 if bridge(x,y) or (not tram and under(x,y)) else max(0,z-g)])
+        z=near((x,y))[1]
+        if tram: z=max(z,land(x,y)+.05)
+        elif not under(x,y): z=level(x,y)
+        o.append([x,y,z,0 if bridge(x,y) or (not tram and under(x,y)) else max(0,z-land(x,y))])
     for _ in range(2):                             # no steps in the track
         z=[p[2] for p in o]
         for i in range(1,len(o)-1): o[i][2]=max(z[i],(z[i-1]+2*z[i]+z[i+1])/4)

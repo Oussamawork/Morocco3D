@@ -49,7 +49,7 @@ const SHAPES = {
   bCoach: s => { s.skin([[-9.55, 1.44, .42, 4.3], [9.55, 1.44, .42, 4.3]], RING.boraq); for (const x of [-9.62, 9.62]) s.box(.3, 2.2, 3, x, 0, 2.2); s.bogie(9.5); s.bogie(-9.5); },
 };
 // Which part of the end is painted on the front sheet: normal x above this value
-const FRONT = { tramCab: .5, z2mCab: .55, loco: .5, bPower: .3 };
+const FRONT = { tramCab: .5, z2mCab: .55, loco: .5, bPower: .3 };   // blind (below): the back of a cab car is a plain wall
 
 // --- trains as they run: [car, place of its middle behind the front, turned round?]
 function make(list) { let s = 0; const o = []; for (const [car, back] of list) { const l = CARS[car].len; o.push([car, s + l / 2, back]); s += l; } return { cars: o.map(([c, d, b]) => [c, s / 2 - d, b]), length: s }; }
@@ -64,13 +64,13 @@ export const setOf = v => SETS[v.kind === 'tram' ? 'tram' : v.line] || SETS.TNR;
 
 const VERT = `attribute vec4 tint; attribute vec4 tag; varying vec3 w,n,p,m; varying vec4 k,g;
   void main(){ p=position; m=normal; k=tint; g=tag; vec4 q=instanceMatrix*vec4(position,1.); w=q.xyz; n=mat3(instanceMatrix)*normal; gl_Position=projectionMatrix*q; }`;
-const FRAG = LIGHT + `uniform sampler2D map,mask; uniform float len,front; varying vec3 w,n,p,m; varying vec4 k,g;
+const FRAG = LIGHT + `uniform sampler2D map,mask; uniform float len,front,blind; varying vec3 w,n,p,m; varying vec4 k,g;
   void main(){ vec3 N=normalize(n),a=normalize(m),c=k.rgb,E=vec3(0.); vec3 q=vec3(0.);
     if(k.a<.5){ vec2 uv,s; float row; bool end=a.x>front||a.x<-.9;
       if(front<0.&&abs(a.x)>.5) end=true;
-      if(end){ float u=p.y/${W.toFixed(1)}*(a.x>0.?1.:-1.)+.5; uv=vec2(u,p.z/${H.toFixed(1)}); s=vec2(.25/${W.toFixed(1)},.25/${H.toFixed(1)}); vec2 dx=dFdx(p.yz)*s,dy=dFdy(p.yz)*s; uv=clamp(uv,.01,.99); uv=vec2((uv.x+g.y)*.25,uv.y*.25); c=texture2DGradEXT(map,uv,dx,dy).rgb; q=texture2DGradEXT(mask,uv,dx,dy).rgb; }
-      else if(a.z>.8){ s=vec2(1./len,.25/${W.toFixed(1)}); vec2 dx=dFdx(p.xy)*s,dy=dFdy(p.xy)*s; uv=vec2(p.x/len+.5,(1.+clamp(p.y/${W.toFixed(1)}+.5,.01,.99))*.25); c=texture2DGradEXT(map,uv,dx,dy).rgb; q=texture2DGradEXT(mask,uv,dx,dy).rgb; }
-      else { float left=step(0.,p.y); s=vec2(1./len,.25/${H.toFixed(1)}); vec2 dx=dFdx(p.xz)*s,dy=dFdy(p.xz)*s; uv=vec2(mix(p.x/len+.5,.5-p.x/len,left),(2.+left+clamp(p.z/${H.toFixed(1)},.01,.99))*.25); c=texture2DGradEXT(map,uv,dx,dy).rgb; q=texture2DGradEXT(mask,uv,dx,dy).rgb; } }
+      if(end){ float u=p.y/${W.toFixed(1)}*(a.x>0.?1.:-1.)+.5; uv=vec2(u,p.z/${H.toFixed(1)}); s=vec2(.25/${W.toFixed(1)},.25/${H.toFixed(1)}); vec2 dx=dFdx(p.yz)*s,dy=dFdy(p.yz)*s; uv=clamp(uv,.01,.99); uv=vec2((uv.x+g.y)*.25,uv.y*.25); c=texture2DGradEXT(map,uv,dx,dy).rgb; q=texture2DGradEXT(mask,uv,dx,dy).rgb; if(blind>.5&&a.x<0.){ c=vec3(.13,.14,.15); q=vec3(0.); } }
+      else if(a.z>.8){ s=vec2(1./len,.25/${W.toFixed(1)}); vec2 dx=dFdx(p.xy)*s,dy=dFdy(p.xy)*s; uv=vec2(clamp(p.x/len+.5,.002,.998),(1.+clamp(p.y/${W.toFixed(1)}+.5,.01,.99))*.25); c=texture2DGradEXT(map,uv,dx,dy).rgb; q=texture2DGradEXT(mask,uv,dx,dy).rgb; }
+      else { float left=step(0.,p.y); s=vec2(1./len,.25/${H.toFixed(1)}); vec2 dx=dFdx(p.xz)*s,dy=dFdy(p.xz)*s; uv=vec2(clamp(mix(p.x/len+.5,.5-p.x/len,left),.002,.998),(2.+left+clamp(p.z/${H.toFixed(1)},.01,.99))*.25); c=texture2DGradEXT(map,uv,dx,dy).rgb; q=texture2DGradEXT(mask,uv,dx,dy).rgb; } }
     vec3 R=reflect(normalize(w-eye),N); float F=pow(1.-max(dot(-normalize(w-eye),N),0.),3.),up=smoothstep(-.15,.55,R.z); vec3 env=mix(gnd*.8,skyc*1.35,up);
     float paintwork=k.a<.5?1.:0.,ao=mix(.55,1.,smoothstep(.2,1.5,p.z));
     vec3 o=shadeit(c,N,ao); o=mix(o,env,q.r*(.30+.55*F)+paintwork*(1.-q.r)*(.07+.25*F)); o+=sunc*paintwork*(pow(max(dot(R,sun),0.),60.)*.55+q.r*pow(max(dot(R,sun),0.),400.)*1.5);
@@ -86,7 +86,7 @@ export class Fleet {
   kind(name) {                                                  // painted when the first one comes near
     if (this.kinds[name]) return this.kinds[name]; const s = new Shape(); SHAPES[name](s); const n = 160, geo = s.done(), tag = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('tag', tag);
     const tex = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = this.size > 600 ? 8 : 2; t.colorSpace = THREE.NoColorSpace; return t; }, [a, b] = paint(name, this.size).map(tex);
-    const m = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: a }, mask: { value: b }, len: { value: CARS[name].len }, front: { value: FRONT[name] ?? 2 } }, vertexShader: VERT, fragmentShader: FRAG }), n);
+    const m = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: a }, mask: { value: b }, len: { value: CARS[name].len }, front: { value: FRONT[name] ?? 2 }, blind: { value: name in FRONT && name !== 'loco' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG }), n);
     const l = CARS[name].len, w = 2.8, h = name.startsWith('tram') ? 3.3 : 4.1, box = new THREE.BoxGeometry(l - .3, w, h - .3); box.translate(0, 0, h / 2 + .1);
     const sh = new THREE.InstancedMesh(box, this.shade, n); sh.instanceMatrix = m.instanceMatrix; sh.renderOrder = -.5;
     for (const o of [m, sh]) { o.frustumCulled = false; o.count = 0; this.scene.add(o); } m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return this.kinds[name] = { m, sh, tag, n: 0 };

@@ -53,10 +53,18 @@ export class Rails {
   add(o) { o.frustumCulled = false; this.scene.add(o); return o; }
   // Rails, sleepers and ballast are painted on a flat ribbon
   track(rail, tram) {
-    const bank = new Shape(), P = [], A = [], I = []; for (const [list, hw, kind] of [[rail, 2.1, 0], [tram, 1.3, 1]]) for (const t of list) {
+    // Tracks side by side share one bank: the ground between them is flat
+    const cells = new Map(), cell = (x, y) => Math.floor(x / 10) * 1e5 + Math.floor(y / 10); rail.forEach((t, j) => { for (const [x, y] of steps(t, 2)) { const k = cell(x, y); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, y, j]); } });
+    const beside = (j, c, nx, ny) => { let r = 0; for (let ix = -1; ix < 2; ix++) for (let iy = -1; iy < 2; iy++) for (const [x, y, k] of cells.get(cell(c[0] + ix * 10, c[1] + iy * 10)) || []) { if (k === j) continue; const dx = x - c[0], dy = y - c[1], d = dx * nx + dy * ny; if (d > 1.7 && d < 9 && Math.abs(dx * ny - dy * nx) < 1.6 && (!r || d < r)) r = d; } return r; };
+    const bank = new Shape(), P = [], A = [], I = []; for (const [list, hw, kind] of [[rail, 2.1, 0], [tram, 1.3, 1]]) for (const [no, t] of list.entries()) { let last = {};
       const pts = []; for (let i = 0; i + 1 < t.p.length; i++) { const l = t.d[i + 1] - t.d[i], n = Math.max(1, Math.ceil(l / 12)); for (let j = 0; j < n; j++) pts.push(t.p[i].map((v, q) => v + (t.p[i + 1][q] - v) * j / n)); } pts.push(t.p.at(-1)); let s = 0;
       for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], c = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * hw, ny = (b[0] - a[0]) / l * hw; if (i) s += Math.hypot(c[0] - pts[i - 1][0], c[1] - pts[i - 1][1]); const q = P.length / 3; P.push(c[0] + nx, c[1] + ny, c[2] + .16, c[0] - nx, c[1] - ny, c[2] + .16); A.push(hw, s, kind, -hw, s, kind); if (i) I.push(q - 2, q - 1, q, q, q - 1, q + 1);
-        const h = c[3], k = pts[i - 1]; if (i && (h > .5 || k[3] > .5)) for (const e of [1, -1]) { const n = [nx / hw * e, ny / hw * e], A = (v, m, out, drop) => [v[0] + n[0] * (hw * .8 + out), v[1] + n[1] * (hw * .8 + out), v[2] + .05 - drop]; const a0 = A(k, 0, 0, 0), b0 = A(c, 0, 0, 0), a1 = A(k, 0, k[3] * 1.3 + .3, k[3] + .5), b1 = A(c, 0, h * 1.3 + .3, h + .5), m = [n[0] * .6, n[1] * .6, .8]; bank.tri(a0, a1, b1, m, m, m, EARTH); bank.tri(a0, b1, b0, m, m, m, EARTH); } }
+        const h = c[3], k = pts[i - 1], now = {};
+        for (const e of [1, -1]) {
+          const n = [nx / hw * e, ny / hw * e], next = kind ? 0 : beside(no, c, ...n), from = hw * .8, out = next ? Math.max(.1, next / 2 - from + .2) : h * 1.3 + .3, drop = next ? 0 : h + .5;
+          now[e] = [[c[0] + n[0] * from, c[1] + n[1] * from, c[2] + .05], [c[0] + n[0] * (from + out), c[1] + n[1] * (from + out), c[2] + .05 - drop]];
+          if (!i || h <= .5 && k[3] <= .5) continue; const [a0, a1] = last[e], [b0, b1] = now[e], m = next ? [0, 0, 1] : [n[0] * .6, n[1] * .6, .8]; bank.tri(a0, a1, b1, m, m, m, EARTH); bank.tri(a0, b1, b0, m, m, m, EARTH);
+        } last = now; }
       for (const [x, y] of steps(t, 3)) this.near.add(x, y, 1);
     }
     this.add(new THREE.Mesh(bank.done(), plain()));   // earth banks where the line stands above the ground
