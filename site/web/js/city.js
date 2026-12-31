@@ -6,12 +6,24 @@ import { ORIGIN, SHRINK, clamp } from './geo.js';
 const Z = 14, WORLD = 6378137 * Math.PI * 2, SIDE = WORLD / 2 ** Z * SHRINK;
 const mx = ORIGIN[0] / 360 + .5, my = (1 - Math.asinh(Math.tan(ORIGIN[1] * Math.PI / 180)) / Math.PI) / 2;
 // shared by every tile
-export const U = { sun: { value: new THREE.Vector3(0, 0, 1) }, sunc: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, haze: { value: new THREE.Color() }, eye: { value: new THREE.Vector3() }, far: { value: 9000 }, night: { value: 0 }, lit: { value: .4 }, shade: { value: .4 }, slope: { value: new THREE.Vector2() } };
+export const U = { sun: { value: new THREE.Vector3(0, 0, 1) }, sunc: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, haze: { value: new THREE.Color() }, eye: { value: new THREE.Vector3() }, far: { value: 9000 }, night: { value: 0 }, lit: { value: .4 }, shade: { value: .4 }, slope: { value: new THREE.Vector2() }, lampNear: { value: null }, lampWide: { value: null }, lampN: { value: new THREE.Vector4() }, lampW: { value: new THREE.Vector4() }, shops: { value: 0 } };
 export const LIGHT = `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far,night,lit;
   vec3 shadeit(vec3 c,vec3 n,float ao){ float d=max(dot(n,sun),0.); return c*(sunc*d+mix(gnd,skyc,n.z*.5+.5)*ao); }
   vec3 air(vec3 c,vec3 w){ float d=length(w-eye); return mix(c,haze,1.-exp(-pow(d/far,1.6))); }
   float h1(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
-  float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }`;
+  float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+  uniform sampler2D lampNear,lampWide; uniform vec4 lampN,lampW; uniform float shops;
+  vec3 lamps(vec2 p){ vec2 a=(p-lampN.xy)*lampN.z, b=(p-lampW.xy)*lampW.z+.5; float k=smoothstep(.5,.42,max(abs(a.x),abs(a.y)))*lampN.w; return mix(textureLod(lampWide,b,0.).rgb,textureLod(lampNear,a+.5,0.).rgb,k)*lampW.w; }
+  // night.js draws the lamps into those maps: their light at a point in the world, on a surface that faces n. Nothing by day.
+  vec3 street(vec3 w,vec3 n){ if(night<.05||lampW.w<.5) return vec3(0.);
+    float side=1.-abs(n.z); vec3 a=lamps(w.xy+n.xy*2.5); float s=a.r+a.g, z=w.z-a.b*100./max(s,.004), v=z<0.?1.:1./(1.+z*z*.06);
+    if(side>.5){ vec3 b=lamps(w.xy-n.xy*5.); float t=b.r+b.g; v*=clamp(.42+1.7*(s-t)/(s+t+.02),.06,1.15); } else v*=n.z<0.?.3:1.;
+    vec2 g=textureLod(lampWide,(w.xy-lampW.xy)*lampW.z+.5,3.5).rg; vec3 glow=vec3(.050,.055,.066)+vec3(.62,.46,.30)*min(.27,(g.r+g.g)*.9);
+    return ((a.r*vec3(1.,.63,.32)+a.g*vec3(1.,.83,.61))*v*1.5+glow*(.65+.35*n.z))*smoothstep(.3,.75,night); }
+  // one window after dark: dark rooms, lamps of different warmth, a few television sets; shops close in the evening
+  vec3 windowlight(float room,float flr,float seed,float kind,bool shop){ seed=floor(seed*255.+.5)/255.; float r=h3(vec3(room*3.+1.,flr*5.+2.,seed*131.)), q=h3(vec3(room*7.+3.,flr*11.+5.,seed*57.)), home=.45+1.1*h1(seed*613.); if(shop) return step(1.-shops*(.25+.75*h1(seed*19.)),h1(room*3.+seed*71.))*mix(vec3(1.,.74,.44),vec3(.86,.90,.90),step(.7,h1(room*5.+seed*37.)))*night*(.42+.42*q);
+    if(kind==1.) home=mix(.25,1.5,h1(flr*3.+seed*211.)); float on=step(1.-min(.9,lit*home),r); vec3 c=q<.52?vec3(1.,.70,.38):q<.74?vec3(1.,.80,.56):q<.88?vec3(.93,.91,.82):q<.95?vec3(1.,.52,.26):vec3(.44,.54,.78); return c*on*(.34+.62*fract(q*13.7))*night; }
+  vec3 windowmean(float kind){ return vec3(1.,.74,.45)*lit*.60*night; }`;
 
 const WALLV = `attribute vec4 edge; attribute vec2 lift; attribute vec4 tone; attribute vec2 info; uniform vec2 org;
   varying vec3 w,n,col; varying vec4 q; varying vec2 k;
@@ -40,14 +52,14 @@ const WALLF = LIGHT + `varying vec3 w,n,col; varying vec4 q; varying vec2 k;
       vec3 R=reflect(normalize(w-eye),N); vec3 glass=mix(vec3(.07,.10,.13),skyc*.75,.25+.45*pow(1.-abs(R.z),2.)); if(shop) glass=mix(vec3(.16,.13,.10),vec3(.36,.2,.12),h1(ci+s*77.)); if(kind==3.) glass=vec3(.10,.28,.55); if(kind==4.&&fi<.5) glass=vec3(.30,.17,.09);
       c=mix(c,c*.72+.18*(kind<2.?1.:.4),fr); c=mix(c,glass,win*.92);
       if(kind==0.&&s>.45&&fi>.5){ float bl=box(g,vec2(.12,.02),vec2(.88,.26),a)*step(.35,h1(ci*7.+s*31.)); c=mix(c,c*.62,bl*(1.-blur)*.75); }   // balconies
-      float on=step(1.-lit*(kind==1.?.8:1.)*(shop?1.5:1.),h3(vec3(ci*3.,fi*5.,s*131.))); vec3 warm=mix(vec3(1.,.70,.36),vec3(.95,.90,.80),step(.8,h1(ci+fi*13.+s*17.))); em=warm*win*mix(on,lit*1.9,blur)*night*(.55+.6*r);
+      em=mix(windowlight(ci,fi,s,kind,shop)*(.72+.42*g.y),windowmean(kind)*1.6,blur)*win;
     }
     if(V>H-.75&&kind!=6.) c*=1.05;
-    vec3 o=shadeit(c,N,inside?.55:ao)+em; gl_FragColor=vec4(air(o,w),1.); }`;
+    vec3 o=shadeit(c,N,inside?.55:ao)+c*street(w,N)*(inside?.4:mix(.8,1.,ao))+em; gl_FragColor=vec4(air(o,w),1.); }`;
 
 const ROOFV = `attribute vec4 spot; uniform vec2 org; uniform float side; varying vec3 w; varying vec2 uv2; varying float s; void main(){ vec3 p=vec3(spot.xyz)*.1; uv2=p.xy/side+.5; s=spot.w; w=vec3(p.xy+org,p.z); gl_Position=projectionMatrix*vec4(w,1.); }`;
 const ROOFF = LIGHT + `uniform sampler2D photo; uniform float has; varying vec3 w; varying vec2 uv2; varying float s;
-  void main(){ vec3 c=vec3(.80,.74,.67); if(has>.5){ vec3 p=texture2D(photo,vec2(uv2.x,uv2.y)).rgb; c=mix(c,p*1.12+.03,.92*has);} vec3 o=shadeit(c,vec3(0.,0.,1.),1.); gl_FragColor=vec4(air(o,w),1.); }`;
+  void main(){ vec3 c=vec3(.80,.74,.67); if(has>.5){ vec3 p=texture2D(photo,vec2(uv2.x,uv2.y)).rgb; c=mix(c,p*1.12+.03,.92*has);} vec3 o=shadeit(c,vec3(0.,0.,1.),1.)+c*street(w,vec3(0.,0.,1.)); gl_FragColor=vec4(air(o,w),1.); }`;
 
 // The sun throws every wall and roof flat onto the ground; the stencil keeps overlaps from getting darker.
 const LIFT = `vec4 nearer(vec3 w){ w+=normalize(eye-w)*min(2.4,.02*length(eye-w)+.5); return projectionMatrix*vec4(w,1.); }`;
