@@ -6,3 +6,4 @@ Contains modified Copernicus Sentinel data 2026. Copernicus GLO-30 DEM (c) DLR e
 adsb.fi and adsb.lol aircraft positions; Open-Meteo.com weather (CC BY 4.0)
 Satellogic EarthView, 1 m imagery of November and December 2022 (CC BY 4.0), modified: colours fused with Sentinel-2
 SEN2SR super-resolution model, ESA OpenSR / tacofoundation (CC0)
+Esri World Imagery, shown live through ArcGIS Location Platform and not stored. Powered by Esri. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community
