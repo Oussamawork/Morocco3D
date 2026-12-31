@@ -135,4 +135,5 @@ export function plan(from, to, ms) {
 }
 // The closest tram stops and stations on foot, nearest first.
 export function nearby(at, n = 3) { const T = tree(snap(at), 4500), seen = new Set(); return platforms().filter(s => s.mode !== 'bus').map(s => ({ s, m: reachOf(T, s.q).m, d: reachOf(T, s.q).d })).filter(x => x.d < 4500).sort((a, b) => a.m - b.m).filter(x => { const k = x.s.mode + x.s.n; return !seen.has(k) && seen.add(k); }).slice(0, n); }
+export const walks = at => { const T = tree(snap(at), 1500); return q => reachOf(T, q).m; };
 export const minutes = m => Math.max(1, Math.round(walk(m) / 60));
