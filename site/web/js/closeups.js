@@ -9,6 +9,7 @@ import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
 import './stadium-names.js';
+import './gate-names.js';
 import { buildTower, PODIUM } from './towers.js';
 import { buildTheatre, GROUNDS } from './theatre.js';
 import { riverBridges, liftRoads } from './bridges.js';
@@ -127,6 +128,13 @@ CityLayer.prototype.heritage = function (walls, ...a) {
     const close = !!near && on && d < reach * (near.group.visible ? 1.1 : 1), sun = this.wallShade.visible && d < 3000; if (near) { near.group.visible = close && this.frustum.intersectsSphere(ball); casts.visible = near.group.visible && sun; if (near.group.visible) near.update({ night: state.night, time: performance.now() / 1000 }); }
     for (const o of far) o.visible = on && !close; shade.visible = sun; for (const l of old) { l.body.visible = !close; if (close) l.shadow.visible = false; }
   } });
+};
+
+// City walls and gates: their module comes when someone is near them, so that the first view stays light. Until then, or without a connection, the simple ones stay.
+const { near: closer } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  closer.call(this); const e = this.eye, w = this.wallData; if (!w || this.gates || Date.now() < (this.gatesNext || 0) || this.map.getZoom() < 14) return;
+  if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
 
 // The big tree file comes last, so that a slow line first gets the ground, the streets and the houses.
