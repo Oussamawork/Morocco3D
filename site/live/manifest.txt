@@ -1,8 +1,9 @@
 app.css|12836|12f96050
 index.html|1730|3102845b
 js/bridges.js|15413|0ec990fc
+js/chellah.js|30612|03fa976d
 js/city.js|18250|d082cfac
-js/closeups.js|9159|e22efe9b
+js/closeups.js|11446|94d34b04
 js/count.js|556|627a63e5
 js/feeds.js|2969|268ab5e1
 js/geo.js|2790|25b5de06
@@ -15,13 +16,13 @@ js/liveries.js|11953|9310fd4b
 js/loading.js|4067|341256d0
 js/main.js|29276|e7764030
 js/models.js|11569|e4207264
-js/monuments.js|16584|f955b778
+js/monuments.js|16589|9fe56e00
 js/oudayas.js|30584|b5f002bb
 js/packs.js|5084|ae8526ac
 js/photo.js|3130|bfd3b949
-js/rails.js|11091|1c89d206
+js/rails.js|12058|c1255277
 js/route.js|10396|62005754
-js/scene.js|22450|faa3e325
+js/scene.js|22519|ca380d30
 js/shapes.js|1522|d7e209d8
 js/stadium-names.js|2602|4840cb8c
 js/stadium-site.js|18982|b94cddf3
@@ -29,7 +30,7 @@ js/stadium.js|13942|049ae67b
 js/style.js|8682|7f417516
 js/theatre.js|16569|e0aac84e
 js/towers.js|7950|8ed9bb36
-js/tracks.js|171107|20ad2cad
+js/tracks.js|161552|50d98ae0
 js/transit.js|3311|3d8a872f
-js/vehicles.js|10953|f075c6bc
+js/vehicles.js|10969|9e5db737
 licences.txt|1172|3a31c996
