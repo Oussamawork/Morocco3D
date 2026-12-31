@@ -16,7 +16,8 @@ export function say(text, extra, ms = 6000) {                        // extra: a
   e.textContent = text; if (extra) e.append(extra); e.hidden = false; if (ms) timer = setTimeout(() => { e.hidden = true; }, ms);
 }
 export function label(id, text) { const b = $(id); b.title = text; b.setAttribute('aria-label', text); }
+export let watch;                                                    // another card that the buttons should stay above
 export function startDock() {                                        // on a phone the buttons stay above an open card
-  const place = () => { const c = $('card'), small = innerWidth < 821, y = Math.min($('time').getBoundingClientRect().top, small && !c.hidden ? c.getBoundingClientRect().top : innerHeight); $('dock').style.bottom = Math.max(0, innerHeight - y) + 10 + 'px'; };
-  const o = new ResizeObserver(place); o.observe($('card')); o.observe($('time')); addEventListener('resize', place); new MutationObserver(place).observe($('card'), { attributes: true, attributeFilter: ['hidden'] }); place();
+  const cards = [$('card')], place = () => { const small = innerWidth < 821, y = Math.min($('time').getBoundingClientRect().top, ...small ? cards.filter(e => !e.hidden).map(e => e.getBoundingClientRect().top) : [innerHeight]); $('dock').style.bottom = Math.max(0, innerHeight - y) + 10 + 'px'; };
+  const o = new ResizeObserver(place); o.observe($('time')); watch = e => { o.observe(e); new MutationObserver(place).observe(e, { attributes: true, attributeFilter: ['hidden'] }); if (!cards.includes(e)) cards.push(e); }; watch($('card')); addEventListener('resize', place); place();
 }

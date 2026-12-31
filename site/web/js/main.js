@@ -10,7 +10,7 @@ import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from '
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
 import { count as tally, ready as tallyReady } from './count.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
-import { startDock } from './dock.js';
+import { startDock, say, watch } from './dock.js';
 import { readLink, startShare, shareText } from './share.js';
 import { startMe, meText, meFrame, leaveMe, here } from './me.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
@@ -54,15 +54,19 @@ async function start() {
   await firstView(map, city);
   progress(100); ready = true; tallyReady(); $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
-  startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
-  startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => null, here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
+  startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
+  startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
   if (!phone && !link?.place) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
 }
 
 // --- a shared link: the view first, then what was open
-const linkTime = l => { if (l.time != null) setTime(dayStart(Date.now()) + l.time, 1, true); else if (!clock.live) goLive(); };
+const linkTime = l => { if (!l.tour) guide?.close(); if (l.time != null) setTime(dayStart(Date.now()) + l.time, 1, true); else if (!clock.live) goLive(); };
+// --- guided tours: tour.js comes when one starts
+let guide = null;
+async function startTour(id, n) { const turn = ++flight; try { guide ||= await import('./tour.js'); } catch { return say(t('err')); } if (turn === flight) guide.open({ map, calm, watch, now: simNow, setTime: ms => setTime(ms, 1, true), goLive, stop: () => { stopFollow(); orbit = null; flight++; }, spin: v => { orbit = v && !calm ? v : null; }, route: k => { select({ kind: 'mark', id: k }); $('card').querySelector('.g-x .go')?.click(); } }, id, n); }
 function openLink(l, first) {
+  if (l.tour) { startTour(...l.tour); return; }
   if (!first) { stopFollow(); orbit = null; flight++; if (l.view) map.jumpTo(l.view); if (base !== (l.base || 'sat')) { base = l.base || 'sat'; setBase(map, base); drawPanel(); } }
   if (LANDMARKS.some(q => q.id === l.place)) { if (l.view) select({ kind: 'mark', id: l.place }); else goMark(l.place); } else if (tramStops.some(s => s.n === l.stop)) { if (l.view) select({ kind: 'stop', id: l.stop }); else goStop(l.stop); }
 }
@@ -144,7 +148,7 @@ function onClick(e) {
 }
 const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, landAt(l), 60, map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
-function select(s) { if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
+function select(s) { if (s) guide?.close(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
 // --- card
 let cardKey = '';
@@ -224,7 +228,7 @@ const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]
 const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
-  tally('scene', k);
+  tally('scene', k); if (phone && tab && k.startsWith('tour')) openTab(tab); if (k.startsWith('tour')) { select(null); return startTour(k.slice(4)); } guide?.close();
   const d = dayStart(simNow()), s = sunTimes(d); select(null); if (phone && tab) openTab(tab);
   if (k === 'sunset') { setTime(s.set - 14 * 6e4, 10, true); fly([-6.8372, 34.0318], 16.1, 74, sun(s.set).az - 4, .004); }
   if (k === 'heritage') { if (state.sun.alt < 8) setTime(d + 15.2 * 36e5, 1, true); tour([[[-6.8231, 34.0066], 16.6, 62, 60], [[-6.8375, 34.0128], 17, 66, -10], [[-6.8402, 34.0215], 16.9, 66, 30], [[-6.8366, 34.0308], 17, 66, 35], [[-6.8203, 34.0335], 17, 64, 330], [[-6.8226, 34.0238], 16.6, 62, 330]]); }
@@ -266,7 +270,7 @@ const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-exp
 $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = $('hits').onmousedown = e => e.preventDefault(); $('hits').onclick = e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); };   // on click: closing the list earlier lets a tap fall through to the button behind it
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
-function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
+function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
 for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) select(null); if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
 
