@@ -163,7 +163,7 @@ js/poste.js|11923|accb97a3
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|13991|e1813161
-js/ride.js|16274|12856ca1
+js/ride.js|16393|96511e46
 js/roofs.js|21773|4dd972b5
 js/rottembourg-far.js|2881|d4b5bd83
 js/rottembourg.js|10754|34d25673
@@ -173,7 +173,7 @@ js/sale-ground.js|2670|f4354ace
 js/sale-kit.js|6617|bc739800
 js/salesights-far.js|6395|99991f90
 js/salesights.js|23616|a719dfa6
-js/scene.js|22395|1d6a61bb
+js/scene.js|22458|76a9abbe
 js/shade.js|1960|a091d690
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
