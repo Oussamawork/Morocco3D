@@ -1,6 +1,7 @@
 // Moulay El Hassan Stadium and Al Medina Stadium from near: a white skin folded into lozenges of see-through mesh, two tiers of seats under a ring roof, grass open to the sky.
 // Frame as in stades-far.js. Outlines and openings: OpenStreetMap.
 // Assumed for both: the number of rows, the boxes, the steel under the roof, the back rooms, the square around. No advertising and no club badges are drawn.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { beam, sheet } from './shapes.js';
 import { ring, evenAngles, Mesher, pitchCanvas, seatCanvas } from './stadium.js';
@@ -50,7 +51,7 @@ function build(THREE, D, { near = true, site = null, lite = false, seats: TINT, 
   const trees = [], far = near ? 34 : 17; for (let i = 0; i < far; i++) { const p = (i + .5) / far * TAU, v = out(p, -5.2, 0); if (G.taken(v[0], v[2])) continue; K.put('stone', K.lathe([[0, 0], [.1, 0], [.07, 2.2], [0, 2.2]], 5), { x: v[0], y: .05, z: v[2], c: 0x6d5a44 }); trees.push([v[0], 2.9, v[2], .95 + hash(i) * .35, 1 + hash(i, 2) * .3, i, [[.09, .17, .04], [.13, .22, .05]][i % 2]]); }
   S.many(new THREE.IcosahedronGeometry(1, 1), S.mat({ vertexColors: false }, 'vec3(1.,.9,.6)*.16'), 'trees', trees, 1);
   for (let i = 0; i < 20; i++) { const p = i / 20 * TAU + .08, v = out(p, -6.4, 0); if (G.taken(v[0], v[2])) continue; const t = -Math.atan2(v[2] - D.off, v[0]); K.put('pole', K.lathe([[0, 0], [.2, 0], [.16, .9], [.07, 1], [.05, 7], [0, 7]], 6), { x: v[0], z: v[2] }); K.put('pole', K.box(1.9, .07, .07), { x: v[0], y: 6.8, z: v[2], ry: t }); for (const s of [-.9, .9]) K.put('lamp', K.box(.3, .4, .3), { x: v[0] + Math.cos(t) * s, y: 6.3, z: v[2] - Math.sin(t) * s }); }
-  for (let i = -3; i <= 3; i++) { const z = -D.b + D.off - 5.5; K.put('pole', K.lathe([[0, 0], [.07, 0], [.04, 9], [0, 9]], 6), { x: i * 5, z }); K.put('flag', sheet(THREE, Array.from({ length: 3 }, (_, j) => Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [i * 5 + 2.1 * t, 8.9 - .7 * j - t * t * .3, z + Math.sin(t * 6 + i) * .14 * t, t, 1 - j / 2]; })))); }
+  const poles = []; for (let i = -3; i <= 3; i++) { const z = -D.b + D.off - 5.5; K.put('pole', K.lathe([[0, 0], [.07, 0], [.04, 9], [0, 9]], 6), { x: i * 5, z }); poles.push([i * 5, 9, z, 2.1, 1.2, .04]); }
 
   // --- surfaces. Under the roof the sun only comes in through the opening
   const shade = o => { if (!site) return o; const was = o.onBeforeCompile, key = o.customProgramCacheKey; o.onBeforeCompile = s => { was(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n { vec3 h=vLoc+sunL*max(0.,${D.lid.toFixed(1)}-vLoc.y)/max(sunL.y,.03); float e=pow(abs(h.x)/${D.A.toFixed(1)},6.)+pow(abs(h.z)/${D.B.toFixed(1)},6.),q=1.-smoothstep(.9,1.12,e); reflectedLight.directDiffuse*=.06+.94*q; reflectedLight.directSpecular*=q; reflectedLight.indirectDiffuse*=.85; }`); }; o.customProgramCacheKey = () => key() + 'shade' + D.A; return o; };
@@ -59,12 +60,12 @@ function build(THREE, D, { near = true, site = null, lite = false, seats: TINT, 
   const slab = canvas(THREE, 256, 256, (g, k) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const c = 190 + hash(i, j) * 26 | 0; g.fillStyle = `rgb(${c},${c - 5},${c - 13})`; g.fillRect(i * 32, j * 32, 31, 31); } }, [6.4, 6.4]);
   const pc = pitchCanvas(), grass = new THREE.CanvasTexture(pc); grass.colorSpace = THREE.SRGBColorSpace; grass.anisotropy = 8; const chairs = new THREE.CanvasTexture(seatCanvas()); chairs.colorSpace = THREE.SRGBColorSpace; chairs.wrapS = chairs.wrapT = THREE.RepeatWrapping; chairs.anisotropy = 8;
   const board = canvas(THREE, 1024, 148, (g, W, h) => { g.fillStyle = '#3b3b39'; g.fillRect(0, 0, W, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.font = '700 58px "Noto Kufi Arabic","Geeza Pro",Tahoma,sans-serif'; g.fillText(name[0], W / 2, 44, W - 60); g.direction = 'ltr'; g.font = '700 52px Arial,"Liberation Sans",sans-serif'; g.fillText(name[1], W / 2, 110, W - 60); }, null);
-  const flag = canvas(THREE, 96, 64, (g, W, h) => { g.fillStyle = '#c1272d'; g.fillRect(0, 0, W, h); g.strokeStyle = '#006233'; g.lineWidth = 3.4; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * PI * 4 / 5; g[i ? 'lineTo' : 'moveTo'](W / 2 + Math.cos(a) * 16, h / 2 + 1 + Math.sin(a) * 16); } g.closePath(); g.stroke(); }, null);
   const uvs = (g, f) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, ...f(p.getX(i), p.getY(i), p.getZ(i))); return g; };
   S.add(w.geo(THREE), timed(S.mat({ side: two, roughness: .62 }, glow)), 'shell', 1);
   S.add(conc.geo(THREE), shade(S.mat({ side: two }, 'vec3(1.,.93,.8)*.5')), 'concrete'); S.add(seat.geo(THREE), shade(S.mat({ side: two, map: chairs }, 'vec3(1.,.95,.86)*.85')), 'seats'); S.add(st.geo(THREE), S.mat({ side: two, roughness: .5, metalness: .2 }, 'vec3(1.,.93,.8)*.55'), 'steel'); S.add(lit.geo(THREE), S.mat({ side: two, roughness: .2, metalness: .2 }, 'vec3(2.6,2.1,1.5)*.8'), 'rooms');
-  const skins = { stone: [{}, 'vec3(1.,.86,.62)*.4', 1], pave: [{ map: slab, side: two }, 'vec3(1.,.9,.75)*.4'], run: [{}, 'vec3(1.,1.,.9)*.8'], board: [{}, 'vec3(.9)'], name: [{ map: board }, 'vec3(1.2)'], flag: [{ map: flag, side: two }, 'vec3(.7)'], pole: [{ color: 0x2f3532, roughness: .5 }, 'vec3(.3)'] };
+  const skins = { stone: [{}, 'vec3(1.,.86,.62)*.4', 1], pave: [{ map: slab, side: two }, 'vec3(1.,.9,.75)*.4'], run: [{}, 'vec3(1.,1.,.9)*.8'], board: [{}, 'vec3(.9)'], name: [{ map: board }, 'vec3(1.2)'], pole: [{ color: 0x2f3532, roughness: .5 }, 'vec3(.3)'] };
   for (const [k, [o, f, c]] of Object.entries(skins)) { const q = S.mat(o, f); S.add(k === 'pave' ? uvs(K.done(k), (x, y, z) => [x, z]) : K.done(k), k === 'run' || k === 'board' ? shade(q) : q, k, c); }
+  flags(THREE, S, poles);
   S.add(K.done('turf'), shade(S.mat({ map: grass, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,1.,.94)*1.05')), 'pitch');
   S.lamp(K.done('flood'), 0xf4f8ff, 2.6); S.lamp(K.done('lamp'), 0xffe0ac, 1.4);
   S.add(uvs(m.geo(THREE), (x, y, z) => [x + z * .7, y]), timed(S.mat({ map: dots, transparent: true, opacity: .9, side: two, roughness: .8 }, glow + '*.9')), 'mesh', 1).renderOrder = 2;
