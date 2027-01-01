@@ -3,7 +3,7 @@
 // Outside only. Nothing about how the place is really guarded belongs in it.
 import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
-import { sheet } from './shapes.js';
+import { sheet, roofing } from './shapes.js';
 import { volumes, OUTLINE, COURTS, P, BASE, WING, PARLIAMENT, world } from './parliament-far.js';
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
@@ -65,7 +65,7 @@ function buildParliament(THREE, { near = true, site = null, lite = false, up } =
   const shutter = canvas(THREE, 64, 256, (g, w, h) => { g.fillStyle = '#6a4a34'; g.fillRect(0, 0, w, h); for (let j = 1; j < 24; j++) { g.fillStyle = '#4c3322'; g.fillRect(8, j * 10.4, w - 16, 4); } }, [.6, 2.9]);
   const zellige = canvas(THREE, 256, 256, (g, w) => { g.fillStyle = '#f0ebdd'; g.fillRect(0, 0, w, w); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.save(); g.translate(i * 64 + 32, j * 64 + 32); for (const [r, c] of [[22, '#1f5f8c'], [14, '#f0ebdd'], [9, (i + j) % 2 ? '#1d7a52' : '#c8902f']]) { g.fillStyle = c; for (const q of [0, PI / 4]) { g.rotate(q); g.fillRect(-r, -r, r * 2, r * 2); } } g.restore(); } }, [1.1, 1.1]);
   const FLOOD = 'vec3(1.,.72,.32)*(.2+.75*exp(-max(y-1.5,0.)/7.))', SOFT = 'vec3(1.,.8,.48)*(.13+.3*exp(-y/6.))', add = (k, o, f, cast) => S.add(K.done(k), S.mat(o, f), k, cast);
-  add('stone', { map: stone }, FLOOD, 1); add('carved', { map: carved }, FLOOD); add('red', { roughness: .85 }, 'vec3(1.,.62,.34)*(.35+.5*exp(-max(y-1.5,0.)/8.))', 1); add('white', { map: bay, side: two }, SOFT, 1); add('plain', {}, SOFT, 1); add('rose', {}, SOFT); add('roof', { roughness: .95, side: two }, 'vec3(.0)'); add('tiles', { flatShading: true, roughness: .6 }, 'vec3(.5,1.,.7)*.3', 1); add('steps', {}, SOFT); add('dark', { roughness: .6 }, 'vec3(1.,.8,.5)*.1'); add('iron', { roughness: .5 }, 'vec3(1.,.85,.5)*.1'); add('gold', { roughness: .35, metalness: .3 }, 'vec3(1.,.8,.4)*.3');
+  add('stone', { map: stone }, FLOOD, 1); add('carved', { map: carved }, FLOOD); add('red', { roughness: .85 }, 'vec3(1.,.62,.34)*(.35+.5*exp(-max(y-1.5,0.)/8.))', 1); add('white', { map: bay, side: two }, SOFT, 1); add('plain', {}, SOFT, 1); add('rose', {}, SOFT); add('roof', { map: roofing(THREE), roughness: .95, side: two }, 'vec3(.0)'); add('tiles', { flatShading: true, roughness: .6 }, 'vec3(.5,1.,.7)*.3', 1); add('steps', {}, SOFT); add('dark', { roughness: .6 }, 'vec3(1.,.8,.5)*.1'); add('iron', { roughness: .5 }, 'vec3(1.,.85,.5)*.1'); add('gold', { roughness: .35, metalness: .3 }, 'vec3(1.,.8,.4)*.3');
   add('glass', { map: glass, roughness: .2, metalness: .2 }, 'vec3(1.5,1.05,.5)*.8'); add('glow', { color: 0x8fa9ad, roughness: .3, side: two }, 'vec3(1.3,1.25,.9)*.9'); add('arabic', { map: arabic }, 'vec3(1.,.8,.5)*.8'); add('tifinagh', { map: tifinagh }, 'vec3(1.,.8,.5)*.8'); add('crest', { map: crest }, 'vec3(1.,.8,.5)*.8'); add('grille', { map: grille, transparent: true, side: two }, 'vec3(1.,.8,.5)*.4');
   add('capital', { map: capital }, FLOOD, 1); add('shutter', { map: shutter }, SOFT); add('zellige', { map: zellige, roughness: .4 }, SOFT); add('water', { roughness: .1, metalness: .2 }, 'vec3(.5,.9,1.)*.3'); add('sky', { roughness: .15, metalness: .3 }, 'vec3(1.,.85,.6)*.3'); S.many(K.done('tooth'), S.mat({}, FLOOD), 'teeth', teeth);
   for (const [k, [m, cast]] of Object.entries(G)) S.add(K.done(k), m, k, cast); for (const [k, c] of [['beaconG', 0x2fe07a], ['beaconR', 0xff3b30]]) S.lamp(K.done(k), c, .6);

@@ -7,10 +7,11 @@ const { chromium } = require('playwright'), [, , URL = 'http://localhost:8080/',
   await p.goto(URL); await p.waitForFunction('window.rabat?.ready', null, { timeout: 60000 }); await p.waitForTimeout(1500);
   T('nothing of the streets is fetched for the first view', !asked.some(u => /walk\.js|streets/.test(u)), asked.filter(u => /walk\.js|streets/.test(u)));
   const view = () => p.evaluate(() => [rabat.map.getZoom(), rabat.map.getPitch(), rabat.map.getBearing(), ...rabat.map.getCenter().toArray()]);
-  for (const [name, at, bearing] of [['Avenue Mohammed V', [-6.8369, 34.01935], 157], ['Rue des Consuls', [-6.83313, 34.02714], 138], ['The way to the stadium', [-6.8872, 33.9628], 250]]) {
+  for (const [name, at, bearing] of [['Avenue Mohammed V', [-6.8369, 34.01935], 157], ['Rue des Consuls', [-6.83313, 34.02714], 138], ['The way to the stadium', [-6.8872, 33.9628], 250], ['Hay Riad', [-6.8690, 33.9580], 30], ["L'Océan", [-6.8508, 34.0236], 20], ['Tabriquet', [-6.8045, 34.0428], 20]]) {
     if (only && !name.includes(only)) continue;
     const before = await view(); if (name[0] === 'A') await p.click('#b-walk'); else await p.evaluate(([a, b]) => rabat.goWalk(a, b), [at, bearing]);
     T(name + ': arrives', await p.waitForFunction(() => rabat.walk?.here()?.state === 'walk', null, { timeout: 60000 }).then(() => true, () => false));
+    T(name + ': the houses are there on arrival', await p.evaluate(() => { const h = rabat.walk.here(); return rabat.city.city.ready(h.x, h.y); }));
     await p.evaluate(async () => { const s = await rabat.city.lowDown(), t = Date.now(); while (Date.now() - t < 15000 && !(s.busy === 0 && [...s.cells.values()].every(c => c.g))) await new Promise(r => setTimeout(r, 300)); });
     // 24 straight runs, two at a time from new places: no step may jump, sink or end inside a house
     const r = await p.evaluate(async () => {
