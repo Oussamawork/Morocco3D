@@ -5,6 +5,7 @@
 // the Sofitel is a slab of balconies with 11 levels and 42.8 m (OpenStreetMap), rose gardens and three pools (Accor); the Ritz-Carlton is a low white palace with courts, pools and palms (Le Matin, 2024).
 // Assumed, because no free picture shows it: the shop fronts, ribs, glass roofs and signs of Le Carrousel and what each of its blocks holds, the pattern of Mega Mall's panels, its skylights and doors, the Sofitel's low wings and the number of bays in its front,
 // every arch, balcony, roof and pavilion of the Ritz-Carlton, and all furniture, planters and flowers.
+import { among, freshTiles } from './folds.js';
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, roofing } from './shapes.js';
 import { hip } from './sale-kit.js';
@@ -219,7 +220,7 @@ export const builders = Object.fromEntries(Object.keys(PLACE).map(id => [id, mak
 
 // puts the four places on the map and folds away the plain boxes they replace, as faculties.js does
 export function takeOver(city, closeUp) {
-  const C = city.city, spots = []; let seen = new WeakSet(), left = Object.keys(PLACE).map(id => [id, ...toLocal(...PLAN[id].at)]);
+  const spots = []; let seen = new WeakSet(), left = Object.keys(PLACE).map(id => [id, ...toLocal(...PLAN[id].at)]);
   let tick = 0; const near = () => left.some(([, x, y]) => Math.hypot(x - city.eye.x, y - city.eye.y) < 2600 * city.q.lod);
   const settle = () => { const e = city.eye, i = left.findIndex(([, x, y]) => Math.hypot(x - e.x, y - e.y) < 2600 * city.q.lod); if (i < 0) return; const [[id, x, y]] = left.splice(i, 1), P = PLAN[id], D = PLACE[id], [mx, my] = MID[id], r = D.ball[0] + 60; for (const [a, b] of two(P.gone)) spots.push([x + a, y + b]); seen = new WeakSet();
     const high = (a, b) => earth(x + a, y + b), load = async () => { if (!await readEarth(level, x + mx - r, y + my - r, x + mx + r, y + my + r)) throw new Error('no heights'); green(id, x, y, high); shine(id, x, y, high); return make(id, (a, b) => high(a, b) - P.z); };
@@ -230,8 +231,8 @@ export function takeOver(city, closeUp) {
     const { B, V, Rr, offs } = t.pick, [X, Y] = t.org, near = spots.filter(s => Math.hypot(s[0] - X, s[1] - Y) < 1800); if (!near.length) return; const li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, sx = t.sr.geometry.index, hit = []; let q = 0;
     for (let b = 0; b < t.n; b++) { const m = Rr[q], P = []; q += B[b * 5]; if (B[b * 5 + 3] < 0) continue; for (let i = 0; i < m; i++) P.push([V[(offs[b] + i) * 2] / 10 + X, V[(offs[b] + i) * 2 + 1] / 10 + Y]); const [e, n] = mid(P); if (!near.some(s => Math.hypot(s[0] - e, s[1] - n) < 1.5)) continue;
       li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); for (const k of [ix, sx]) k.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; hit.push(P); }
-    if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) { const x = (p.getX(i) + p.getX(i + 2)) / 20 + X, y = (p.getY(i) + p.getY(i + 2)) / 20 + Y; if (hit.some(P => within(P, x, y))) { lb.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); } }   // the stair houses on their roofs
+    if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; const inside = among(hit, within); for (let i = 0; i < p.count; i += 4) { const x = (p.getX(i) + p.getX(i + 2)) / 20 + X, y = (p.getY(i) + p.getY(i + 2)) / 20 + Y; if (inside(x, y)) { lb.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); } }   // the stair houses on their roofs
     for (const a of [li, ix, sx, lb, p]) a.needsUpdate = true;
   };
-  city.closeups.push({ update: () => { if (left.length && !(tick++ % 20) && near() && city.prep.may()) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
+  city.closeups.push({ update: () => { if (left.length && !(tick++ % 20) && near() && city.prep.may()) settle(); freshTiles(city, seen, fold); } });
 }

@@ -12,8 +12,8 @@ const KIND = {
   blue: { shoe: WHITE, coat: 0x4b6a8c, leg: 0x46637f, belt: WHITE, rows: 1, cap: 'beret', epaulette: 0x3f5b78, trim: 0x3f5b78, cord: WHITE },
   olive: { coat: 0x5d6145, leg: 0x555a40, belt: 0x3a3424, rows: 1, cap: 'beret', hat: 0x6e1f26, epaulette: 0x4c5138, trim: 0x4c5138, bare: 1 },
 };
-export function guard(THREE, B, o) {
-  const { kind = 'red', pose, lite, seed } = o; if (kind === 'staff') return staff(THREE, B, o); const D = KIND[kind], { rings, limb, ball, box } = B, skin = SKIN[seed % SKIN.length], walk = pose === 'walk', glove = D.bare ? skin : WHITE;
+export function* guard(THREE, B, o) {
+  const { kind = 'red', pose, lite, seed } = o; if (kind === 'staff') return yield* staff(THREE, B, o); const D = KIND[kind], { rings, limb, ball, box } = B, skin = SKIN[seed % SKIN.length], walk = pose === 'walk', glove = D.bare ? skin : WHITE;
   for (const s of [-1, 1]) {
     const L = walk ? s < 0 ? 3 : 4 : FEET, z = s * .088, hip = s * .09, at = t => mix(z, hip, t), toe = s * (walk ? 0 : .03);
     rings([[0, .142, .046, .045, z + toe], [.02, .144, .049, .045, z + toe]], L, 0x08090a, 16, .8); rings([[.02, .139, .046, .045, z + toe], [.05, .13, .045, .04, z + toe], [.075, .09, .042, .015, z + toe * .6], [.12, .06, .047, -.014, z]], L, D.baggy || D.shoe ? WHITE : BLACK, 16, .85);
@@ -39,14 +39,14 @@ export function guard(THREE, B, o) {
   }
   // a white parade rifle held by the muzzle, its butt on the ground beside the right foot
   if (o.arms) { const P = [.15, .02, .3], Q = [.125, .96, .272], p = t => lerp3(P, Q, t); limb([[...p(0), .034, 1.9], [...p(.2), .03, 1.7], [...p(.34), .021, 1.3], [...p(.5), .021, 1.2], [...p(.86), .017]], FEET, WHITE, 8); limb([[...p(.84), .011], [...p(1.08), .0095]], FEET, 0xb9bec2, 7); box(...p(.37), .05, .07, .03, FEET, 0x3a3c40); }
-  head(THREE, B, { seed, woman: false, lite }); const y = EY + .05;
+  yield* head(THREE, B, { seed, woman: false, lite }); const y = EY + .05;
   if (D.cap === 'round') { rings([[y, .106, .0865, -.004], [y + .075, .1085, .0885, -.004], [y + .088, .107, .087, -.004]], HEAD, 0x1f4fae, 26); rings([[y + .086, .109, .089, -.004], [y + .096, .1, .08, -.004], [y + .1, .05, .04, -.004]], HEAD, 0x1f4fae, 24); rings([[y - .001, .1075, .088, -.004], [y + .012, .1078, .0882, -.004]], HEAD, 0x142f6d, 26); B.add(new THREE.CircleGeometry(.038, 4).rotateY(PI / 2).translate(.1095, y + .048, 0), HEAD, WHITE); }
   else if (D.cap === 'peak') { rings([[y, .105, .0855, -.004], [y + .034, .107, .088, -.004]], HEAD, 0xb8161f, 26); rings([[y + .032, .107, .088, -.004], [y + .07, .128, .108, .004], [y + .084, .126, .106, .002], [y + .1, .08, .066, -.006], [y + .104, .02, .016, -.006]], HEAD, D.coat, 26); const g = new THREE.SphereGeometry(1, lite ? 10 : 18, 6, PI * .5, PI, 0, PI * .5); g.scale(.07, .012, .078); g.rotateY(PI); g.rotateZ(-.32); g.translate(.092, y + .004, 0); B.add(g, HEAD, 0x0c0d10); limb([[.096, y + .018, -.055, .004], [.108, y + .016, 0, .004], [.096, y + .018, .055, .004]], HEAD, BRASS, 5); star(THREE, B, .114, y + .055, .019); }
   else { const c = D.hat || 0x1d4a38; rings([[y - .002, .1055, .086, -.004], [y + .016, .107, .088, -.004]], HEAD, 0x17191c, 24); rings([[y + .014, .107, .088, -.004], [y + .034, .122, .104, -.002, .008], [y + .052, .112, .098, -.006, .014], [y + .064, .07, .066, -.01, .016], [y + .067, .02, .02, -.01, .016]], HEAD, c, 24); ball(.104, y + .036, -.036, .006, .016, .013, HEAD, BRASS, 8); }
 }
 function star(THREE, B, x, y, r) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = PI / 2 + i * PI / 5, k = i % 2 ? r * .42 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k, Math.sin(a) * k); } const g = new THREE.ShapeGeometry(s).rotateY(PI / 2).translate(x, y, 0); B.add(g, HEAD, SILVER); }
 // a white djellaba with its hood on the back, a red fez with a black tassel, pale slippers
-function staff(THREE, B, o) {
+function* staff(THREE, B, o) {
   const { pose, lite, seed } = o, { rings, limb, ball } = B, skin = SKIN[seed % SKIN.length], walk = pose === 'walk', W = 0xf0eee6, F = 0xd9d5c8;
   for (const s of [-1, 1]) { const L = walk ? s < 0 ? 3 : 4 : FEET, z = s * .085; rings([[0, .13, .045, .04, z], [.035, .125, .044, .038, z], [.06, .07, .04, .01, z]], L, 0xe9e2c4, 14, .8); limb([[-.01, .05, z, .04], [-.01, .34, z, .05]], L, skin, 8); }
   rings([[.13, .176, .2, -.004], [.2, .168, .196, -.004], [.5, .15, .184, -.002], [.8, .136, .176, 0], [1.05, .13, .172, .002], [1.24, .132, .18, .007], [1.34, .128, .187, .003], [1.4, .111, .186, -.005], [1.45, .09, .157, -.011], [1.49, .068, .092, -.012], [1.515, .057, .062, -.01]], CHEST, W, 30, .92);
@@ -54,5 +54,5 @@ function staff(THREE, B, o) {
   limb([[.07, 1.49, 0, .006], [.137, 1.3, 0, .006], [.132, 1.02, 0, .006]], CHEST, 0xcdb98a, 5); for (let i = 0; i < 9; i++) ball(.128 + .012 * Math.sin(i / 8 * PI), 1.08 + i * .04, .009, .006, .007, .006, CHEST, 0xcdb98a, 5);
   rings([[1.45, .064, .062, -.01], [1.52, .057, .055, -.006], [1.575, .057, .053, -.002]], HEAD, skin, 14); limb([[.03, 1.47, -.105, .03], [-.07, 1.492, -.09, .042], [-.115, 1.47, 0, .05], [-.07, 1.492, .09, .042], [.03, 1.47, .105, .03]], CHEST, W, 9); limb([[-.1, 1.47, 0, .07, 1.3], [-.15, 1.36, 0, .066, 1.3], [-.16, 1.22, 0, .03, 1.2], [-.158, 1.14, 0, .008]], CHEST, W, 12);
   for (const s of [-1, 1]) { const [el, wr, d] = ARMS[pose](s), part = walk ? s < 0 ? 5 : 6 : CHEST, sh = [-.006, 1.405, s * .178], lerp = (a, b, t) => a.map((v, i) => mix(v, b[i], t)); limb([[-.01, 1.415, s * .1, .046], [-.006, 1.4, s * .168, .064], [...lerp(sh, el, .5), .066], [...lerp(sh, el, .95), .068], [...lerp(el, wr, .4), .068], [...lerp(el, wr, .86), .07], [...lerp(el, wr, .9), .05]], part, W, 14); const V = new THREE.Vector3(...d).normalize(), h = t => [wr[0] + V.x * .18 * t, wr[1] + V.y * .18 * t, wr[2] + V.z * .18 * t]; limb([[...h(-.3), .028], [...h(.1), .027], [...h(.4), .037, .5], [...h(.75), .032, .45], [...h(1), .012, .5]], part, skin, 10); }
-  head(THREE, B, { seed, woman: false, lite }); const y = EY + .052; rings([[y, .1045, .085, -.005], [y + .115, .083, .07, -.008], [y + .119, .06, .05, -.008], [y + .12, .01, .01, -.008]], HEAD, 0xa5161f, 26); limb([[-.008, y + .121, 0, .005], [-.06, y + .122, .02, .005], [-.1, y + .09, .03, .006], [-.108, y + .02, .032, .01]], HEAD, 0x141416, 5);
+  yield* head(THREE, B, { seed, woman: false, lite }); const y = EY + .052; rings([[y, .1045, .085, -.005], [y + .115, .083, .07, -.008], [y + .119, .06, .05, -.008], [y + .12, .01, .01, -.008]], HEAD, 0xa5161f, 26); limb([[-.008, y + .121, 0, .005], [-.06, y + .122, .02, .005], [-.1, y + .09, .03, .006], [-.108, y + .02, .032, .01]], HEAD, 0x141416, 5);
 }

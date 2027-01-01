@@ -12,7 +12,7 @@ const kind = o => (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.i
 export class Prepare {
   constructor(city) {
     this.c = city; this.r = city.r; this.queue = []; this.busy = []; this.done = new WeakMap(); this.lights = new THREE.Scene(); this.lights.traverseVisible = f => { f(city.key); f(city.sky); };   // the lights alone: looking for them among all objects takes longer than the rest
-    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = this.spent = this.now = this.passed = 0; this.tired = false; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
+    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = this.spent = this.now = this.passed = 0; this.usual = 17; this.tired = false; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
   }
   // state of an object's materials: true when all programs are there; otherwise they are asked for
   ok(o) {
@@ -43,8 +43,8 @@ export class Prepare {
   // the same as a promise, for work that waits outside the frames
   async rest() { while (!this.may()) await new Promise(r => setTimeout(r, 60)); }
   // once per frame: has the map moved?
-  // tired: the picture before took long while the map moves. What can wait then lets up to two pictures pass, so that a flight stays smooth on slow devices
-  look() { const t = performance.now(), gone = t - this.now; this.now = t; if (this.c.map.isMoving()) this.moved = t; this.tired = this.moved === t && gone > 32 && this.passed < 2; this.passed = this.tired ? this.passed + 1 : 0; }
+  // tired: the picture before took long while the map moves. What can wait then lets up to two pictures pass, so that a flight stays smooth on slow devices. Long means longer than usual: a phone that saves power never draws more than 30 pictures a second
+  look() { const t = performance.now(), gone = t - this.now; this.now = t; if (this.c.map.isMoving()) this.moved = t; this.usual = Math.min(gone, this.usual + .1); this.tired = this.moved === t && gone > Math.max(32, this.usual * 1.5) && this.passed < 2; this.passed = this.tired ? this.passed + 1 : 0; }
   // _at: when an object was last in the picture (scene.js writes it in every frame, so that also a short glimpse counts)
   // every few seconds: what nobody has seen for a while gives its memory back
   sweep(groups) {
@@ -59,7 +59,7 @@ export class Prepare {
   }
   free(g) {
     const keep = new Set(Object.values(U).map(u => u.value)); this.c.scene.traverseVisible(o => { if (o.material) for (const t of textures(o)) keep.add(t); });   // also what others in the picture still use
-    g.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.material) for (const t of textures(o)) if (!keep.has(t)) { if (this.r.properties.get(t).__version === t.version) t._sent = t.version; t.dispose(); } }); this.round++;
+    g.traverse(o => { if (o.isInstancedMesh) o.dispose(); for (const q of o.userData.shapes || [o.geometry]) q?.dispose(); if (o.material) for (const t of textures(o)) if (!keep.has(t)) { if (this.r.properties.get(t).__version === t.version) t._sent = t.version; t.dispose(); } }); this.round++;
   }
   // can this picture be drawn? false while its packed copy is being unpacked
   there(t) {
