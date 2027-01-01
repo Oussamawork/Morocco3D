@@ -31,6 +31,7 @@ import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
+import { farArcheo, ARCHEO } from './archeo-far.js';
 import { farAssounna, inAssounna, ASSOUNNA } from './assounna-far.js';
 import { ramparts } from './monuments.js';
 
@@ -63,6 +64,7 @@ const DETAIL = {
   kamra: { build: farKamra, ...KAMRA },
   ...PLACES3,
   mmvi: { build: farMmvi, ...MMVI },
+  archeo: { build: farArcheo, ...ARCHEO },
   assounna: { build: farAssounna, ...ASSOUNNA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
@@ -102,8 +104,8 @@ City.prototype.build = async function (t, ...a) {
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
-const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, airport: 17.3, parlement: 17.6, ibnsina: 16.3, hm6: 16, medersa: 19, theatremv: 17.6, gare: 16.9, kamra: 17.3, mmvi: 18.2 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
-for (const l of LANDMARKS) { const d = DETAIL[l.id]; if (d?.land) LAND[l.id] = d.land; if (d?.face !== undefined) l.face = d.face; if (LAND[l.id]) l.land = LAND[l.id]; }   // a new place gives land and face in its own far module
+const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, airport: 17.3, parlement: 17.6, ibnsina: 16.3, hm6: 16, medersa: 19, theatremv: 17.6, gare: 16.9, kamra: 17.3 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
+for (const l of LANDMARKS) { const d = DETAIL[l.id]; if (d?.land) LAND[l.id] = d.land; if (d?.face !== undefined) l.face = d.face; if (d?.aim) l.aim = d.aim; if (LAND[l.id]) l.land = LAND[l.id]; }   // a new place gives land and face in its own far module; aim: where to look instead of at the place itself
 LANDMARKS.find(l => l.id === 'rabatville').face = 232;   // arrive looking at the entrance
 LANDMARKS.find(l => l.id === 'agdal').face = 118;
 LANDMARKS.find(l => l.id === 'police').face = 168;
@@ -115,7 +117,6 @@ LANDMARKS.find(l => l.id === 'medersa').face = 214;
 LANDMARKS.find(l => l.id === 'theatremv').face = 334;
 LANDMARKS.find(l => l.id === 'gare').face = 78;
 LANDMARKS.find(l => l.id === 'kamra').face = 40;
-LANDMARKS.find(l => l.id === 'mmvi').face = 20;
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
