@@ -20,7 +20,7 @@ const SITE = [[-130, 62], [-36, -172], [-8, -174], [44, -162], [166, -112], [192
 let at; const place = () => at ||= toLocal(...AT), hit = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; };
 export const inArribat = (x, y) => { const [e, n] = place(); return Math.hypot(x - e, y - n) < 230 && hit(SITE, x - e, y - n); };
 export const ARRIBAT = { land: 16.9, face: 128, turn: 0, z: Z, h: 23, ball: [215, 10], reach: 620, long: 110, sink: 0, load: () => import('./arribat.js').then(m => m.buildArribat),
-  pad: [{ z: Z - .5, soft: 12, poly: [[-112, 62], [-28, -138], [0, -132], [104, -64], [92, 18], [-44, 60]] }, { z: Z + 2.5, soft: 10, poly: [[-32, -164], [-10, -166], [40, -124], [80, -100], [40, -98], [-4, -134]] }], clear: [SITE, [[40, -164], [170, -112], [156, -90], [50, -128]]] };
+  pad: [{ z: Z + 2.5, soft: 10, poly: [[-32, -174], [-10, -176], [44, -134], [84, -108], [44, -108], [-4, -146]] }, { z: Z - .5, soft: 12, grow: 26, poly: [[-112, 62], [-28, -138], [0, -132], [104, -64], [92, 18], [-44, 60]] }], clear: [SITE, [[40, -164], [170, -112], [156, -90], [50, -128]]] };
 // a zellige net: eight-pointed stars joined by straight bands, one star to a tile
 export const net = (THREE, back, size = 2.9, px = 256) => canvas(THREE, px, px, (g, w) => {
   if (back) { g.fillStyle = back; g.fillRect(0, 0, w, w); } g.strokeStyle = '#f3f1ec'; g.lineJoin = 'round';
