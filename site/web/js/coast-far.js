@@ -1,6 +1,7 @@
 // The coast avenue beside Fort Rottembourg: its line, and the row of palms on the side of the sea that trees.js plants. What is seen and what is assumed stands in coast.js.
 import { toLocal } from './geo.js';
 export const AT = [-6.850878, 34.024909];
+export const MID = [0, 60];   // middle of the whole shore; it is fetched by the distance from here
 // metres east and north of the fort; OpenStreetMap
 export const AVENUE = [[-490, -493], [-482, -468], [-418, -384], [-390, -365], [-346, -362], [-303, -364], [-272, -358], [-238, -343], [-206, -326], [-182, -297], [-148, -228], [-107, -136], [-91, -110], [-72, -90], [-52, -74], [27, -13], [38, -2], [51, 18], [79, 66], [101, 99], [118, 118], [142, 143], [198, 199], [230, 227], [279, 260], [346, 304]];
 export const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };

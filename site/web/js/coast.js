@@ -1,7 +1,7 @@
 // The shore beside Fort Rottembourg and down to the Four Seasons: dark rocks along the water, and the palms and green lanterns of the coast avenue.
 // Lines: OpenStreetMap coastline and Avenue Al Mokhtar Jazoulite. Seen in photographs of the fort (Wikimedia Commons, 2019 and 2022): palms about 15 m apart on the pavement towards the sea, green lamp posts with two lanterns at different heights, brown rocks in flat ledges.
 // Assumed: that palms and lanterns go on in the same way between the photographs, and the place of each rock. The sea itself is drawn by the map.
-import { AT, AVENUE, hash, walk, gate } from './coast-far.js';
+import { AT, MID, AVENUE, hash, walk, gate } from './coast-far.js';
 import { level } from './closeups.js';
 import { kit, stage, canvas } from './hassan.js';
 import { ground, toLocal, toLngLat } from './geo.js';
@@ -10,12 +10,12 @@ import { readEarth, earth } from './streets.js';
 const SHORE = [[[559, 708], [571, 696], [576, 683], [575, 671], [570, 663], [563, 660], [548, 660]],
   [[545, 659], [539, 656], [531, 628], [530, 597], [515, 593], [499, 597], [479, 602], [459, 607], [438, 615], [426, 621], [410, 614], [395, 603], [388, 592], [389, 581], [406, 539], [408, 516], [397, 480], [384, 460], [383, 442], [398, 396], [392, 376], [359, 357], [336, 345], [314, 345], [292, 360], [283, 405], [257, 422], [228, 436], [206, 412], [210, 400], [231, 380], [209, 368], [182, 375], [165, 362], [164, 352], [187, 332], [180, 315], [155, 319], [129, 322], [118, 308], [141, 289], [132, 275], [115, 280], [53, 279], [39, 268]],
   [[39, 268], [10, 238], [9, 225], [10, 195], [3, 181], [-12, 180], [-18, 175], [-18, 157], [-6, 120], [1, 99], [-2, 89], [-10, 89], [-38, 128], [-62, 132], [-101, 130], [-143, 112], [-155, 84], [-151, 62], [-154, 56], [-192, 50], [-198, 46], [-203, -10], [-216, -14], [-221, -38], [-248, -36], [-254, -57], [-251, -89], [-254, -121], [-264, -181]],
-  [[-264, -181], [-266, -197], [-300, -198], [-306, -213], [-285, -231], [-301, -244], [-326, -238], [-342, -229], [-369, -234], [-385, -249], [-410, -275], [-418, -304], [-430, -317], [-448, -345], [-462, -376], [-470, -387], [-512, -448]]];
+  [[-264, -181], [-266, -197], [-300, -198], [-306, -213], [-285, -231], [-301, -244], [-326, -238], [-342, -229], [-369, -234], [-385, -249], [-410, -275], [-418, -304], [-430, -317], [-448, -345], [-462, -376], [-470, -387], [-512, -448], [-542, -446], [-549, -452], [-546, -485], [-556, -495], [-579, -497], [-590, -496], [-598, -503], [-610, -528], [-648, -550], [-684, -590], [-692, -606], [-703, -623], [-701, -655], [-663, -708], [-664, -717], [-690, -733], [-698, -739], [-726, -777], [-757, -804], [-765, -814], [-780, -812], [-807, -783], [-818, -779], [-831, -784], [-839, -793], [-854, -829]]];
 let rock; const pitted = T => rock ||= canvas(T, 512, 512, (g, w) => { g.fillStyle = '#85725e'; g.fillRect(0, 0, w, w); for (let i = 0; i < 60; i++) { const r = 20 + hash(i, 3) * 60, x = hash(i, 1) * w, y = hash(i, 2) * w, q = g.createRadialGradient(x, y, 0, x, y, r), c = i % 3 ? '186,154,118' : '70,56,42'; q.addColorStop(0, `rgba(${c},.26)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 7000; i++) { g.fillStyle = i % 2 ? `rgba(28,20,14,${.2 + hash(i, 6) * .4})` : 'rgba(214,186,150,.3)'; const r = 1 + hash(i, 4) * 4; g.fillRect(hash(i, 5) * w, hash(i, 7) * w, r, r * .7); } }, [1, 1]);
 let wire; const net = T => wire ||= canvas(T, 64, 64, (g, w) => { g.strokeStyle = '#4d6b58'; g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, w); g.moveTo(w, 0); g.lineTo(0, w); g.stroke(); }, [1, 1]);
 const ground2 = (e, n) => { const [x, y] = toLocal(...AT); return ground(...toLngLat(x + e, y + n)); };
 // the heights exactly as the map draws them, then the model
-export async function ready() { const [X, Y] = toLocal(...AT), ok = await readEarth(level, X - 560, Y - 560, X + 700, Y + 860).catch(() => false); return (T, o) => buildCoast(T, { ...o, up: ok ? (e, n) => earth(X + e, Y + n) : ground2 }); }
+export async function ready() { const [X, Y] = toLocal(...AT), ok = await readEarth(level, X - 900, Y - 940, X + 700, Y + 860).catch(() => false); return (T, o) => { const m = buildCoast(T, { ...o, up: ok ? (e, n) => earth(X + e, Y + n) : ground2 }); m.group.position.set(-MID[0], 0, MID[1]); return m; }; }
 export function buildCoast(THREE, { near = true, site = null, lite = false, up = ground2 } = {}) {
   const S = stage(THREE, site), K = kit(THREE); if (!near) return { group: S.g, update: S.update };
   // cliffs: a flat top, a dark broken face, and the ledge that the waves have cut at its foot. Rows run from the sea to the land
