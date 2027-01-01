@@ -10,10 +10,12 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
 - `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only, with its garden, fence and gate in `web/js/parliament-garden.js`; `web/js/officers.js` the police cars, officers and emblem that both places share; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers at both places are an illustration. Nothing about how a place is really guarded belongs in these files.
 - `web/js/sale-far.js` old Salé from far away; `web/js/medersa.js` the Marinid Medersa in detail. `web/js/sale-kit.js` holds the shapes and painted surfaces they share. Every ornament is drawn in code; no photograph is copied.
+- `web/js/assounna-far.js` and `web/js/assounna.js` Assounna Mosque with its forecourt in the same two steps. Outline from OpenStreetMap, heights scaled from photographs; the first lines of `assounna.js` name what is assumed. Inside, only the open courtyard is drawn.
 - `web/js/theatremv-far.js` and `web/js/theatremv.js` Théâtre Mohammed V in the same two steps. Its first lines say what was seen and what is a guess.
 - `web/js/bankmaroc-far.js` and `web/js/bankmaroc.js` the street front of Bank Al-Maghrib in the same two steps, only what a passer-by sees. Nothing about the inside or how the place is guarded belongs in it.
 - `web/js/poste-far.js` and `web/js/poste.js` the central post office in the same two steps. Its clock shows the map's time.
 - `web/js/police-far.js` and `web/js/police.js` the police headquarters in Hay Riad in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
+- `web/js/medina-far.js`, `web/js/market.js` and `web/js/mosques.js` the medina's central market, Moulay Slimane Mosque and the Great Mosque of Rabat in the same two steps. The mosques are outside only. The far file also removes the stretch of city wall that the map draws in front of the market, and the plain minarets.
 - `web/js/faculties.js` the university campuses, outside only, with their outlines in `web/js/faculties-plan.js`. Nothing of them is in the first view: the plain boxes stay until someone comes near (`SCHOOLS` in `closeups.js`), then `takeOver` folds the boxes with the same outlines away. The first lines name the photos used and the parts that are guesses. To add one: its outlines in `PLAN`, a builder in `CAMPUS`, its place in `SCHOOLS`.
 - `web/js/cathedral-far.js` and `web/js/cathedral.js` Saint-Pierre Cathedral in the same two steps, outside only. The plan is from OpenStreetMap and the heights were worked out from six Wikimedia Commons photos, good to about a metre. The low church buildings, the court and the night lighting are partly assumed.
 - `web/js/airport-far.js` and `web/js/airport.js` Rabat-Salé Airport in the same two steps: today's terminal, the new one (built, not yet open when checked in November 2026) and the old one. Civil side only, and its parked planes are decoration. When the new terminal opens, put planes at its bridges and move the landmark, the bus stop in `route.js` and the text in `i18n.js`.
@@ -53,6 +55,12 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - Tram stops, frequencies and hours are at the top of `web/js/transit.js`; train stations and the airport bus at the top of `web/js/route.js`.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
+
+## Looking around on a computer
+
+- `web/js/turn.js` the dial with + and -, the sideways two-finger swipe, the arrow keys without a click on the map first, and the hint on the first visit. It is fetched only where there is a mouse or trackpad; phones turn with two fingers as before. It does nothing in walk mode.
+- What you push to the right moves to the right: dial, its arrows and the swipe follow the right mouse button. Shift and the arrow keys are MapLibre's own.
+- `node test/turn.cjs URL` checks it.
 
 ## Streets and walk mode
 
