@@ -7,8 +7,8 @@ export const TURN = 1.9513, AT = [-6.836568, 34.017737];
 export const OUTLINE = [[51.9, 35.8], [51.2, 0], [-51.2, 0], [-51.5, 38.6], [-94.6, 38.6], [-93.9, -49.4], [-85.1, -52.4], [-47.3, -50.1], [-3.2, -49.8], [36.5, -46.8], [37, -18.6], [68.1, -18], [68.1, 35.8]], COURTS = [[[-10, -36], [17, -36], [17, -21], [-10, -21]], [[-38, -38], [-16, -38], [-16, -20], [-38, -20]]];
 export const WING = 9.8, P = { w: 43, h: 15.5, z: 5 }, BASE = 1.5;   // the white building, and the stone front before it
 const C = Math.cos(TURN), N = Math.sin(TURN), out = ([x, z]) => [x * C + z * N, x * N - z * C];
-let at;   // the garden has its own plants: no mapped tree between the wings
-export const inParliament = (x, y) => { const [px, py] = at ||= toLocal(...AT), e = x - px, n = y - py, u = e * C + n * N, z = e * N - n * C; return Math.abs(u) < 51 && z > -1 && z < 39; };
+let at;   // the garden has its own plants: no mapped tree between the wings or through a wall
+export const inParliament = (x, y) => { const [px, py] = at ||= toLocal(...AT), e = x - px, n = y - py, u = e * C + n * N, z = e * N - n * C; return z > -50 && (Math.abs(u) < 51 ? z < 39 : z < 36 && u > -96 && u < 69); };
 export const PARLIAMENT = { turn: TURN, z: 21.05, h: 22, ball: [115, 10], reach: 520, sink: .85, load: () => import('./parliament.js').then(m => m.buildParliament), pad: [{ z: 20.2, soft: 12, poly: [[-50, 1], [-50, 40], [50, 40], [50, 1]].map(out) }], clear: [[[12, 59.5], [16, 59.5], [16, 63.5], [12, 63.5]]] };
 export function volumes(THREE, K, skin = 'wall', roof = 'wall') {
   const wall = (a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), g = new THREE.PlaneGeometry(L, y1 - y0).translate(L / 2, (y1 - y0) / 2, 0), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * Math.max(1, Math.round(L / 4)) * 4, u.getY(i) * (y1 - y0)); if (y0 === 0) K.put(roof, K.box(L, 1.5, .1).translate(L / 2, -1.5, 0), { x: a[0], z: a[1], ry: Math.atan2(a[1] - b[1], b[0] - a[0]), c: 0xd9d2c2 }); K.put(skin, g, { x: a[0], y: y0, z: a[1], ry: Math.atan2(a[1] - b[1], b[0] - a[0]), c: 0xffffff }); };
