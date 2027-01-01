@@ -69,12 +69,14 @@ export class Prepare {
   }
   // now and then, one canvas: its copy in the page is packed or, when that was done before, just let go
   pack() {
-    const t = performance.now(); if (!this.phone || this.packing || t < this.packNext || this.waiting || !window.rabat?.ready) return; if (this.c.map.isMoving() && t < this.packNext + 3000) return; this.packNext = t + 400;
+    const t = performance.now(); if (!this.phone || !(readable ??= faithful()) || this.packing || t < this.packNext || this.waiting || !window.rabat?.ready) return; if (this.c.map.isMoving() && t < this.packNext + 3000) return; this.packNext = t + 400;
     let best = null, size = 65535; this.c.scene.traverse(o => { if (o.material) for (const x of textures(o)) { const c = x.source.data, n = c?.getContext ? c.width * c.height : 0; if (n > size && x.version > 0 && (this.r.properties.get(x).__version === x.version || x._sent === x.version) && t - (this.packed.get(x.source)?.at || (x._seen ||= t)) > 4000) { best = x; size = n; } } });
     if (!best) { this.packNext = t + 1500; return; } const s = best.source, c = s.data, v = best.version, off = () => { s.data = null; c.width = c.height = 0; this.round++; }; if (this.packed.has(s)) return off();
     this.packing = true; c.toBlob(b => { this.packing = false; if (!b || best.version !== v || s.data !== c) return; this.packed.set(s, { blob: b, w: c.width, h: c.height }); off(); }, 'image/png');
   }
 }
+// Firefox with its strictest protection gives back pure noise instead of a canvas: then no canvas is packed. The faint noise of other browsers does not show in a picture.
+let readable; const faithful = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = 'rgb(100,100,100)'; g.fillRect(0, 0, 32, 32); return g.getImageData(0, 0, 32, 32).data.every((v, i) => i % 4 === 3 || Math.abs(v - 100) < 16); };
 // bytes of shapes and canvases in a model
 const BUDGET = 7e7;
 function weigh(g) { const seen = new Set(); let n = 1; const add = a => { const x = a?.data?.array || a?.array; if (x && !seen.has(x.buffer)) { seen.add(x.buffer); n += x.buffer.byteLength; } }; g.traverse(o => { if (o.geometry) { for (const k in o.geometry.attributes) add(o.geometry.attributes[k]); add(o.geometry.index); } add(o.instanceMatrix); add(o.instanceColor); }); return n; }

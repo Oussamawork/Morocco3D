@@ -2,6 +2,8 @@
 
 A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and calculated trams and trains. Free and non-commercial: some data licences do not allow commercial use.
 
+To run it on your own computer and suggest a new design, see `../CONTRIBUTING.md`.
+
 - `web/` the site. The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is not in this repository.
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/agdal-far.js` and `web/js/agdal.js` Rabat Agdal station, in the same two steps.
@@ -64,6 +66,8 @@ When an iPhone runs out of memory it takes the graphics away or closes the page.
 On a phone the map draws 30 pictures a second when nobody touches it and nothing moves the camera, and every picture while it moves (`resting` in `web/js/main.js`). While it stands still it also draws finer, 2 instead of 1.5 points (`finer`), unless that is too much for the phone; a finger on the map brings the usual size back before it moves. Buffers go to the graphics card through `send(attribute, n)` from `prepare.js`, which sends only the part in use.
 
 The first view: `build/preload.mjs` (called by `build/dist.sh`) writes a list of every module and data file the first view needs into `index.html`, so that the browser asks for all of them at once instead of finding them one after the other. Keep it short: what is on it competes for the line. `web/js/first.js` names the map pieces of the usual first view and asks for them before the map is put together; run `node build/firsttiles.cjs URL` again when `HOME` in `main.js` or the zoom levels of the map data change. A piece that is missing there only comes later. The same file asks for the place a flight goes to when the flight starts (`askPlace`, called for every `map.flyTo`), with its streets. `packs.js` keeps what a request brought along for 20 seconds, so that no piece is loaded twice. `web/guide/ground-heights.bin` is `data/dem.bin` packed without loss by `build/heights-pack.py`; run that after `build/dem.py` and raise `EDITION`.
+
+Heights and canvases: Brave, Firefox and Safari can change pixels when a page reads a canvas back (protection against tracking), and a height picture then grows spikes of 256 m. So `web/js/relief.js` unpacks the height files by hand and hands them to MapLibre without a canvas. Never read data, only looks, back with `getImageData` or `toBlob`. It hooks into `readImageNow` of MapLibre's height source: check that when MapLibre is updated. `node test/noise.cjs URL [pictures folder] [clean]` imitates such a browser and looks for spikes.
 
 ## Around the city
 
@@ -131,6 +135,8 @@ The first view: `build/preload.mjs` (called by `build/dist.sh`) writes a list of
 - Automated browsers are not counted, so the checks do not change the numbers. A new place or tour needs a name in `server/stats.js`; without one its id is shown.
 
 ## Publishing
+
+The full steps, the checks and the scripts are in `publish/PUBLISHING.md`. In short:
 
 1. `bash build/dist.sh dist/web` on a fresh copy of `web` and `server`, run the checks, then `node build/bundle.mjs`: it packs what changed into `live/release.txt`. Commit and push.
 2. The publishing step reads that file at the pushed commit, checks its fingerprint and every file's fingerprint, uploads the assets and then the Worker (bindings: ASSETS, BUILD, COUNTS; the two secrets are kept).

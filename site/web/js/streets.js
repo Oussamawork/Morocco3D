@@ -24,7 +24,7 @@ import { mmviSites } from './mmvi-far.js';
 import { kasrSite } from './kasralbahr-far.js';
 import { squareSite } from './coast-far.js';
 import { parkSite, inPark } from './park-far.js';
-import { grab, net, tileData, hasTile } from './packs.js';
+import { grab, net, heights, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 import { send } from './prepare.js';
 const SITES = [zooSite(), nouzhatSite(), telecomSite()];
@@ -42,7 +42,7 @@ const relief = new Map();
 export const relief12 = (x, y) => [(x / SHRINK + OX + R) / (2 * R) * 4096, (R - (y / SHRINK + OY)) / (2 * R) * 4096];
 async function loadRelief(level, x, y) {
   const id = `12/${x}/${y}`; if (relief.has(id)) return relief.get(id);
-  const p = (async () => { if (!hasTile('dem', id)) return null; const { data } = await level(`pack://dem/${id}`, { data: await tileData('dem', id) }), b = await createImageBitmap(new Blob([data]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, 256, 256).data, o = new Float32Array(65536); for (let i = 0; i < 65536; i++) o[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768; return o; })();
+  const p = (async () => { if (!hasTile('dem', id)) return null; const d = level(`pack://dem/${id}`, await heights(id)), o = new Float32Array(65536); for (let i = 0; i < 65536; i++) o[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768; return o; })();
   relief.set(id, p); p.then(o => relief.set(id, o), () => relief.delete(id)); return p;
 }
 let lastKey = -1, last = null;   // one tile answers thousands of questions in a row
