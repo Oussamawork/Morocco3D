@@ -1,6 +1,6 @@
 // Kasbah of the Oudayas in detail: Bab Oudaia, walls and towers, houses, mosque, museum, garden, semaphore terrace and the lower batteries.
 // Metres, x = east and n = north of the landmark, y = height above the sea. Outlines come from the map data and a satellite photo; heights and carving are read from photographs.
-import { kit, stage, canvas, arch, sebka, rect } from './hassan.js';
+import { kit, stage, canvas, arch, sebka, rect, withoutSlivers } from './hassan.js';
 import { palms, mix, clamp } from './shapes.js';
 import { floor, soil as dem, hill, fore, steps, A, B, STEPS, FORE, inside, homes, TOWN, GARDEN, SEMA, DIG, POSTS, TERRACE, MINARET, Z0 } from './kasbah.js';
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -208,7 +208,7 @@ export function buildKasbah(THREE, { site = null, lite = false } = {}) {
 
   // --- finish what does not depend on the houses
   const crown = new THREE.SphereGeometry(1, lite ? 8 : 12, lite ? 5 : 8), cp = crown.attributes.position; for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), k = 1 + .17 * Math.sin(x * 5 + y * 3) * Math.cos(z * 5 + y * 4); cp.setXYZ(i, x * k, y * k, z * k); } crown.computeVertexNormals();
-  S.many(crown, S.mat({ vertexColors: false }, 'vec3(1.,.8,.5)*.16'), 'trees', bush, 1); S.many(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), S.mat({ vertexColors: false }, 'vec3(1.,.8,.5)*.1'), 'flowers', flower0);
+  S.many(crown, S.mat({ vertexColors: false }, 'vec3(1.,.8,.5)*.16'), 'trees', bush, 1); S.afar(S.many(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), S.mat({ vertexColors: false }, 'vec3(1.,.8,.5)*.1'), 'flowers', flower0), new THREE.IcosahedronGeometry(1.06, 0), 340);
   const mg = K.box(.86, 1, .62), tip = new THREE.ConeGeometry(.6, .62, 4).rotateY(Math.PI / 4).scale(1, 1, .74).translate(0, 1.3, 0); K.put('mer', mg); K.put('mer', tip, { c: 0xfff0dc }); S.many(K.done('mer'), wallM, 'merlons', merl, 1);
   S.add(flush('wall'), wallM, 'walls', 1); S.add(flush('cut'), stone, 'blocks', 1); S.add(K.done('stone'), S.mat({ map: cut, side: THREE.DoubleSide }, FLOOD), 'gate', 1); S.add(K.done('dark'), S.mat(), 'openings'); S.add(K.done('leaf'), S.mat({ map: wood }, 'vec3(1.,.7,.4)*.4'), 'gate-doors'); S.add(K.done('script'), S.mat({ map: script }, FLOOD), 'gate-bands');
   S.add(K.done('plaster'), S.mat({ map: plain }, 'vec3(1.,.8,.55)*.34'), 'museum', 1); S.add(K.done('green'), S.mat({ color: 0x2a7d52, roughness: .4 }), 'green-roofs'); S.add(K.done('water'), S.mat({ color: 0x3e8f96, roughness: .12 }), 'basins'); S.add(K.done('gold'), S.mat({ color: 0xd9ad45, roughness: .35, metalness: .5 }), 'finial');
@@ -222,7 +222,7 @@ export function buildKasbah(THREE, { site = null, lite = false } = {}) {
   let rev = -1, old = [];
   const BLUE = [0x2f6fb8, 0x3f83c6, 0x5a9bd0, 0x2a5fa6], LEAF = [[.02, .1, .36], [.04, .17, .47], [.01, .05, .24], [.16, .07, .025], [.03, .17, .11], [.1, .28, .45]];
   const dress = () => {
-    rev = homes.rev; for (const m of old) { S.g.remove(m); m.geometry.dispose(); } old = []; const n0 = S.g.children.length, dl = [], df = [], wf = [], wp = [], wl = [], hood = [], pot = [], lamp = [], flower = [], tank = [], dish = [], wash = [];
+    rev = homes.rev; for (let i = S.plain.length; i--;) if (old.includes(S.plain[i].m)) S.plain.splice(i, 1)[0].far.dispose(); for (const m of old) { S.g.remove(m); m.geometry.dispose(); } old = []; const n0 = S.g.children.length, dl = [], df = [], wf = [], wp = [], wl = [], hood = [], pot = [], lamp = [], flower = [], tank = [], dish = [], wash = [];
     const box = homes.map(h => { const xs = h.rings[0].map(p => p[0]), ns = h.rings[0].map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ns), Math.max(...ns)]; });
     for (const h of homes) h.top = h.z + h.h + (h.z === TERRACE ? 0 : Math.max(0, ledge(...h.c) - floor(...h.c)));   // as much higher as the ground under it
     const who = (x, n, me) => { for (let i = 0; i < homes.length; i++) if (i !== me && x > box[i][0] && x < box[i][1] && n > box[i][2] && n < box[i][3] && inside(homes[i].rings[0], x, n)) return homes[i]; };
@@ -248,18 +248,18 @@ export function buildKasbah(THREE, { site = null, lite = false } = {}) {
     const dA = arch(0, 1.05, 0, 1.55, .56), frame = K.plate(rect(-.82, 0, .82, 2.62), [dA], .16).translate(0, 0, .1); K.put('df', frame); K.put('df', K.box(1.8, .12, .34).translate(0, 2.62, .06)); K.put('df', K.box(1.5, .16, .7).translate(0, -.02, .3), { c: 0xcfc6ba });
     K.put('dl', K.plate(dA, [], .03).translate(0, 0, .03)); if (!lite) for (let j = 0; j < 6; j++) for (let i = -2; i < 3; i++) K.put('dl', new THREE.BoxGeometry(.05, .05, .05).translate(i * .19, .22 + j * .27, .05), { c: 0xe8c070 }); K.put('dl', new THREE.BoxGeometry(.025, 2, .03).translate(0, 1, .04), { c: 0x333333 });
     K.put('wf', K.plate(rect(-.52, -.08, .52, 1.18), [rect(-.4, .04, .4, 1.06)], .12).translate(0, 0, .1)); for (const x of lite ? [0] : [-.2, 0, .2]) K.put('wf', K.box(.03, 1.02, .03).translate(x, .04, .07)); if (!lite) for (const y of [.3, .55, .8]) K.put('wf', K.box(.8, .03, .03).translate(0, y, .07));
-    const pane = new THREE.PlaneGeometry(.8, 1.02).translate(0, .55, .02), put = (g, m, name, l) => l.length && S.many(g, m, name, l);
-    put(K.done('df'), S.mat({}, 'vec3(1.,.8,.5)*.35'), 'door-frames', df); put(K.done('dl'), S.mat({ roughness: .6 }, 'vec3(1.,.8,.5)*.35'), 'doors', dl); put(K.done('wf'), S.mat({ roughness: .6 }), 'window-frames', wf); put(pane, S.mat({ vertexColors: false, color: 0x263743, roughness: .2 }), 'windows', wp);
+    const pane = new THREE.PlaneGeometry(.8, 1.02).translate(0, .55, .02), put = (g, m, name, l) => l.length ? S.many(g, m, name, l) : null, FAR = 340, ball = () => new THREE.IcosahedronGeometry(1.06, 0);
+    put(K.done('df'), S.mat({}, 'vec3(1.,.8,.5)*.35'), 'door-frames', df); for (const [b, name, m, l] of [['dl', 'doors', S.mat({ roughness: .6 }, 'vec3(1.,.8,.5)*.35'), dl], ['wf', 'window-frames', S.mat({ roughness: .6 }), wf]]) { const g = K.done(b); S.afar(put(g, m, name, l), withoutSlivers(THREE, g, .07), FAR); } put(pane, S.mat({ vertexColors: false, color: 0x263743, roughness: .2 }), 'windows', wp);
     if (wl.length) { const m = S.lamp(pane, 0x3a2c1c, 26); S.g.remove(m); S.many(pane, m.material, 'lit-windows', wl); }
     const slope = K.box(1.9, .08, .75).rotateX(.5).translate(0, .28, .34); K.put('hood', slope); put(K.done('hood'), S.mat({ color: 0x2a7d52, roughness: .4 }), 'door-hoods', hood);
-    K.put('pot', K.lathe([[0, 0], [.17, 0], [.26, .42], [.28, .46], [0, .46]], lite ? 5 : 8), { c: 0xb5603a }); K.put('pot', new THREE.IcosahedronGeometry(.36, lite ? 0 : 1), { y: .75, c: 0x4f7a35 }); put(K.done('pot'), S.mat(), 'pots', pot); put(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), S.mat({ vertexColors: false }, 'vec3(1.,.8,.5)*.15'), 'flowers', flower);
+    K.put('pot', K.lathe([[0, 0], [.17, 0], [.26, .42], [.28, .46], [0, .46]], lite ? 5 : 8), { c: 0xb5603a }); K.put('pot', new THREE.IcosahedronGeometry(.36, lite ? 0 : 1), { y: .75, c: 0x4f7a35 }); K.put('pot2', K.lathe([[0, 0], [.17, 0], [.28, .46], [0, .46]], 5), { c: 0xb5603a }); K.put('pot2', new THREE.IcosahedronGeometry(.38, 0), { y: .75, c: 0x4f7a35 }); S.afar(put(K.done('pot'), S.mat(), 'pots', pot), K.done('pot2'), FAR); S.afar(put(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), S.mat({ vertexColors: false }, 'vec3(1.,.8,.5)*.15'), 'flowers', flower), ball(), FAR);
     K.put('tank', new THREE.CylinderGeometry(.5, .5, 1.05, lite ? 8 : 14).translate(0, .95, 0)); K.put('tank', new THREE.CylinderGeometry(.2, .5, .14, lite ? 8 : 14).translate(0, 1.54, 0)); K.put('tank', K.box(.95, .42, .95), { c: 0x8f8a80 }); put(K.done('tank'), S.mat({ roughness: .6 }), 'water-tanks', tank);
     K.put('dish', new THREE.SphereGeometry(.62, lite ? 8 : 14, 4, 0, TAU, 0, .75).rotateX(-Math.PI / 2 + .6).translate(0, .95, .45), { c: 0xd9d9d6 }); K.put('dish', K.box(.05, 1, .05), { c: 0x777777 }); K.put('dish', K.box(.03, .03, .5).rotateX(-.6).translate(0, .95, -.1), { c: 0x777777 }); put(K.done('dish'), S.mat({ side: THREE.DoubleSide, roughness: .5 }), 'dishes', dish);
     for (const x of [-1.6, 1.6]) K.put('wash', K.box(.05, 1.75, .05), { x, c: 0x777777 }); K.put('wash', K.box(3.2, .015, .015), { y: 1.7, c: 0xdddddd }); [[-1.1, .7, .9, 0xe9e4da], [-.3, .55, .6, 0x4d78a8], [.35, .5, .75, 0xc4574a], [1.02, .65, .95, 0xf1ece0]].forEach(([x, w, h, c]) => K.put('wash', K.box(w, h, .02), { x, y: 1.7 - h, c })); put(K.done('wash'), S.mat({ side: THREE.DoubleSide }), 'washing', wash);
     K.put('lan', K.box(.26, .42, .26).translate(0, 0, .3)); const lg = K.done('lan'); delete K.bins.lan; if (lamp.length) { const m = S.lamp(lg, 0xffd890, 3); S.g.remove(m); S.many(lg, m.material, 'lanterns', lamp); }
     if (Q.house) S.add(flush('house'), paint, 'houses'); if (Q.roof) S.add(flush('roof'), roofM, 'roofs'); if (K.bins.stair) S.add(K.done('stair'), loft, 'stair-houses');
-    for (const b of ['df', 'dl', 'wf', 'hood', 'pot', 'stair']) delete K.bins[b]; old = S.g.children.slice(n0); for (const o of old) { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; } S.g.updateMatrixWorld(true);
+    for (const b of ['df', 'dl', 'wf', 'hood', 'pot', 'pot2', 'stair']) delete K.bins[b]; old = S.g.children.slice(n0); for (const o of old) { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; } S.g.updateMatrixWorld(true);
   };
   for (const b in K.bins) delete K.bins[b]; dress();
-  return { group: S.g, update: o => { if (rev !== homes.rev) dress(); S.update(o); } };
+  return { group: S.g, update: o => { if (rev !== homes.rev) dress(); S.update(o); S.simpler(site?.eye?.value); } };
 }

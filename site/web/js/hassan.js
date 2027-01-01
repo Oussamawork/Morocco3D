@@ -3,6 +3,15 @@
 import { toLocal } from './geo.js';
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
+// a shape without its slivers: pieces that are thinner than t metres in two directions, such as studs and bars. From afar they are smaller than a pixel
+export function withoutSlivers(THREE, geo, t) {
+  const p = geo.attributes.position, n = p.count, up = Array.from({ length: n }, (_, i) => i), at = new Map(), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, box = new Map();
+  for (let i = 0; i < n; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e4)).join(); if (at.has(k)) up[root(i)] = root(at.get(k)); else at.set(k, i); if (i % 3) up[root(i)] = root(i - 1); }
+  for (let i = 0; i < n; i++) { const r = root(i); let b = box.get(r); if (!b) box.set(r, b = new THREE.Box3()); b.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i)); }
+  const thick = new Map([...box].map(([r, b]) => [r, b.getSize(new THREE.Vector3()).toArray().sort((a, b) => a - b)[1] >= t])), g = new THREE.BufferGeometry();
+  for (const k in geo.attributes) { const a = geo.attributes[k], s = a.itemSize, o = []; for (let i = 0; i < n; i++) if (thick.get(root(i))) for (let j = 0; j < s; j++) o.push(a.array[i * s + j]); g.setAttribute(k, new THREE.Float32BufferAttribute(o, s)); }
+  return g;
+}
 // the number lists of the kits made since the last call: once a model stands, its shapes hold the same numbers in a tighter form, so the lists go
 export const KITS = [];
 export const clearKits = () => { for (const b of KITS) for (const k in b) b[k] = { p: [], n: [], u: [], c: [], gone: true }; KITS.length = 0; };
@@ -72,9 +81,12 @@ export function stage(THREE, site) {
   const g = new THREE.Group(), night = { value: 0 }, lamps = [];
   const add = (geo, mat, name, cast) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.userData.cast = !!cast; g.add(m); return m; };
   const many = (geo, mat, name, list, cast) => { const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); list.forEach(([x, y, z, sx, sy, r, col], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r || 0), new THREE.Vector3(sx, sy, sx))); if (col) m.setColorAt(i, c.setRGB(...col)); }); m.name = name; m.userData.cast = !!cast; g.add(m); return m; };
+  // a simpler shape for small things that are many, drawn while the eye is farther than r metres from the middle of the model
+  const plain = []; const afar = (m, geo, r) => { if (m) plain.push({ m, near: m.geometry, far: geo, r }); return m; }, middle = new THREE.Vector3();
+  const simpler = eye => { const d = eye ? middle.setFromMatrixPosition(g.matrixWorld).distanceTo(eye) : 0; for (const q of plain) q.m.geometry = d > q.r * (q.m.geometry === q.far ? .95 : 1) ? q.far : q.near; };
   const lamp = (geo, c, k = 1) => { const m = new THREE.MeshBasicMaterial({ color: c }); m.userData = { c: new THREE.Color(c), k }; lamps.push(m); return add(geo, m, 'lamp'); };
   const update = ({ night: n = 0 }) => { night.value = n; for (const m of lamps) m.color.copy(m.userData.c).multiplyScalar(.62 + m.userData.k * n); };
-  return { g, night, add, many, lamp, update, mat: (o, f) => surface(THREE, site, night, o, f) };
+  return { g, night, add, many, lamp, update, afar, simpler, plain, mat: (o, f) => surface(THREE, site, night, o, f) };
 }
 
 const H = 44, W = 16.2;
