@@ -8,6 +8,7 @@
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 import { toLocal } from './geo.js';
+import { among, freshTiles } from './folds.js';
 import { PLAN } from './faculties-plan.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -196,7 +197,7 @@ export const builders = Object.fromEntries(Object.keys(CAMPUS).map(id => [id, ma
 
 // puts the campuses on the map and folds away the plain boxes with the same outlines
 export function takeOver(city, closeUp) {
-  const C = city.city, spots = []; let seen = new WeakSet(), left = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]);
+  const spots = []; let seen = new WeakSet(), left = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]);
   // one campus per picture, and only those close by, so that nothing stalls
   let tick = 0; const near = () => left.some(([, x, y]) => Math.hypot(x - city.eye.x, y - city.eye.y) < 2400 * city.q.lod);
   const settle = () => { const e = city.eye, i = left.findIndex(([, x, y]) => Math.hypot(x - e.x, y - e.y) < 2400 * city.q.lod); if (i < 0) return; const [[id, x, y]] = left.splice(i, 1), P = PLAN[id];
@@ -206,12 +207,12 @@ export function takeOver(city, closeUp) {
     const { B, V, Rr, offs } = t.pick, [X, Y] = t.org, near = spots.filter(s => Math.hypot(s[0] - X, s[1] - Y) < 1800); if (!near.length) return; const li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, sx = t.sr.geometry.index, hit = []; let q = 0;
     for (let b = 0; b < t.n; b++) { const m = Rr[q], P = []; q += B[b * 5]; if (B[b * 5 + 3] < 0) continue; let e = 0, n = 0; for (let i = offs[b], z = i + m; i < z; i++) { e += V[i * 2]; n += V[i * 2 + 1]; } e = e / 10 / m + X; n = n / 10 / m + Y; if (!near.some(s => Math.abs(s[0] - e) < 6.5 && Math.hypot(s[0] - e, s[1] - n) < 6.5)) continue; for (let i = 0; i < m; i++) P.push([V[(offs[b] + i) * 2] / 10 + X, V[(offs[b] + i) * 2 + 1] / 10 + Y]);
       li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); for (const k of [ix, sx]) k.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; hit.push(P); }
-    if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (hit.some(P => { const x = p.getX(i) / 10 + X, y = p.getY(i) / 10 + Y; return within(P, x, y) || P.some(c => Math.hypot(c[0] - x, c[1] - y) < .6); })) { lb.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
+    if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; const inside = among(hit, within, .6); for (let i = 0; i < p.count; i++) if (inside(p.getX(i) / 10 + X, p.getY(i) / 10 + Y)) { lb.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
     for (const a of [li, ix, sx, lb, p]) a.needsUpdate = true;
   };
   // the grounds: their module comes when someone is near enough to see paths
   const sites = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]), laid = new Map(); let busy = false, next = 0;
   const grounds = () => { const e = city.eye, z = city.map.getZoom(), far = ([id, x, y]) => Math.max(0, Math.hypot(x - e.x, y - e.y, PLAN[id].z - e.z) - CAMPUS[id].ball[0]), reach = 1100 * city.q.lod; for (const s of sites) { const o = laid.get(s[0]); if (o) { const d = far(s); o.G.visible = z > 13.5 && d < reach * 1.5; if (o.cars) o.cars.visible = d < 520; } }
     if (busy || z < 14.5 || Date.now() < next) return; const s = sites.filter(q => !laid.has(q[0]) && far(q) < reach).sort((a, b) => far(a) - far(b))[0]; if (!s || !city.prep.may()) return; busy = true; import('./campus-ground.js').then(m => m.lay(city, ...s)).then(o => { laid.set(s[0], o); }).catch(x => { console.warn('campus', s[0], x); next = Date.now() + 12000; }).finally(() => { busy = false; city.map.triggerRepaint(); }); };
-  city.closeups.push({ update: () => { grounds(); if (left.length && !(tick++ % 20) && near() && city.prep.may()) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
+  city.closeups.push({ update: () => { grounds(); if (left.length && !(tick++ % 20) && near() && city.prep.may()) settle(); freshTiles(city, seen, fold); } });
 }

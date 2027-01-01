@@ -71,5 +71,5 @@ function* buildParliament(THREE, { near = true, site = null, lite = false, up } 
   yield; add('capital', { map: capital }, FLOOD, 1); yield; add('shutter', { map: shutter }, SOFT); yield; add('zellige', { map: zellige, roughness: .4 }, SOFT); yield; add('water', { roughness: .1, metalness: .2 }, 'vec3(.5,.9,1.)*.3'); yield; add('sky', { roughness: .15, metalness: .3 }, 'vec3(1.,.85,.6)*.3'); yield; S.many(K.done('tooth'), S.mat({}, FLOOD), 'teeth', teeth);
   yield; for (const [k, [m, cast]] of Object.entries(G)) S.add(K.done(k), m, k, cast); yield; for (const [k, c] of [['beaconG', 0x2fe07a], ['beaconR', 0xff3b30]]) S.lamp(K.done(k), c, .6);
   yield; add('pave', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,.8,.48)*.28'); yield; S.lamp(K.done('bulb'), 0xffdfa8, 1.5); yield; S.update({});
-  return { group: S.g, update: o => { S.update(o); if (o.time) for (const f of ticks) f(o.time); } };
+  return { group: S.g, update: o => { S.update(o); S.simpler(site?.eye?.value); if (o.time) for (const f of ticks) f(o.time); } };
 }
