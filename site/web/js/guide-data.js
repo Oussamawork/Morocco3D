@@ -40,6 +40,7 @@ export const GUIDE = {
   zoo: { cat: 'outdoors', at: [-6.89717, 33.95173], open: ['10:00', '16:30'], fee: 70, note: { en: 'Open until 17:30 from March to October.', fr: "Jusqu'à 17:30 de mars à octobre.", ar: 'إلى 17:30 من مارس إلى أكتوبر.' }, src: 'https://www.visitrabat.com/?p=2481' },
   tower: { cat: 'modern', note: { en: 'Seen best from the river bank. Visiting hours are not confirmed.', fr: "À voir depuis les berges. Pas d'horaires de visite confirmés.", ar: 'أجمل منظر من ضفة النهر. لا أوقات زيارة مؤكدة.' } },
   theatre: { cat: 'modern', note: { en: 'Open for shows; check the programme.', fr: 'Ouvert lors des spectacles ; consultez le programme.', ar: 'يفتح للعروض، راجع البرنامج.' } },
+  gare: { cat: 'modern', at: [-6.88257, 33.96849], note: { en: 'Coaches to other cities leave from here, not from the old Kamra station. Departure times and companies are not confirmed: ask at the counters.', fr: "Les autocars vers les autres villes partent d'ici, et non plus de l'ancienne gare Al Kamra. Horaires et compagnies non confirmés : demandez aux guichets.", ar: 'من هنا تنطلق الحافلات نحو المدن الأخرى، وليس من محطة القامرة القديمة. مواعيد الرحلات والشركات غير مؤكدة، اسأل في الشبابيك.' }, src: 'https://fr.le360.ma/societe/infrastructures-visite-guidee-de-la-nouvelle-gare-routiere-de-rabat-271378/' },
   police: { cat: 'modern', note: { en: 'A working office: look from the street only.', fr: "Un lieu de travail : à voir depuis la rue seulement.", ar: 'مقر عمل، يُشاهد من الشارع فقط.' } },
 };
 // Arabic stop names, from OpenStreetMap where it has them.
