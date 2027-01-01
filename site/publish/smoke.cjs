@@ -15,7 +15,10 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
       for (const [place, c] of [['hassan', [-6.8229, 34.0241]], ['medina', [-6.8365, 34.0270]], ['agdal', [-6.8575, 33.9790]]]) {
         await p.evaluate(c => rabat.map.jumpTo({ center: c, zoom: 16.8, pitch: 55 }), c); await p.waitForTimeout(8000); await p.screenshot({ path: `${out}/${name}-${place}.png` });
       }
-      T(name + ': buildings are drawn', await p.evaluate(() => rabat.city.r.info.memory.geometries > 20));
+      // on a slow machine one picture can take seconds, and what was not in a picture for 6 seconds leaves the graphics memory for a moment (prepare.js), so this waits for the buildings instead of looking once
+      const drawn = () => { const i = rabat.city.r.info; return { shapes: i.memory.geometries, calls: i.render.calls, houses: [...rabat.city.city.tiles.values()].flatMap(t => t.parts || []).length }; };
+      const there = await p.waitForFunction(() => rabat.city.r.info.memory.geometries > 20 && [...rabat.city.city.tiles.values()].some(t => t.parts?.length), null, { timeout: 60000 }).then(() => true, () => false), now = await p.evaluate(drawn);
+      T(name + ': buildings are drawn', there, now); console.log('    ', name, JSON.stringify(now));
       await p.evaluate(() => document.querySelector('[data-l=ar]').click()); T(name + ': Arabic runs from right to left', await p.waitForFunction(() => document.documentElement.dir === 'rtl', null, { timeout: 15000 }).then(() => true, () => false));
     } catch (e) { T(name + ': finished', false, e.message.slice(0, 300)); }
     T(name + ': no script errors, no missing files', !errs.length, [...new Set(errs)].slice(0, 8)); await x.close();

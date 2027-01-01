@@ -1,10 +1,10 @@
-# A pull request into main is built and checked; once it is ready for review (not a draft) the full checks run too.
+# A pull request into main is built and checked. The label "full checks" runs all checks once: a private repository has limited free minutes, and a release needs some too.
 # A merge into main is built, checked once more and then goes live on rabat3d.com by itself. See site/publish/PUBLISHING.md.
 name: Live
 on:
   pull_request:
     branches: [main, claude/project-thread-fzsvob]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   # one release at a time, never stopped half way; a newer push to a pull request replaces the older check
-  group: live-${{ github.ref }}
+  group: live-${{ github.ref }}${{ github.event.action == 'labeled' && '-full' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   NODE_PATH: /tmp/tools/node_modules
@@ -22,6 +22,7 @@ defaults:
 jobs:
   check:
     name: Short check
+    if: ${{ github.event.action != 'labeled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -92,7 +93,7 @@ jobs:
         run: node publish/deploy.mjs dist
   full:
     name: Full checks
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'full checks' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
