@@ -49,6 +49,7 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - Another module can place its own lamps for an area: `city.nightly.setLamps(id, outline, rows)`, seven numbers per lamp (x, y, z of the head, direction from the pole to the road, kind, white 1 or warm 0).
 - `web/guide/lanes.txt` small streets near buildings, made by `build/lanes.mjs` from the OpenStreetMap tiles (ODbL). Run it again when the map data changes.
 - `web/guide/medina.txt` houses for the gaps in the medina, made by `build/medina.py` from the lanes, the mapped outlines and the photo. Run it after `lanes.mjs`.
+- `web/guide/sale.txt` and `web/guide/sale-ground.txt` the same for the gaps around the Great Mosque of Salé and the Medersa, with yards, paving, walls, benches, trees and lamps, made by `build/sale.py`. Run it after `streets.py` and `trees.py`: it leaves out what the street files already pave.
 - Lamp places, their colours and the floodlights on walls and minarets are made up, not surveyed.
 
 ## The visitor's guide

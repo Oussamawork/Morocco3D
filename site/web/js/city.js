@@ -155,12 +155,12 @@ const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE
 // middle of an outline and the direction of its longest side
 const heart = (V, v, n) => { let A = 0, x = 0, y = 0, l = 0, d = 0; const ox = V[v * 2], oy = V[v * 2 + 1]; for (let i = 0; i < n; i++) { const a = (v + i) * 2, b = (v + (i + 1) % n) * 2, px = V[a] - ox, py = V[a + 1] - oy, qx = V[b] - ox, qy = V[b + 1] - oy, c = px * qy - qx * py, m = Math.hypot(qx - px, qy - py); A += c; x += c * (px + qx) / 3; y += c * (py + qy) / 3; if (m > l) { l = m; d = Math.atan2(qy - py, qx - px); } } return A ? [ox + x / A, oy + y / A, d * 1000, A / 200] : [ox, oy, 0, 0]; };
 
-// houses for the gaps in the medina, made by build/medina.py from the photo: [kind, ground, height] and one ring each
-const MORE = ['14/7880/6543', '14/7881/6543']; let more;
+// houses for the gaps in the medinas of Rabat and Salé, made by build/medina.py and build/sale.py from the photo: [kind, ground, height] and one ring each
+const MORE = { '14/7880/6543': 'medina', '14/7881/6543': 'medina', '14/7881/6542': 'sale' }, more = {};
 async function infill(id) {
-  more ||= grab('guide/medina.txt').then(r => r.text()).then(s => { const [ids, data] = s.trim().split('\n'), b = Uint8Array.from(atob(data), c => c.charCodeAt(0)), out = {}; let i = 0; const get = () => { let n = 0, s = 0, v; do { v = b[i++]; n |= (v & 127) << s; s += 7; } while (v > 127); return n & 1 ? -(n + 1) / 2 : n / 2; };
-    for (const k of ids.split(' ')) { const B = [], R = [], V = []; for (let n = get(); n--;) { B.push(1, 4, get(), get(), 4); const m = get(); R.push(m); let x = 0, y = 0; for (let j = 0; j < m; j++) V.push(x += get(), y += get()); } out[k] = { B, R, V }; } return out; }).catch(() => { more = null; return {}; });
-  return (await more)[id];
+  const f = MORE[id]; more[f] ||= grab(`guide/${f}.txt`).then(r => r.text()).then(s => { const [ids, data] = s.trim().split('\n'), b = Uint8Array.from(atob(data), c => c.charCodeAt(0)), out = {}; let i = 0; const get = () => { let n = 0, s = 0, v; do { v = b[i++]; n |= (v & 127) << s; s += 7; } while (v > 127); return n & 1 ? -(n + 1) / 2 : n / 2; };
+    for (const k of ids.split(' ')) { const B = [], R = [], V = []; for (let n = get(); n--;) { B.push(1, 4, get(), get(), 4); const m = get(); R.push(m); let x = 0, y = 0; for (let j = 0; j < m; j++) V.push(x += get(), y += get()); } out[k] = { B, R, V }; } return out; }).catch(() => { more[f] = null; return {}; });
+  return (await more[f])[id];
 }
 export class City {
   constructor(quality) {
@@ -195,7 +195,7 @@ export class City {
   drop(t) { this.root.remove(t.g); for (const e of t.parts) for (const k of ['wall', 'roof', 'sr', 'bw', 'br']) e[k].geometry.dispose(); for (const k of ['wall', 'roof', 'sw', 'sr']) t.mat[k].dispose(); t.uni.photo.value?.dispose(); t.g = null; }
 
   async build(t, id, tx, ty) {
-    const [buf, extra] = await Promise.all([tileData('b3', id), MORE.includes(id) ? infill(id) : null]); if (!buf) throw 0; const D = new DataView(buf); let [nB, nQ, nV, nJ] = [0, 4, 8, 12].map(i => D.getUint32(i, true)); const org = [D.getFloat32(20, true), D.getFloat32(24, true)];
+    const [buf, extra] = await Promise.all([tileData('b3', id), MORE[id] ? infill(id) : null]); if (!buf) throw 0; const D = new DataView(buf); let [nB, nQ, nV, nJ] = [0, 4, 8, 12].map(i => D.getUint32(i, true)); const org = [D.getFloat32(20, true), D.getFloat32(24, true)];
     let p = 28, B = new Int16Array(buf, p, nB * 5); p += nB * 10; let Rr = new Uint16Array(buf, p, nQ); p += nQ * 2; let V = new Int16Array(buf, p, nV * 2); p += nV * 4; let names = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, p, nJ)));
     if (extra) { const join = (a, b) => { const r = new a.constructor(a.length + b.length); r.set(a); r.set(b, a.length); return r; }; B = join(B, extra.B); Rr = join(Rr, extra.R); V = join(V, extra.V); nB += extra.R.length; nQ += extra.R.length; nV += extra.V.length / 2; }
     // buildings in order of a grid of squares, largest first in each, so that only the squares in the picture are drawn
