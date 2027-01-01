@@ -24,7 +24,7 @@ import { mmviSites } from './mmvi-far.js';
 import { kasrSite } from './kasralbahr-far.js';
 import { squareSite } from './coast-far.js';
 import { parkSite, inPark } from './park-far.js';
-import { grab, net, heights, hasTile } from './packs.js';
+import { grab, need, net, heights, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 import { send } from './prepare.js';
 const SITES = [zooSite(), nouzhatSite(), telecomSite()];
@@ -156,7 +156,7 @@ export class Streets {
     const c = this.city, max = this.max = c.q.light ? 60 : c.q.lod < 1 ? 160 : 420, mk = (kind, m) => { const im = new THREE.InstancedMesh(this.models[kind], m, max); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return im; };
     this.models = [0, 1, 2].map(carShape); const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: CARV, fragmentShader: CARF, side: THREE.DoubleSide }), sh = castShadow(); this.auto = [0, 1, 2].map(k => { const im = mk(k, m), s = mk(k, sh); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.renderOrder = 1; s.renderOrder = -.5; s.instanceMatrix = im.instanceMatrix; c.scene.add(im, s); return { im, s }; });
     { const s = new Shape(); s.box(4.2, 1.74, .62, 0, 0, .58, BODY); for (let i = 3; i < s.t.length; i += 4) s.t[i] = 2; s.box(2.5, 1.5, .5, -.3, 0, 1.13, GLASS); s.box(1.7, 1.42, .06, -.35, 0, 1.4, BODY); for (let i = s.t.length - 1, k = 0; k < 24; k++, i -= 4) s.t[i] = 2; const im = this.dots = new THREE.InstancedMesh(s.done(), m, c.q.light ? 1 : c.q.lod < 1 ? 300 : 900); im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color(1, 1, 1)); im.renderOrder = 1; c.scene.add(im); }   // parked cars seen from higher up: two boxes
-    this.listed = grab('streets/index.json').then(r => r.json()).then(i => { this.index = i; this.has = new Set(i.has.map(h => h.join('_'))); map.triggerRepaint(); }).catch(e => { console.warn('streets', e.message); });
+    this.listed = need('streets/index.json', async r => { const i = await r.json(); this.has = new Set(i.has.map(h => h.join('_'))); this.index = i; map.triggerRepaint(); });
   }
   // a flight is on its way to this place: the squares round it come into the browser's cache meanwhile
   async soon(lon, lat) {
