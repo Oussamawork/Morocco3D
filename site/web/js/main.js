@@ -56,6 +56,7 @@ async function start() {
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
 }
@@ -164,7 +165,7 @@ function drawCard(force) {
   const v = find(sel); let h = '', p = '', rows = [], go = false, extra = '';
   if (['tram', 'train', 'flight'].includes(sel.kind) && !v) { select(null); return; }
   const nowS = secOfDay(state.ms);
-  if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v)); }
+  if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v, go)); }
   else if (sel.kind === 'flight') { go = inView(v); h = v.flight || v.reg || v.hex; p = v.desc || v.type; rows = [[t('alt'), v.alt ? `${Math.round(v.alt * .3048).toLocaleString('en').replace(',', ' ')} m` : t('gnd')], [t('spd'), v.gs ? `${Math.round(v.gs * 1.852)} ${t('kmh')}` : '–'], [t('reg'), v.reg || '–']]; }
   else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: v.to }); rows = v.stops.map((s, i) => [s.n, i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
   else if (sel.kind === 'mark') { [h, p] = tx(PLACES[sel.id]); }
@@ -257,7 +258,7 @@ function runScene(k) {
 
 // --- search
 // places that repeat a landmark of this map under a misspelt name, or in the wrong spot
-const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement']);
+const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement', 'Mosque Moulay Sliman مسجد مولاي سليمان']);
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
 // Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name and kind twice within about 600 m.
 function distinct(list) {
@@ -280,9 +281,9 @@ $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeo
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
 // --- walk mode: its module comes with the first tap
-ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, and the shop fronts and wooden roofs of the medina are illustration.');
-ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, devantures et toits en bois de la médina sont des illustrations.");
-ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وواجهات الدكاكين والسقوف الخشبية في المدينة العتيقة رسم توضيحي.');
+ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, and the shop fronts, goods and wooden roofs of the medina and its central market are illustration.');
+ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, devantures, marchandises et toits en bois de la médina et du marché central sont des illustrations.");
+ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وواجهات الدكاكين والسلع والسقوف الخشبية في المدينة العتيقة والسوق المركزي رسم توضيحي.');
 const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
 app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : map.getZoom() < 15 ? 157 : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
 const FIRST_WALK = [-6.8362, 34.01845]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);
