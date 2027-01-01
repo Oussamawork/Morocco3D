@@ -45,6 +45,8 @@ import { farEssais, ESSAIS } from './essais-far.js';
 import { farArcheo, ARCHEO } from './archeo-far.js';
 import { farAssounna, inAssounna, ASSOUNNA } from './assounna-far.js';
 import { farBeach, BEACH, farSale, SALEBEACH } from './plages-far.js';
+import { farArribat, ARRIBAT } from './arribat-far.js';
+import { STADES } from './stades-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -89,6 +91,8 @@ const DETAIL = {
   bnrm: { build: farLibrary, ...LIBRARY }, essais: { build: farEssais, ...ESSAIS },
   archeo: { build: farArcheo, ...ARCHEO },
   assounna: { build: farAssounna, ...ASSOUNNA },
+  arribat: { build: farArribat, ...ARRIBAT },
+  ...STADES,
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there

@@ -81,6 +81,8 @@ export const LANDMARKS = [
   { id: 'bankmaroc', at: [-6.836388, 34.019371], h: 19 }, { id: 'poste', at: [-6.836906, 34.019515], h: 15 },
   { id: 'parc', at: [-6.83071, 34.00146], h: 8, land: 17.2, face: 222, also: ['Hassan II Park', 'Parc Hassan 2'] },
   { id: 'mmvi', at: [-6.83288, 34.01523], h: 17 }, { id: 'bnrm', at: [-6.8420605, 34.0085193], h: 37 }, { id: 'essais', at: [-6.8489835, 34.0093598], h: 12 }, { id: 'archeo', at: [-6.831595, 34.013806], h: 12 },
+  { id: 'moulayhassan', at: [-6.823835, 33.975845], h: 27 }, { id: 'almedina', at: [-6.84501, 34.005263], h: 22 },
+  { id: 'arribat', at: [-6.8452, 34.0038], h: 23, also: ['Marriott', 'Arribat Mall'] },
 ];
 
 // --- vehicles: one merged geometry each, pointing along +x

@@ -204,4 +204,5 @@ export function buildStadium(THREE, { near = true, site = null } = {}) {
     conc.emissive.setRGB(.5, .4, .28); conc.emissiveIntensity = .13 * night; run.material.emissive.setRGB(.1, .3, .08); run.material.emissiveIntensity = .6 * night; turf.emissive.setRGB(.8, .9, .7); turf.emissiveMap = turf.map; turf.emissiveIntensity = 1.0 * night; seat.emissive.setRGB(.5, .05, .05); seat.emissiveIntensity = .55 * night; };
   update({}); return { group: g, update };
 }
+export { ring, evenAngles, Mesher, pitchCanvas, seatCanvas };   // stades.js uses them too
 export const triangles = g => { let n = 0; g.traverse(o => { if (o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };

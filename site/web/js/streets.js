@@ -150,8 +150,9 @@ export class Streets {
   }
   near(e) {
     const s = this.sale, c = this.city; if (s?.lamps && c.nightly) { c.nightly.setLamps('sale', null, s.lamps); s.lamps = 0; } if (s?.trees && c.woods) { c.woods.grow(...s.trees); c.woods.dirty = true; s.trees = 0; }
-    if (!this.index) return; const T = this.index.tile, R = this.reach, on = this.map.getZoom() > 14.5 && e.z < 2000 && !this.shut, want = [];
-    if (on) for (let i = Math.floor((e.x - R) / T); i <= Math.floor((e.x + R) / T); i++) for (let j = Math.floor((e.y - R) / T); j <= Math.floor((e.y + R) / T); j++) { const id = i + '_' + j; if (!this.has.has(id)) continue; const c = this.cells.get(id), z = c?.z ?? Math.max(0, earth(i * T, j * T)), d = Math.hypot(Math.max(0, i * T - e.x, e.x - (i + 1) * T), Math.max(0, j * T - e.y, e.y - (j + 1) * T), Math.max(0, e.z - z - 40)); if (d < R) want.push([d, id, i, j]); }
+    if (!this.index) return; const T = this.index.tile, base = this.reach, R = base * (1 + 2 * clamp((e.z - 180) / 560, 0, 1)), on = this.map.getZoom() > 14.5 && e.z < 2000 && !this.shut, want = [];
+    if (on) for (let i = Math.floor((e.x - R) / T); i <= Math.floor((e.x + R) / T); i++) for (let j = Math.floor((e.y - R) / T); j <= Math.floor((e.y + R) / T); j++) { const id = i + '_' + j; if (!this.has.has(id)) continue; const c = this.cells.get(id), z = c?.z ?? Math.max(0, earth(i * T, j * T)), d = Math.hypot(Math.max(0, i * T - e.x, e.x - (i + 1) * T), Math.max(0, j * T - e.y, e.y - (j + 1) * T), Math.max(0, e.z - z - 40)); if (d < base || d < R && this.city.frustum.intersectsSphere(BALL.set(V.set((i + .5) * T, (j + .5) * T, z), T * .75))) want.push([d, id, i, j]); }   // from higher up the surfaces reach further, but only where one looks
+    uni.fade.value.set(R * .72, R);
     // on foot the square you stand on comes first
     const me = this.first; if (me && !this.shut) { const i = Math.floor(me.x / T), j = Math.floor(me.y / T), id = i + '_' + j; if (this.has.has(id) && !want.some(w => w[1] === id)) want.push([0, id, i, j]); }
     if (me) for (const w of want) w[0] = Math.min(w[0], Math.hypot(Math.max(0, w[2] * T - me.x, me.x - (w[2] + 1) * T), Math.max(0, w[3] * T - me.y, me.y - (w[3] + 1) * T)) - 1);
@@ -226,7 +227,7 @@ export class Streets {
     return null;
   }
 }
-const M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), ONE = new THREE.Vector3(1, 1, 1);
+const BALL = new THREE.Sphere(), M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), ONE = new THREE.Vector3(1, 1, 1);
 const TAXI = 0x2b6fd0, PAINTS = [0xf0f0ec, 0xe9eae8, 0xf0f0ec, 0xb9bdc0, 0xa9aeb2, 0x6d7377, 0x3b4147, 0x24282c, 0x1f2a3c, 0x7c2222, 0x8f1f1f, 0xc9bfa8, 0x2d4a72, 0x54606a];
 
 let layer = null;
