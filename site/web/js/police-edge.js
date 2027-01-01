@@ -81,7 +81,7 @@ export function edge(THREE, K, S, { up, panel, tiled, bx, lite }) {
     put('figure', new THREE.CylinderGeometry(.19, .155, .6, 10).scale(.72, 1, 1.05).translate(0, 1.17, 0), NAVY); put('figure', new THREE.CylinderGeometry(.168, .168, .07, 10).scale(.76, 1, 1.05).translate(0, .9, 0), 0xf2f2f0); put('figure', new THREE.CylinderGeometry(.05, .06, .1, 7).translate(0, 1.5, 0), SKIN); put('figure', new THREE.SphereGeometry(.105, 10, 8).scale(1, 1.18, .9).translate(.01, 1.62, 0), SKIN); put('figure', new THREE.CylinderGeometry(.14, .115, .07, 12).translate(0, 1.72, 0), white ? 0xf4f4f2 : 0x141a28); put('figure', new THREE.CylinderGeometry(.117, .117, .04, 12).translate(0, 1.675, 0), 0xa3232c); put('figure', K.box(.1, .015, .17).translate(.13, 1.655, 0), 0x0c0d10); put('figure', K.box(.02, .05, .05).translate(.118, 1.7, 0), 0xd6b765); put('figure', K.box(.012, .06, .09).translate(.135, 1.3, .07), 0xd6b765); };
   for (const [x, v, a, k] of [[-48.9, 149, .315, 0], [-42.6, 151, .315, 1], [29, 168.7, .25, 0], [-20, 138.2, 1.4, 0], [20, 138.2, 1.74, 0]]) car(x, v, a, k);
   for (const [x, v, a, w] of [[-5.6, 96.6, PI / 2, 1], [5.6, 96.6, PI / 2, 1], [-5.6, 103, PI / 2, 1], [5.6, 103, PI / 2, 1], [-17.4, 140.4, 1.5, 0], [-16.2, 140.9, 3.6, 0], [17.6, 139, 2, 0]]) officer(x, v, a, w);
-  return { jets, flag: [153.9, 181.9, 16.8 + y0] };
+  return { jets, flag: [153.9, 17 + y0, -181.9, 4.2, 9.6 + y0, .07] };
 }
 
 // pictures for the materials that police.js puts on the shapes above

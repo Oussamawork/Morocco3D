@@ -79,7 +79,7 @@ function frame(now) {
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
-    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
+    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.wind = (wx.wind_speed_10m ?? 14) / 3.6; state.windDir = wx.wind_direction_10m ?? 320; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
     state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
