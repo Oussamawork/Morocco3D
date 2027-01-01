@@ -5,7 +5,6 @@ import { U, LIGHT, flatShadow } from './city.js';
 import { show } from './scene.js';
 import { grab } from './packs.js';
 import { clamp } from './geo.js';
-import { inTown } from './outside.js';
 import { inStation } from './station-far.js';
 import { inAgdal } from './agdal-far.js';
 import { inPolice, garden } from './police-far.js';
@@ -64,10 +63,10 @@ const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying ve
     vec3 N=normalize(n); float d=max(dot(N,sun)*.62+.38,0.); vec3 V=normalize(w-eye); float thru=s>0.?pow(max(dot(V,sun),0.),4.)*.35:0.;
     vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.9-.5*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
 
-const PHONE = 1300, reaches = f => { const [x, y] = f.split('_').map(Number); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (inTown((x + (i + .5) / 6) * 3000, (y + (j + .5) / 6) * 3000)) return true; return false; };   // no trees outside the city
+const PHONE = 1300;
 export class Trees {
   constructor(layer) {
-    this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.filter(reaches).map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
+    this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
     const map = leaves(), mat = (near, side) => new THREE.ShaderMaterial({ uniforms: { ...U, t: this.t, near: near ? { value: 0 } : this.radius, stand: this.stand, map: { value: map } }, vertexShader: VERT, fragmentShader: FRAG, side });
     this.mats = [mat(false, THREE.FrontSide), mat(false, THREE.DoubleSide)]; this.nearMat = mat(true, THREE.DoubleSide); const big = this.q.trees > PHONE;
     this.shapes = { mid: [simple(true), palm(1)], far: [simple(false), palm(0)] }; this.casts = flatShadow();
@@ -89,7 +88,6 @@ export class Trees {
   }
   // one group of trees around x, y: the first a are leafy, the rest palms
   grow(x, y, low, top, at, kind, a, m, r = CELL * .71) {
-    if (!inTown(x, y)) return;
     const part = (s, e, w) => { if (e === s) return null; const A = new THREE.InstancedBufferAttribute(at.subarray(s * 4, e * 4), 4), B = new THREE.InstancedBufferAttribute(kind.subarray(s * 2, e * 2), 2), mk = (src, mt) => { const g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'leaf']) g.setAttribute(k, src.attributes[k]); g.setAttribute('at', A); g.setAttribute('kind', B); g.instanceCount = e - s; const q = new THREE.Mesh(g, mt); q.frustumCulled = false; q.visible = false; this.scene.add(q); return q; }, c = { n: e - s, mid: mk(this.shapes.mid[w], this.mats[w]), far: mk(this.shapes.far[w], this.mats[w]), cast: mk(this.shapes.mid[w], this.casts) }; c.cast.renderOrder = -.5; return c; };
     const z = (low + top) / 2; this.cells.push({ x, y, z: low, n: m, at, kind, s: new THREE.Sphere(new THREE.Vector3(x, y, z), Math.hypot(r, (top - low) / 2) + 6), parts: [part(0, a, 0), part(a, m, 1)].filter(Boolean) });
   }

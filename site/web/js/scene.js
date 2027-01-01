@@ -145,7 +145,7 @@ export class CityLayer {
   // --- cars: an illustration, busier at rush hour
   cars(roads) {
     const speed = { motorway: 27, trunk: 17, primary: 12.5, secondary: 10.5, tertiary: 8.5 }, dens = { motorway: 1.5, trunk: 1.6, primary: 1.7, secondary: 1.3, tertiary: .7 };
-    this.roads = roads.map(r => ({ ...r, path: new Path(r.p) })); let tot = 0; for (const r of this.roads) { r.weight = r.path.length * dens[r.c]; tot += r.weight; } tot /= roads.share || 1;
+    this.roads = roads.map(r => ({ ...r, path: new Path(r.p) })); let tot = 0; for (const r of this.roads) { r.weight = r.path.length * dens[r.c]; tot += r.weight; }
     const paint = [0xf2f2ee, 0xf2f2ee, 0xc9ccce, 0x8d9499, 0x3a4046, 0x23272b, 0x8e2323, 0xd8cdb4], list = []; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const r of this.roads) { const n = r.weight / tot * this.q.cars; for (let i = 0; i < Math.floor(n + rnd()); i++) { const u = rnd(), taxi = u < .17; list.push({ r: r.path, s0: rnd() * r.path.length, v: speed[r.c] * (.78 + rnd() * .4), back: !r.o && rnd() < .5, off: r.o ? (rnd() - .5) * 3.4 : 1.7 + rnd() * 1.4, rank: rnd(), c: taxi ? 0x2b6fd0 : paint[rnd() * paint.length | 0] }); } }
     this.carList = list.slice(0, this.q.cars).sort((a, b) => a.rank - b.rank); this.carList.forEach((c, i) => this.car.setColorAt(i, COL.set(c.c))); this.car.instanceColor.needsUpdate = true;
