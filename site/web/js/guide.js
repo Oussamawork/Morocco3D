@@ -27,14 +27,14 @@ export function startGuide(a) {
   m.addLayer({ id: 'g-line', type: 'line', source: 'route', filter: ['in', ['get', 'mode'], ['literal', ['tram', 'train']]], layout: ls, paint: { 'line-color': ['get', 'color'], 'line-width': w } });
   m.addLayer({ id: 'g-walk', type: 'line', source: 'route', filter: ['==', ['get', 'mode'], 'walk'], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': w, 'line-dasharray': [1.2, .7] } });
   m.addLayer({ id: 'g-rough', type: 'line', source: 'route', filter: ['in', ['get', 'mode'], ['literal', ['bus', 'taxi']]], paint: { 'line-color': '#fff', 'line-width': 3, 'line-dasharray': [3, 2.5] } });
-  m.addLayer({ id: 'g-stops', type: 'circle', source: 'busstops', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 17, 9], 'circle-color': '#fff', 'circle-stroke-color': TEAL, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 17, 4] } });
+  m.addLayer({ id: 'g-stops', type: 'circle', source: 'busstops', layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 17, 9], 'circle-color': '#fff', 'circle-stroke-color': TEAL, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 17, 4] } });
   routeShown(false);
 }
 // Layers on the ground that come after the 3D city make the map draw the whole ground once more, even when they are empty. So they are off unless there is a route.
 const routeShown = on => { for (const id of ['g-case', 'g-line', 'g-walk', 'g-rough']) app.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
 // Only the stops are drawn: the streets between them are not in the data.
 function showBus(l, stops) {
-  busLine = l; const s = l ? [...new Set(l.dirs.flatMap(v => v.stops))] : []; app.map.getSource('busstops').setData({ type: 'FeatureCollection', features: s.map(q => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: q.at } })) });
+  busLine = l; const s = l ? [...new Set(l.dirs.flatMap(v => v.stops))] : []; app.map.getSource('busstops').setData({ type: 'FeatureCollection', features: s.map(q => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: q.at } })) }); app.map.setLayoutProperty('g-stops', 'visibility', s.length ? 'visible' : 'none');
   if (l) frame((stops || s).map(q => q.at).filter(([x, y]) => x > -6.99 && x < -6.7 && y > 33.9 && y < 34.08));
 }
 // Bus and taxi rides have no mapped road here: a thin dashed straight line shows only where they start and end.

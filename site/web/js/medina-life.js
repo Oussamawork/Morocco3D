@@ -66,7 +66,16 @@ function props(THREE, S, up, step) {
     person: (e, n, a) => { const i = Math.floor(hash(e, n) * 1e4), robe = hash(i) < .5, s = .93 + hash(i, 4) * .1; on(robe ? 'robe' : 'coat', e, n, a, s, robe ? ROBE[i % 7] : COAT[i % 6]); on('head', e, n, a, s, SKIN[i % 4]); on('hair', e, n, a, s, robe ? SCARF[i % 5] : SCARF[i % 2 * 4]); },
     trike: (e, n, a, c) => { on('tricycle', e, n, a); on('tray', e, n, a, 1, col(c)); if (hash(e, n) > .3) on('load', e, n, a); },
     booth: (e, n, a, i) => { on('stall', e, n, a); on('cloth', e, n, a, 1, col([0xc8473a, 0x2f7a5b, 0xe0b04a, 0x3c6c96, 0xd9d2c0][i % 5])); },
-    place: () => { for (const [k, l] of Object.entries(lists)) { const m = pulled(S.mat({ side: THREE.DoubleSide, flatShading: ['tree', 'bed', 'pot', 'bush'].includes(k) }, lit[k] || (['tree', 'bush', 'bed', 'pot'].includes(k) ? 'vec3(1.,.85,.5)*.07' : WARM)), 1); S.many(shape[k]().done('a'), m, k, l, ['stall', 'cloth', 'tree', 'tricycle', 'tray', 'bed'].includes(k)); } } };
+    // Kinds with few triangles in all become two objects, one for plants and one for the rest: every object drawn costs processor time in every frame. The others are drawn as copies of one shape.
+    place: () => {
+      const one = {}, green = k => ['tree', 'bush', 'bed', 'pot'].includes(k), make = (k, flat) => pulled(S.mat({ side: THREE.DoubleSide, flatShading: flat }, lit[k] || (green(k) ? 'vec3(1.,.85,.5)*.07' : WARM)), 1), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+      for (const [k, l] of Object.entries(lists)) {
+        const g = shape[k]().done('a'), n = g.attributes.position.count; if (lit[k] || n * l.length > 24000) { S.many(g, make(k, green(k)), k, l, true); continue; }
+        if (green(k)) { g.computeVertexNormals(); } const b = one[green(k) ? 'bed' : 'things'] ||= { position: [], normal: [], uv: [], color: [] }, c = g.attributes.color;
+        for (const [x, y, z, sx, sy, r, t = [1, 1, 1]] of l) { const h = g.clone().applyMatrix4(M.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(Y, r), new THREE.Vector3(sx, sy, sx))); for (const a of ['position', 'normal', 'uv']) for (const v of h.attributes[a].array) b[a].push(v); for (let i = 0; i < n; i++) b.color.push(c.getX(i) * t[0], c.getY(i) * t[1], c.getZ(i) * t[2]); }
+      }
+      for (const [k, b] of Object.entries(one)) { const g = new THREE.BufferGeometry(); for (const a in b) g.setAttribute(a, new THREE.Float32BufferAttribute(b[a], a === 'uv' ? 2 : 3)); S.add(g, make(k, false), k); }
+    } };
 }
 
 // --- the market square. u along the market's front, v across it, as in market.js
