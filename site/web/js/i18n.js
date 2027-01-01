@@ -41,6 +41,8 @@ export const PLACES = {
   theatremv: { en: ['Mohammed V Theatre', 'National theatre, opened in 1962'], fr: ['Théâtre Mohammed V', 'Théâtre national, ouvert en 1962'], ar: ['مسرح محمد الخامس', 'المسرح الوطني، افتتح سنة 1962'] },
   medersa: { en: ['Marinid Medersa', 'Koranic college of Salé, 14th century'], fr: ['Médersa mérinide', 'Collège coranique de Salé, XIVe siècle'], ar: ['المدرسة المرينية', 'مدرسة من القرن الرابع عشر بسلا'] },
   mosqueesale: { en: ['Great Mosque of Salé', 'Almohad mosque in the old town'], fr: ['Grande Mosquée de Salé', 'Mosquée almohade de la vieille ville'], ar: ['المسجد الأعظم بسلا', 'مسجد موحدي بالمدينة العتيقة'] },
+  marche: { en: ['Central market', 'Marché central, food hall of 1925 at the edge of the medina'], fr: ['Marché central', 'Halle de 1925, en lisière de la médina'], ar: ['السوق المركزي', 'سوق المواد الغذائية منذ 1925، عند مدخل المدينة العتيقة'] },
+  slimane: { en: ['Moulay Slimane Mosque', 'From 1812, on Rue Souika'], fr: ['Mosquée Moulay Slimane', 'De 1812, rue Souika'], ar: ['مسجد مولاي سليمان', 'من سنة 1812، بزنقة السويقة'] },
   mosqueerabat: { en: ['Great Mosque of Rabat', 'At the edge of the medina'], fr: ['Grande Mosquée de Rabat', 'En lisière de la médina'], ar: ['الجامع الكبير بالرباط', 'بمحاذاة المدينة العتيقة'] },
   pontm6: { en: ['Mohammed VI Bridge', 'Cable-stayed, 954 m long, pylons up to 197 m'], fr: ['Pont Mohammed VI', 'Pont à haubans de 954 m, pylônes jusqu’à 197 m'], ar: ['جسر محمد السادس', 'جسر معلق بطول 954 م وأبراج تصل إلى 197 م'] },
   ponth2: { en: ['Hassan II Bridge', 'Carries the tram between Rabat and Salé'], fr: ['Pont Hassan II', 'Le tramway y relie Rabat et Salé'], ar: ['جسر الحسن الثاني', 'يعبره الترامواي بين الرباط وسلا'] },
