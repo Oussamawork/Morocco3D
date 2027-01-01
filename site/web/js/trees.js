@@ -62,7 +62,7 @@ const VERT = LIGHT + `attribute vec4 at; attribute vec2 kind; attribute vec3 lea
     c=leaf.x>0.?g*leaf.x*(.72+.34*smoothstep(.2,1.,position.z)):(kind.y==2.?vec3(.52,.47,.40):vec3(.33,.26,.19));
     glow=street(w,vec3(0.,0.,1.)); gl_Position=projectionMatrix*vec4(w,1.); if(near>0.&&distance(at.xyz,stand)<near) gl_Position=vec4(2.,2.,2.,1.); }`;
 const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying vec2 uv2; varying float s;
-  void main(){ vec3 q=c; if(uv2.x>=0.){ vec4 x=texture2D(map,uv2); if(x.a<.42) discard; q*=.55+.62*x.r/max(x.a,.5); }
+  void main(){ vec3 q=c; if(s>0.){ float d=length(w-eye); if(d<4.2&&d<2.8+1.4*h3(vec3(gl_FragCoord.xy,1.))) discard; } if(uv2.x>=0.){ vec4 x=texture2D(map,uv2); if(x.a<.42) discard; q*=.55+.62*x.r/max(x.a,.5); }
     vec3 N=normalize(n); float d=max(dot(N,sun)*.62+.38,0.); vec3 V=normalize(w-eye); float thru=s>0.?pow(max(dot(V,sun),0.),4.)*.35:0.;
     vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.9-.5*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
 

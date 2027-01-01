@@ -1,0 +1,4 @@
+// the trees of the stadium model's planted strips, for groves.py
+import fs from 'fs'; const s=fs.readFileSync(process.argv[2],'utf8'); const GROVES=eval(s.match(/const GROVES = (\[.*?\]);\n/)[1]);
+const hash=(i,j=0)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s);}; const inside=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r;}; const O=[];
+GROVES.forEach(([p,step],g)=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);let k=0;for(let x=Math.min(...xs);x<Math.max(...xs);x+=step)for(let y=Math.min(...ys);y<Math.max(...ys);y+=step){const X=x+(hash(k,g)-.5)*step*.9,Y=y+(hash(k++,g+50)-.5)*step*.9;if(inside(p,X,Y))O.push([X,Y,g,k]);}}); console.log(JSON.stringify(O));
