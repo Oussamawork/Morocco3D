@@ -15,11 +15,11 @@ for f in glob.glob(sys.argv[1] + '/c_*.json'):
         elif e['type'] == 'way': W[e['id']] = e
 pts = lambda w: [N[n]['p'] for n in w['nodes'] if n in N]
 src = open(HERE + '/streets.py').read(); site = None
-exec(src[src.index('def site('):src.index('\n', src.index('def site('))]); i = src.index('CAMPUS = ['); exec(src[i:src.index('\nPLOTS', i)])        # the same plots as in streets.py
+exec(src[src.index('def site('):src.index('\n', src.index('def site('))]); i = src.index('CAMPUS = ['); lots = []; exec(src[i:src.index('\nPLOTS', i)])        # the same plots as in streets.py
 i = src.index('    site(-6.85147'); PADS = unary_union(eval('[' + src[i:src.index('\n', i)].strip()[:-2] + ']')).buffer(1.5)   # the models level the ground there
 plot = lambda *ids: unary_union([Polygon(pts(W[i])).buffer(0) for i in ids])
 # outline, railing, how many trees per 100 square metres of lawn
-ZONES = {'ibnsina': (CAMPUS[0], 1, .55), 'hm6': (unary_union(CAMPUS[1:]), 1, .5), 'zaid': (plot(289025339), 1, .6), 'enfants': (plot(171435526, 171435524), 1, .3), 'specialites': (plot(789176305), 1, .3), 'moulayyoussef': (plot(1104464770), 1, .2)}
+ZONES = {'ibnsina': (CAMPUS[0], 1, .55), 'hm6': (unary_union(CAMPUS[1:3]), 1, .5), 'zaid': (plot(289025339), 1, .6), 'enfants': (plot(171435526, 171435524), 1, .5), 'specialites': (plot(789176305), 1, .5), 'moulayyoussef': (plot(1104464770), 1, .35)}
 BUILT = [Polygon(pts(w)).buffer(0) for w in W.values() if (w.get('tags') or {}).get('building') and len(pts(w)) > 3]; BT = STRtree(BUILT)
 ROADS = [(LineString(pts(w)), w['tags']) for w in W.values() if (w.get('tags') or {}).get('highway') and len(pts(w)) > 1 and not w['tags'].get('tunnel') and w['tags'].get('layer', '0') == '0' and w['tags'].get('footway') != 'crossing']; RT = STRtree([r[0] for r in ROADS])
 FOOT = ('footway', 'path', 'pedestrian'); SMALL = ('service',)

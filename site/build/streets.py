@@ -47,7 +47,7 @@ OWN = unary_union(OWN); KEEP_ = unary_union([*KEEP, OWN])
 # the police headquarters with the streets round it (police-far.js), the two university hospitals (hospitals-far.js): metres in each model's own frame
 def site(lo, la, turn, dv, pts): x, y = loc(lo, la); c, s = math.cos(turn), math.sin(turn); return Polygon([(x + u * c - (v - dv) * s, y + u * s + (v - dv) * c) for u, v in pts])
 KEEP_ = unary_union([KEEP_, site(-6.85089, 33.95143, .2115, 70, [(181, 226), (165, 232), (130, 250), (48, 240), (-23, 224), (-133, 198), (-172, 190), (-169, -470), (-156, -490), (150, -490), (183, -480)]),
-    site(-6.85147, 33.98295, 2.3265, 0, [(-60, -26), (-36, -72), (20, -84), (84, -72), (140, -36), (172, 20), (176, 140), (-62, 144)]), site(-6.856562, 33.980444, math.radians(52.2), 0, [(-250, 0), (-92, 0), (-92, -64), (206, -64), (206, 58), (150, 62), (-250, 62)])])
+    site(-6.85147, 33.98295, 2.3265, 0, [(-60, -26), (-36, -72), (20, -84), (84, -72), (140, -36), (172, 20), (176, 140), (-62, 144)]), site(-6.856562, 33.980444, math.radians(52.2), 0, [(-92, -63), (34, -63), (34, -51), (125, -51), (125, -6), (139, -6), (139, -61), (206, -61), (206, 56), (147.5, 56), (-246.5, 59.5), (-246.5, 4), (-92, 4)])])
 medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
 sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls
 
@@ -87,8 +87,16 @@ NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
 # CAMPUS: hospital grounds as planted plots, lawn wherever nothing is mapped (metres in each model's own frame). The lawn is invented; hospitals-around.js puts trees, lamps and benches on it
 CAMPUS = [site(-6.85147, 33.98295, 2.3265, 0, [(-76, -316), (-76, 262), (-20, 296), (40, 300), (246, 300), (289, -40), (300, -300)]),
     *[site(-6.856562, 33.980444, math.radians(52.2), 0, p) for p in ([(-345, -106), (-345, 58), (-262, 84), (300, 84), (300, -104), (232, -112), (200, -98), (-80, -76), (-178, -102)], [(-352, -112), (-190, -109), (-130, -88), (-60, -82), (190, -106), (228, -118), (210, -185), (215, -214), (210, -248), (158, -238), (-362, -200)])]]     # the second one lies across the street, on the old racecourse's edge
+# the plots of Cheikh Zaid, Souissi maternity and the children's hospital, the Hôpital des Spécialités and Moulay Youssef: their outlines are mapped; east and north of the hospital's point, in metres
+CAMPUS += [site(lo, la, 0, 0, p) for lo, la, p in ((-6.869488, 33.977362, [(-18, -158), (-41, -145), (-53, -139), (-91, -126), (-102, -148), (-164, -101), (-167, -92), (-170, -81), (-111, 41), (-45, 183), (131, 41), (112, 22), (114, 9)]), (-6.858008, 33.982025, [(-79, -23), (-28, 40), (-13, 28), (16, 65), (77, 17), (31, -40), (15, -34), (-3, -57), (-13, -50), (-25, -66)]),
+    (-6.854621, 33.9865, [(29, 121), (-75, -10), (-91, -27), (64, -131), (154, -12), (132, 38)]), (-6.854621, 33.9865, [(25, 123), (-74, 203), (-171, 88), (-102, 36), (-119, 13), (-80, -17), (-51, 22)]), (-6.862883, 34.011274, [(272, -139), (126, -18), (49, 42), (-4, 81), (-22, 93), (-26, 88), (-43, 67), (-72, 44), (-105, 22), (-84, -2), (1, -98), (32, -141), (56, -149), (160, -194), (206, -225)]))]
+# car parks that are mapped as a point only, at Cheikh Zaid: their edges follow the drives round them
+LOTS_ = [site(-6.869488, 33.977362, 0, 0, p) for p in ([(16, -60), (28, -65), (46, -69), (66, -37), (46, -28), (38, -16)], [(53, -14), (88, -9), (104, 20), (79, 36)], [(-28, 158), (62, 89), (93, 65), (114, 47), (110, 38), (68, 68), (28, 97), (-34, 138)])]; lots += LOTS_
 PLOTS = [[(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
+# Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
+YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
+COURTS = [poly(w) for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and ((w['tags'].get('surface') in ('clay', 'hard', 'acrylic', 'concrete', 'asphalt')) or w['tags'].get('sport') in ('tennis', 'basketball', 'handball', 'volleyball', 'padel'))]
 VAC, SHUT = [], []
 def ragged(l):
     """a plot drawn by hand, its long straight sides bent inwards by up to 18 m, as open ground ends"""
@@ -187,6 +195,9 @@ def square(k_):
         small = unary_union([b for b in B if 40 < b.area < 420]); big = unary_union([b for b in B if b.area >= 420])
         yard = stone.difference(made.buffer(.3)).intersection(VILLAS).intersection(small.buffer(9)).difference(big.buffer(7)).difference(small.buffer(1)).buffer(-.7).buffer(.7)
         yard = unary_union([g for g in flatten(yard) if g.area > 14]); stone = stone.difference(yard); lawn = unary_union([lawn, yard])
+    if sq.intersects(YARDS):
+        court = unary_union([trim(g) for g in COURTS if near_(g) and g.intersects(YARDS)]).difference(unary_union([road, bld, bed, keep])); stone = stone.difference(court); lawn = lawn.difference(court); paths = unary_union([paths, court])
+        open__ = stone.difference(made.buffer(.3)).intersection(YARDS).buffer(-4.5).buffer(3); big = unary_union([g for g in flatten(open__) if g.area > 500 and g.within(YARDS.buffer(-3))]); stone = stone.difference(big); lawn = unary_union([lawn, big])
     alley = unary_union([l.buffer(r, cap_style='round') for l, r, t, w in lanes]); inner = [b for b in B if medina.intersects(b)]
     alley = unary_union([alley, unary_union([alley] + inner).buffer(4.5).buffer(-4.5), walk.intersection(medina)]).difference(bld).difference(flat).difference(lawn).difference(paths).difference(keep).intersection(medina.buffer(6))
     KINDS = [('road', road), ('bed', bed), ('stone', stone), ('lawn', lawn), ('path', paths), ('alley', alley), ('pool', pool), ('earth', earth)]
