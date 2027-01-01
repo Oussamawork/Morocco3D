@@ -1,5 +1,6 @@
 // The MapLibre style and how it changes with the light.
 import { clamp, mix, smooth } from './geo.js';
+import { TOWN } from './outline.js';
 const src = (type, id, minzoom, maxzoom, o = {}) => ({ type, tiles: [`pack://${id}/{z}/{x}/{y}`], minzoom, maxzoom, ...o });
 const cls = (...c) => ['match', ['get', 'class'], c, true, false];
 const w = (a, b, c, d) => ['interpolate', ['exponential', 1.7], ['zoom'], 11, a, 14, b, 17, c, 19, d];
@@ -9,6 +10,8 @@ const box = (a, b, c, d) => ({ type: 'Polygon', coordinates: [[[a, b], [c, b], [
 const flat = f => ['all', f, ['any', ['<', ['zoom'], 13], ['!=', ['get', 'brunnel'], 'bridge'], ['!', RIVER]]];
 const FR = ['Noto Sans Regular'], FB = ['Noto Sans Bold'];
 const text = (color, halo, width = 1.4) => ({ 'text-color': color, 'text-halo-color': halo, 'text-halo-width': width, 'text-halo-blur': .6 });
+// names outside Rabat and Salé are smaller and quieter
+const town = (a, b) => ['case', ['within', { type: 'Polygon', coordinates: [[...TOWN, TOWN[0]]] }], a, b];
 
 export function makeStyle(lang) {
   const line = (id, f, color, width, o = {}) => ({ id, type: 'line', source: 'osm', 'source-layer': 'transportation', filter: f, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': width, ...o } });
@@ -32,8 +35,8 @@ export function makeStyle(lang) {
       line('r-main', flat(cls('primary', 'secondary')), '#fff', w(.7, 2.2, 15, 48), { 'line-opacity': .5 }), line('r-high', flat(cls('motorway', 'trunk')), '#ffe3b0', w(1.1, 3, 20, 62), { 'line-opacity': .72 }),
       line('rail', cls('rail'), '#2c2f36', w(.6, 1.4, 5, 14), { 'line-opacity': .7 }), line('tram', ['all', cls('transit', 'rail'), ['match', ['get', 'subclass'], ['tram', 'light_rail'], true, false]], '#ff7a5c', w(.7, 1.6, 4, 9), { 'line-opacity': .9 }),
       { id: 'l-road', type: 'symbol', source: 'osm', 'source-layer': 'transportation_name', minzoom: 15.2, filter: ['all', ['!=', ['get', 'brunnel'], 'tunnel'], ['!=', ['slice', ['coalesce', ['get', 'name'], ''], 0, 6], 'Tunnel'], ['!', ['in', ['slice', ['coalesce', ['get', 'name'], ''], 0, 8], ['literal', ['Pont Moh', 'Pont Has', 'Pont Mou', 'Pont Al ']]]]], layout: { 'symbol-placement': 'line', 'symbol-spacing': 1400, 'text-padding': 44, 'text-field': label(lang), 'text-font': FR, 'text-size': 13, 'text-max-angle': 30 }, paint: text('#fff', '#0a2146cc') },
-      { id: 'l-hood', type: 'symbol', source: 'osm', 'source-layer': 'place', minzoom: 11.6, maxzoom: 16.5, filter: ['all', cls('suburb', 'neighbourhood', 'quarter', 'village', 'hamlet'), ['!', ['in', ['coalesce', ['get', 'name:en'], ''], ['literal', ['Madina', 'Kasbah of the Udayas', 'Chellah']]]]], layout: { 'text-field': label(lang), 'text-font': FR, 'text-size': ['match', ['get', 'class'], 'suburb', 15, 13], 'text-max-width': 8, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'text-padding': 14 }, paint: text('#fff', '#0a2146cc') },
-      { id: 'l-city', type: 'symbol', source: 'osm', 'source-layer': 'place', maxzoom: 14, filter: cls('city', 'town'), layout: { 'text-field': label(lang), 'text-font': FB, 'text-size': ['interpolate', ['linear'], ['zoom'], 8, 13, 13, 24], 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99] }, paint: text('#fff', '#0a2146dd', 2) },
+      { id: 'l-hood', type: 'symbol', source: 'osm', 'source-layer': 'place', minzoom: 11.6, maxzoom: 16.5, filter: ['all', cls('suburb', 'neighbourhood', 'quarter', 'village', 'hamlet'), ['!', ['in', ['coalesce', ['get', 'name:en'], ''], ['literal', ['Madina', 'Kasbah of the Udayas', 'Chellah']]]]], layout: { 'text-field': label(lang), 'text-font': FR, 'text-size': town(['match', ['get', 'class'], 'suburb', 15, 13], 12), 'text-max-width': 8, 'symbol-sort-key': town(['coalesce', ['get', 'rank'], 99], 200), 'text-padding': 14 }, paint: { ...text('#fff', '#0a2146cc'), 'text-opacity': town(1, .8) } },
+      { id: 'l-city', type: 'symbol', source: 'osm', 'source-layer': 'place', maxzoom: 14, filter: cls('city', 'town'), layout: { 'text-field': label(lang), 'text-font': FB, 'text-size': ['interpolate', ['linear'], ['zoom'], 8, town(13, 11), 13, town(24, 15)], 'symbol-sort-key': town(['coalesce', ['get', 'rank'], 99], 200) }, paint: { ...text('#fff', '#0a2146dd', 2), 'text-opacity': town(1, .85) } },
     ],
   };
 }

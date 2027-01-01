@@ -37,9 +37,6 @@ function gate({ w, d, h, tw, th = h + 2, td = d, aw, ah, m = 'cut', top = true, 
     for (const x of [1, -1]) { box(g, tw, td, th, s, x * (w / 2 - tw / 2), 0); if (top) { const q = new THREE.Group(); q.position.set(x * (w / 2 - tw / 2), 0, th); merlons(q, tw, td, 0, s); g.add(q); } }
     if (top) { const q = new THREE.Group(); q.position.z = h; merlons(q, mid, d, 0, s); g.add(q); } return g; };
 }
-function cathedral() { const g = new THREE.Group(), w = col(0xf5f2ea, .5), dk = col(0x57646d, .7, 0xffc878), roof = col(0xe9e4d8, .2); box(g, 40, 15, 15, w, -3, 0); box(g, 13, 34, 14, w, -9, 0); cyl(g, 9, 9, 14, w, -24, 0); const r = add(g, new THREE.CylinderGeometry(7.4, 7.4, 40, 24, 1, false, 0, Math.PI), roof, -3, 0, 13.5); r.rotation.set(0, 0, Math.PI / 2);
-  for (const y of [9.6, -9.6]) { box(g, 8.4, 8.4, 29, w, 21, y); box(g, 6.6, 6.6, 6, w, 21, y, 29); box(g, 4.8, 4.8, 5, w, 21, y, 35); box(g, .5, .5, 4, dk, 21, y, 40); for (const z of [9, 17, 24]) for (const a of [-1, 0, 1]) box(g, .5, 1, 5, dk, 25.1, y + a * 2.1, z); }
-  box(g, 5, 11, 20, w, 20, 0); for (const y of [-3, 0, 3]) box(g, .5, 1.8, 11, dk, 22.6, y, 6); for (let i = 0; i < 9; i++) for (const y of [7.7, -7.7]) box(g, 1.3, .4, 7, dk, -20 + i * 4.2, y, 5); return g; }
 function fort(w, d, h, m = 'pale', guns = 0) { return () => { const g = new THREE.Group(), s = mat(m); box(g, w, d, h, s, 0, 0); const q = new THREE.Group(); q.position.z = h; merlons(q, w, d, 0, s, 1.5); g.add(q); if (guns) { const c = col(0x4a5257, .05); for (const x of [-w / 5, w / 5]) { cyl(g, 4, 3.6, 3, c, x, 0, h); const b = new THREE.CylinderGeometry(.5, .8, 14, 10); const o = add(g, b, c, x, d / 3, h + 3); o.rotation.x = .12; } } return g; }; }
 function chellahMinaret() { const g = new THREE.Group(), s = mat('cut'); box(g, 4.2, 4.2, 13, s, 0, 0); box(g, 2.6, 2.6, 3.6, s, 0, 0, 13); const zel = col(0x2f8f86, .2); for (let r = 0; r < 4; r++) { const f = new THREE.Group(); f.rotation.z = r * Math.PI / 2; box(f, 3.2, .2, 3.6, zel, 0, -2.15, 8); g.add(f); } const n = new THREE.CylinderGeometry(1.7, 1, .9, 12); n.rotateX(Math.PI / 2); add(g, n, col(0x6d5a41, 0), 0, 0, 17); cyl(g, .25, .15, 1.1, col(0xffffff, 0), .2, 0, 17.4, 6); return g; }
 function ruins() { const g = new THREE.Group(), s = mat('pale'); let k = 5; const r = () => (k = k * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { const a = r() < .5; box(g, a ? 5 + r() * 14 : .8, a ? .8 : 5 + r() * 12, .8 + r() * 2.2, s, (r() - .5) * 105, (r() - .5) * 62); } for (let i = 0; i < 16; i++) cyl(g, .55, .5, 2.5 + r() * 3.6, s, -40 + i % 8 * 6, 34 + (i / 8 | 0) * 9, 0, 9); return g; }
@@ -55,14 +52,14 @@ export const MONUMENTS = [
   { id: 'maalga', at: [-6.8288, 34.03842], z: 14.6, d: 47, h: 12, build: gate({ w: 16, d: 12.3, h: 9.5, tw: 4.2, th: 11, aw: 3.8, ah: 5.8, m: 'tabia' }) },
   { id: 'chellahgate', at: [-6.82316, 34.00681], z: 54.2, d: 142, h: 14, build: gate({ w: 13.8, d: 9, h: 9.4, tw: 4.4, th: 11.6, td: 10, aw: 3.6, ah: 6, m: 'ochre' }) },
   { id: 'chellahmin', at: [-6.82032, 34.0069], z: 26.4, d: 49, h: 18, quiet: true, build: chellahMinaret }, { id: 'sala', at: [-6.82028, 34.0073], z: 27.6, d: 38, h: 6, build: ruins },
-  { id: 'cathedral', at: [-6.83134, 34.01787], z: 34.4, d: 28.5, h: 44, build: cathedral }, { id: 'rottembourg', at: [-6.85098, 34.02499], z: 13, d: 48, h: 14, build: fort(44, 30, 9.5, 'pale', 1) },
+  { id: 'rottembourg', at: [-6.85098, 34.02499], z: 13, d: 48, h: 14, build: fort(44, 30, 9.5, 'pale', 1) },
   { id: 'khanzira', at: [-6.83552, 34.03332], z: 5.5, d: 45, h: 14, build: fort(70, 19, 12, 'ochre') }, { id: 'borjmellah', at: [-6.82057, 34.03259], z: 4.3, d: 15, h: 13, quiet: true, build: fort(11, 10, 11, 'tabia') },
   { id: 'benachir', at: [-6.83163, 34.04277], z: null, d: 20, h: 13, build: koubba },
 ];
 // named on the map, drawn from their real footprints
 export const NAMED = [
-  { id: 'bnrm', at: [-6.84268, 34.00792], h: 40 }, { id: 'mmvi', at: [-6.83288, 34.01523], h: 22 }, { id: 'archeo', at: [-6.83159, 34.01376], h: 14 },
-  { id: 'mosqueesale', at: [-6.82715, 34.04049], h: 34 }, { id: 'mosqueerabat', at: [-6.83362, 34.02601], h: 34 }, { id: 'pontm6', at: [-6.7597, 33.93785], h: 200 }, { id: 'ponth2', at: [-6.8195, 34.0262], h: 16 }, { id: 'medinasale', at: [-6.8225, 34.0415], h: 16 }, { id: 'chellah', at: [-6.8216, 34.0062], h: 24, land: 17 },
+  { id: 'bnrm', at: [-6.84268, 34.00792], h: 40 },
+  { id: 'pontm6', at: [-6.7597, 33.93785], h: 200 }, { id: 'ponth2', at: [-6.8195, 34.0262], h: 16 }, { id: 'medinasale', at: [-6.8225, 34.0415], h: 16 }, { id: 'chellah', at: [-6.8216, 34.0062], h: 24, land: 17 },
 ];
 
 export function ramparts(d) {
