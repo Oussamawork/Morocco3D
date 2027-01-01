@@ -48,7 +48,7 @@ export const PLACES = {
   ponth2: { en: ['Hassan II Bridge', 'Carries the tram between Rabat and Salé'], fr: ['Pont Hassan II', 'Le tramway y relie Rabat et Salé'], ar: ['جسر الحسن الثاني', 'يعبره الترامواي بين الرباط وسلا'] },
   zoo: { en: ['Rabat Zoo', 'Home of the Atlas lions'], fr: ['Zoo de Rabat', "Les lions de l'Atlas"], ar: ['حديقة الحيوانات', 'موطن أسود الأطلس'] },
   medinasale: { en: ['Salé medina', 'Old town inside its own ramparts'], fr: ['Médina de Salé', 'Vieille ville dans ses remparts'], ar: ['مدينة سلا العتيقة', 'داخل أسوارها'] },
-  airport: { en: ['Rabat-Salé Airport', 'Runway and terminal'], fr: ['Aéroport Rabat-Salé', 'Piste et terminal'], ar: ['مطار الرباط سلا', 'المدرج والمحطة'] },
+  airport: { en: ['Rabat-Salé Airport', 'Terminal in use since 2012, and the new one'], fr: ['Aéroport Rabat-Salé', 'Aérogare de 2012 et nouveau terminal'], ar: ['مطار الرباط سلا', 'المحطة الحالية منذ 2012 والمحطة الجديدة'] },
   hassan: { en: ['Hassan Tower', 'Unfinished minaret of the 12th century, 44 m high'], fr: ['Tour Hassan', 'Minaret inachevé du XIIe siècle, 44 m'], ar: ['صومعة حسان', 'مئذنة غير مكتملة من القرن الثاني عشر، 44 م'] },
   mausoleum: { en: ['Mausoleum of Mohammed V', 'White marble under a green tiled roof'], fr: ['Mausolée Mohammed V', 'Marbre blanc sous un toit de tuiles vertes'], ar: ['ضريح محمد الخامس', 'رخام أبيض تحت سقف من القرميد الأخضر'] },
   tower: { en: ['Mohammed VI Tower', '55 floors, 250 m, beside the Bouregreg in Salé'], fr: ['Tour Mohammed VI', '55 étages, 250 m, au bord du Bouregreg à Salé'], ar: ['برج محمد السادس', '55 طابقا، 250 م، على ضفة أبي رقراق بسلا'] },
@@ -61,6 +61,8 @@ export const PLACES = {
   medina: { en: ['Rabat medina', 'The old walled town'], fr: ['Médina de Rabat', 'La vieille ville'], ar: ['المدينة العتيقة', 'المدينة القديمة للرباط'] },
   rabatville: { en: ['Rabat Ville station', 'Trains to Casablanca, Kenitra and Fes'], fr: ['Gare Rabat Ville', 'Trains vers Casablanca, Kénitra et Fès'], ar: ['محطة الرباط المدينة', 'قطارات إلى الدار البيضاء والقنيطرة وفاس'] },
   police: { en: ['National police headquarters (DGSN)', 'In Hay Riad, opened in May 2026'], fr: ['Siège de la Sûreté nationale (DGSN)', 'À Hay Riad, inauguré en mai 2026'], ar: ['مقر الأمن الوطني', 'المديرية العامة للأمن الوطني بحي الرياض، افتتح في ماي 2026'] },
+  ibnsina: { en: ['Ibn Sina University Hospital', 'The new public university hospital, a tower of 33 floors'], fr: ['CHU Ibn Sina', 'Le nouveau centre hospitalier universitaire public, une tour de 33 étages'], ar: ['المستشفى الجامعي ابن سينا', 'المركز الاستشفائي الجامعي العمومي الجديد، برج من 33 طابقا'] },
+  hm6: { en: ['Mohammed VI International University Hospital', 'The hospital of the Mohammed VI foundation for science and health, opened in November 2025'], fr: ['Hôpital universitaire international Mohammed VI', "L'hôpital de la Fondation Mohammed VI des sciences et de la santé, inauguré en novembre 2025"], ar: ['المستشفى الجامعي الدولي محمد السادس', 'مستشفى مؤسسة محمد السادس للعلوم والصحة، افتتح في نونبر 2025'] },
   agdal: { en: ['Rabat Agdal station', 'High-speed Al Boraq stops here'], fr: ['Gare Rabat Agdal', 'Arrêt du TGV Al Boraq'], ar: ['محطة الرباط أكدال', 'يتوقف هنا قطار البراق'] },
 };
 export const SCENES = {

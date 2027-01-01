@@ -3,7 +3,7 @@
 // Outline: open map data, checked from above. Heights: measured in photographs of 2022 and 2026 by the size of passers-by, good to about a metre.
 import { kit, stage } from './hassan.js';
 const TURN = 1.117, X0 = -637.15, Y0 = -276.6, C = Math.cos(TURN), N = Math.sin(TURN), out = ([x, z]) => [x * C + z * N, x * N - z * C];
-export const POSTE = { turn: TURN, z: 19, h: 15, ball: [85, 8], reach: 420, long: 20, sink: .2, load: () => import('./poste.js').then(m => m.buildPoste), pad: [{ z: 18.8, soft: 8, poly: [[-13, -3], [-11, 4], [11, 4], [13, -3]].map(out) }], clear: [[[-13, 3], [13, 3], [43, -34], [8, -66], [-23, -63], [-49, -31]].map(out)] };
+export const POSTE = { land: 17.8, face: 296, turn: TURN, z: 19, h: 15, ball: [85, 8], reach: 420, long: 20, sink: .2, load: () => import('./poste.js').then(m => m.buildPoste), pad: [{ z: 18.8, soft: 8, poly: [[-13, -3], [-11, 4], [11, 4], [13, -3]].map(out) }], clear: [[[-13, 3], [13, 3], [43, -34], [8, -66], [-23, -63], [-49, -31]].map(out)] };
 export const inPoste = (x, y) => { const e = x - X0, n = y - Y0, u = e * C + n * N, z = e * N - n * C; return z < 3 && z > -62 && u < 12 - z * .87 && u > -12 + z * 1.16 && u > -48 && z < -33 - (u - 42) * 1.15; };
 // the block as seen from above: two wings that meet in a short front on the corner; FRONT the two ends of that front
 export const OUT = [[-11.2, -1.2], [11.2, -1.2], [40.3, -34.8], [7.3, -63.5], [-21, -61], [-46.5, -31.6]], YARD = [[-4.5, -14.5], [5, -14.5], [22.5, -35], [5.5, -49.5], [-14, -48], [-30, -30.5]], P = { eave: 12.9, top: 14.2, W: 6.6, tall: 13.5, ridge: 15.4 };

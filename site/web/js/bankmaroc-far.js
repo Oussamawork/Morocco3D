@@ -4,7 +4,7 @@
 // Only what a passer-by sees from the street. Nothing about the inside, the courtyard or how the place is guarded belongs in it.
 import { kit, stage } from './hassan.js';
 const TURN = -1.1878, X0 = -589.35, Y0 = -292.7, C = Math.cos(TURN), N = Math.sin(TURN), out = ([x, z]) => [x * C + z * N, x * N - z * C];
-export const BANK = { turn: TURN, z: 19.15, h: 19, ball: [60, 10], reach: 420, long: 20, sink: .2, load: () => import('./bankmaroc.js').then(m => m.buildBank), pad: [{ z: 18.95, soft: 8, poly: [[-17, -12], [-15, 4], [15, 4], [19, -12]].map(out) }], clear: [[[-18, -50], [26, -50], [30, -37], [17, 4], [-17, 4]].map(out)] };
+export const BANK = { land: 17.9, face: 68, turn: TURN, z: 19.15, h: 19, ball: [60, 10], reach: 420, long: 20, sink: .2, load: () => import('./bankmaroc.js').then(m => m.buildBank), pad: [{ z: 18.95, soft: 8, poly: [[-17, -12], [-15, 4], [15, 4], [19, -12]].map(out) }], clear: [[[-18, -50], [26, -50], [30, -37], [17, 4], [-17, 4]].map(out)] };
 export const inBank = (x, y) => { const e = x - X0, n = y - Y0, u = e * C + n * N, z = e * N - n * C; return z < 4 && z > -48 && u > -18 && u < 19 - .42 * (z + 11); };
 // the wall line from the stone front round the corner and along the side street; s: -1 left, 1 right
 export const side = (s, n = 10) => { const p = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI / 2; p.push([s * (8.8 + 7.4 * Math.sin(a)), -.7 - 8.8 * (1 - Math.cos(a))]); } p.push(s > 0 ? [27.2, -37.5] : [-14.6, -46.4]); return p; };
