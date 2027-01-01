@@ -1,4 +1,4 @@
-# Once a month one pull request with newer versions of the actions in .github/workflows
+# Once a month one pull request with newer versions of the actions in .github/workflows, and one for the tools that build and check the site
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,4 +7,11 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /site/publish/tools
+    schedule:
+      interval: monthly
+    groups:
+      tools:
         patterns: ['*']
