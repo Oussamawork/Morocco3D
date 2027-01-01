@@ -83,6 +83,9 @@ const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying ve
     vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.9-.5*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
 
 const PHONE = 1300;
+let woods = null; const waiting = [];
+export const plant = (...a) => { if (!woods) return waiting.push(a); woods.grow(...a); woods.dirty = true; woods.layer.map.triggerRepaint(); };   // trees of a model that comes later
+
 export class Trees {
   constructor(layer) {
     this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
@@ -93,7 +96,7 @@ export class Trees {
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
     this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
     this.grow(...chellahTrees());
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms());
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms()); woods = this; for (const a of waiting.splice(0)) this.grow(...a);
   }
   t = { value: 0 }; radius = { value: 0 }; stand = { value: new THREE.Vector3(0, 0, 1e6) }; dir = new THREE.Vector3(); look = new THREE.Vector3(); ball = new THREE.Sphere(new THREE.Vector3(), 34); dirty = true;
   async fetch(name, f) {
