@@ -79,7 +79,7 @@ js/cathedral.js|20031|16cbbcb5
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|34974|7c09db56
 js/city.js|35085|89daa459
-js/closeups.js|22862|531898b6
+js/closeups.js|23202|31df6810
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|12946|4442301d
 js/coast-plots.js|1948|8f2e783d
@@ -103,10 +103,10 @@ js/gate-names.js|1416|1bba3db2
 js/gates.js|38620|1eeac5b5
 js/geo.js|3014|061c0074
 js/gone.js|5334|6734506b
-js/grounds.js|11016|38db34ed
+js/grounds.js|11324|f48b2d25
 js/guide-data.js|34758|9cd7258d
 js/guide.js|16576|549d6bc8
-js/hassan.js|25947|c5549943
+js/hassan.js|26149|587d99e2
 js/hospitals-far.js|4862|98894d4c
 js/hospitals-things.js|68130|11d844d5
 js/hospitals.js|31584|64a2529b
@@ -167,7 +167,7 @@ js/police-gate.js|10087|1102516c
 js/police.js|21211|8182c641
 js/poste-far.js|2008|65f3fbc8
 js/poste.js|11923|accb97a3
-js/prepare.js|4837|7c0a9c0e
+js/prepare.js|5386|ae8d1776
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|13991|e1813161
@@ -181,7 +181,7 @@ js/sale-ground.js|2670|f4354ace
 js/sale-kit.js|6617|bc739800
 js/salesights-far.js|6395|99991f90
 js/salesights.js|23616|a719dfa6
-js/scene.js|22869|2d0c3e01
+js/scene.js|22870|6e671389
 js/shade.js|1960|a091d690
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
