@@ -125,7 +125,7 @@ function towerFar(THREE, K, S) {
   }
   K.put('stone', K.box(W, .2, W), { y: H - .3 });
 }
-const GLOW = { tower: 'vec3(1.,.66,.36)*(.95*exp(-y/26.)+.34)', field: 'vec3(1.,.8,.55)*.42', white: 'vec3(1.,.86,.64)*(.75*exp(-y/22.)+.3)', wall: 'vec3(1.,.68,.38)*.45', floor: 'vec3(1.,.78,.52)*.2' };
+const GLOW = { tower: 'vec3(1.,.66,.36)*(.95*exp(-y/26.)+.34)', field: 'vec3(1.,.8,.55)*.42', white: 'vec3(1.,.84,.60)*(.46*exp(-y/20.)+.15)*(vUp.y>.6?.42:.80+.28*abs(vUp.x))', wall: 'vec3(1.,.68,.38)*.45', floor: 'vec3(1.,.78,.52)*.2' };
 
 function columnField() {
   const out = [[], [], []], add = (x, z, s) => { for (const f of [-21, 21]) if (Math.hypot(x - f, z - 160) < 6.5) return; const r = hash(x, z), r2 = hash(z, x + 3); if (r > .965) return; const k = r < .4 ? 0 : r < .74 ? 1 : 2, h = [1.4 + r2 * 1.1, 2.7 + r2 * 1.2, 4.4 + r2 * 1.9][k], v = .86 + r2 * .2, p = hash(x + 9, z); out[k].push([x, 0, z, (s || 1) * (.94 + r2 * .12), h, r * TAU, [v, v * (.94 - p * .07), v * (.88 - p * .1)]]); };
