@@ -4,12 +4,12 @@ let index;
 export const net = { pending: 0, got: 0, failed: new Set() };       // what is on its way, for the loading sign
 const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(t)); };
 const WAIT = [500, 1500, 4000, 8000];
-const EDITION = 4;                                                   // raise it when the map data changes, so that no old copy from a browser's cache is used
+const EDITION = 4, TREES = 5;                                                   // raise it when the map data changes (TREES for data/trees alone), so that no old copy from a browser's cache is used
 export async function grab(url, tries = WAIT.length) {                                // a short hiccup, or a line that goes quiet, should not leave a hole in the map
   net.pending++;
   try {
     for (let i = 0; ; i++) try {
-      const go = async () => { return fetch(`${url}?v=${EDITION}`); }, r = await within(go(), 30000); if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { status: r.status });
+      const go = async () => { return fetch(`${url}${url.includes('?') ? '&' : '?'}v=${url.startsWith('data/trees/') ? TREES : EDITION}`); }, r = await within(go(), 30000); if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { status: r.status });
       const rd = r.body.getReader(), parts = [];
       for (;;) { let c; try { c = await within(rd.read(), 20000); } catch (e) { rd.cancel().catch(() => {}); throw e; } if (c.done) break; parts.push(c.value); net.got += c.value.length; }
       net.failed.delete(url); return new Response(new Blob(parts));
