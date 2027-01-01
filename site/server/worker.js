@@ -13,6 +13,8 @@ async function walk(ctx) {
     const r = new Response(b, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=2592000' } }); ctx.waitUntil(caches.default.put(key, r.clone())); return r;
   } catch (e) { console.error(e.message); return new Response('', { status: 502, headers: { 'cache-control': 'no-store' } }); }
 }
+// one row with the last plane positions, in the same small database as the visitor totals. Nothing about visitors is in it.
+const kept = db => ({ get: async () => { const r = await db.prepare("SELECT value FROM settings WHERE name = 'flights'").first(); return r && JSON.parse(r.value); }, put: v => db.prepare("INSERT INTO settings (name, value) VALUES ('flights', ?1) ON CONFLICT (name) DO UPDATE SET value = excluded.value").bind(JSON.stringify(v)).run() });
 const own = req => { const f = req.headers.get('sec-fetch-site'); return !f || f === 'same-origin'; };        // asked by our own page, as far as the browser says
 export default {
   async fetch(req, env, ctx) {
@@ -24,7 +26,7 @@ export default {
     if (url.pathname === '/api/photo') r = own(req) ? new Response(JSON.stringify({ key: env.ESRI_KEY || null }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } }) : new Response('', { status: 403 });   // the key for the Esri photo: every map page needs it, and Esri only accepts it from this address
     else if (url.pathname.startsWith('/api/')) {
       const key = p => new Request('https://cache.rabat-live.internal' + p);
-      r = await api(url.pathname, { match: p => caches.default.match(key(p)), put: (p, v) => caches.default.put(key(p), v) }, { adsb: env.ADSB_KEY });
+      r = await api(url.pathname, { match: p => caches.default.match(key(p)), put: (p, v) => caches.default.put(key(p), v), kept: env.COUNTS && kept(env.COUNTS) }, { adsb: env.ADSB_KEY });
     } else if (/^\/packs\/[\w-]+\.bin\/\d+-\d+$/.test(url.pathname)) {      // a piece of a bundle, so that a slow phone only loads what it shows
       const [, , name, part] = url.pathname.split('/'), [from, to] = part.split('-').map(Number), f = await env.ASSETS.fetch(new URL('/packs/' + name, url)); if (!f.ok) return new Response('', { status: 404 });
       r = new Response((await f.arrayBuffer()).slice(from, to), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=604800' } });

@@ -90,9 +90,12 @@ function frame(now) {
     state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
-  if (now - lastUi > 500) { lastUi = now; drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
+  if (now - lastUi > 500) { lastUi = now; airNews(); drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
   if (app.walking) app.walk.step(now); else camera(now); if (ready) meFrame(now); tags(); rain(now); map.triggerRepaint();
 }
+// once per outage: an empty sky must not look like a quiet one
+let airTold = false;
+function airNews() { if (status.flights.ok) airTold = false; else if (ready && !airTold && status.flights.ok === false && clock.live && show.flights && !live.planes.length && !app.walking && $('say').hidden) { airTold = true; say(t('noair'), null, 12000); } }
 const find = s => s && (s.kind === 'tram' ? live.trams : s.kind === 'train' ? live.trains : s.kind === 'flight' ? live.planes : []).find(v => v.id === s.id);
 const spot = v => { if (v.path) { const o = v.path.at(v.s); return { x: o.x, y: o.y, z: o.z + 3, hdg: 90 - Math.atan2(o.dy, o.dx) * 180 / Math.PI }; } return { x: v.x, y: v.y, z: v.z, hdg: v.hdg }; };
 function camera(now) {
@@ -261,7 +264,7 @@ function runScene(k) {
     if (!v) return toast(t('notram')); live.trams = trams(simNow()); select({ kind: 'tram', id: v.id }); startFollow({ kind: 'tram', id: v.id }); }
   if (k === 'train') { const inside = x => { const o = x.path.at(x.s), l = toLngLat(o.x, o.y); return l[0] > -6.95 && l[0] < -6.7 && l[1] > 33.9 && l[1] < 34.12; }; let ms = simNow(), v = []; for (let i = 0; i < 720 && !v.length; i++) { v = trainsAt(ms + i * 12e4).filter(inside); if (v.length && i) setTime(ms + i * 12e4, 1, true); }
     if (!v.length) return toast(t('notrain')); live.trains = v; select({ kind: 'train', id: v[0].id }); startFollow({ kind: 'train', id: v[0].id }); }
-  if (k === 'flight') { goLive(); movePlanes(true); const v = live.planes.filter(p => p.alt > 0 && inView(p)).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0]; if (!v) return toast(t('noplane')); select({ kind: 'flight', id: v.id }); startFollow({ kind: 'flight', id: v.id }); }
+  if (k === 'flight') { goLive(); movePlanes(true); const v = live.planes.filter(p => p.alt > 0 && inView(p)).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0]; if (!v) return toast(t(status.flights.ok === false && !live.planes.length ? 'noair' : 'noplane')); select({ kind: 'flight', id: v.id }); startFollow({ kind: 'flight', id: v.id }); }
 }
 
 // --- search
