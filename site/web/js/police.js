@@ -11,6 +11,7 @@ import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
 import { edge, skins as around } from './police-edge.js';
 import { fountain, jet, skins as gateSkins } from './police-gate.js';
+import { crew } from './crew.js';
 import { emblem, pentagram } from './officers.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -98,7 +99,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
   // --- turning circle with two basins, and the emblem fountain by the avenue
   const jets = []; for (const s of [-1, 1]) { const P = [...range(13, i => { const a = PI * i / 12; return [Math.cos(a) * 13.5, 2.4 + Math.sin(a) * 9]; })].map(([x, v]) => [-5 + x, v * s]), g = (k, d) => new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, v]) => new THREE.Vector2(-5 + (x + 5) * k, s * 6 + (v - s * 6) * k))), { depth: d, bevelEnabled: false }).rotateX(-PI / 2); K.put('basin', g(1, .8), { z: -164, c: 0x2c2f38 }); K.put('blue', g(.93, .84), { z: -164, c: 0x3d5b7c }); for (let i = 0; i < 4; i++) jets.push([-14 + i * 6, .8, -164 - s * 5.6, 1, .9 + hash(i, s) * .3]); }
   jets.push(...fountain(THREE, K, [116, -281], { bx }));
-  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); poles.push(E.flag); flags(THREE, S, poles, { lite });
+  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); const tick = crew(THREE, S, E.people, { lite, own: true }); poles.push(E.flag); flags(THREE, S, poles, { lite });
   for (const [a, b] of [[88.2, 145.6]]) flat('bands', -26.6, 26.6, a, b, .06);
 
   // --- south of the avenue: plain volumes, and the minaret that shows above them in the photographs
@@ -145,7 +146,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
     bronze: [S.mat({ roughness: .38, metalness: .35, side: two }, 'vec3(1.,.88,.7)*.75'), 1], field: [pic(G.field, 'vec3(.9)')], blacktile: [S.mat({ map: G.black, roughness: .2, metalness: .15 }, 'vec3(.5)'), 1], rimtile: [S.mat({ map: G.rim, roughness: .3 }, GLOW.soft)], livery2: [pic(A.livery2, 'vec3(.3)', cut)],
     oLawn: [lit(lay(turf, 1, 'vec3(1.,.9,.7)*.04' + POOL + '*.45'))], oPave: [lit(lay(A.flags, 2, 'vec3(1.,.9,.7)*.08' + POOL))], oRoad: [lit(lay(A.asphalt, 3, 'vec3(1.,.88,.7)*.06' + POOL))], oGreen: [lit(lay(turf, 4, 'vec3(1.,.9,.7)*.05' + POOL + '*.45'))], mark: [lit(S.mat({ vertexColors: false, color: 0xe9e7e0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }, 'vec3(.1)' + POOL))], bands: [lit(lay(A.bands, 4, 'vec3(1.,.85,.62)*.1' + POOL + '*.6'))],
     oEarth: [lit(lay(turf, 1, 'vec3(1.,.9,.7)*.03' + POOL + '*.45'))], rim: [lit(lay(null, 7, 'vec3(.08)' + POOL + '*.6'))], kerb: [lit(lay(A.kerb, 7, 'vec3(.1)' + POOL))], rail: [S.mat({ vertexColors: false, color: 0x1d2126, roughness: .5 }, 'vec3(.3)'), 1], pickets: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.3')], palings: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.25')], hedge: [S.mat({ map: A.leaves }, 'vec3(1.,.85,.5)*.12'), 1], spray: [S.mat({ map: spray, alphaTest: .4, side: two }, 'vec3(1.,.8,.5)*.15')],
-    carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [pic(A.livery, 'vec3(.3)', cut)], hood: [pic(A.hood, 'vec3(.3)', cut)], figure: [S.mat({ roughness: .8 }, 'vec3(1.,.85,.6)*.35'), 1],
+    carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [pic(A.livery, 'vec3(.3)', cut)], hood: [pic(A.hood, 'vec3(.3)', cut)],
     stone: [S.mat({ map: ashlar }, GLOW.stone), 1], white: [S.mat({ map: panels, roughness: .6 }, GLOW.white), 1], grey: [S.mat({ roughness: .5, metalness: .2 }, GLOW.grey), 1], dark: [S.mat({ roughness: .35, metalness: .2 }, 'vec3(1.,.8,.6)*.2'), 1], roof: [S.mat({ side: two }, GLOW.grey), 1], brick: [S.mat({}, GLOW.stone), 1], turf: [S.mat({ map: turf }, 'vec3(1.,.9,.6)*.08')],
     win: [S.mat({ map: win, roughness: .18, metalness: .25, side: two }, GLOW.win)], curtain: [S.mat({ map: curtain, color: bright(1.5), roughness: .12, metalness: .3, side: two }, GLOW.curtain)], flag: [pic(gate, 'vec3(1.5)', { roughness: .2, color: bright(1.7) })], lattice: [S.mat({ map: lattice, side: two, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }, GLOW.lattice)], under: [pic(lattice, GLOW.soft)], pave: [S.mat({ map: slabs }, GLOW.soft)],
     emblem: [pic(shield(true), 'vec3(.8)', { ...cut, color: bright(1.4) })], shield: [pic(shield(false), GLOW.sign, cut)], motto: [pic(motto, 'vec3(.5)', { ...cut, color: bright(2.4) })], name: [pic(name, 'vec3(.5)', { ...cut, color: bright(2.4) })], street: [pic(street, GLOW.sign, cut)], hall: [pic(hall, 'vec3(.5)', { ...cut, color: bright(1.2) })], zellige: [pic(zellige(null, 1.25), 'vec3(.9)')], zel: [pic(zellige([2.4, 2.4]), 'vec3(.9)')], board: [S.mat({ color: 0xf3f2ee }, 'vec3(.9)')], flagcloth: [pic(flagcloth, 'vec3(1.,.85,.7)*.6', { color: bright(1.35) })],
@@ -154,5 +155,5 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
   S.many(jet(THREE), S.mat({ vertexColors: false, map: G.foam, transparent: true, depthWrite: false, side: two }, 'vec3(.9,.95,1.)*.7'), 'jets', jets.map((j, i) => [...j.slice(0, 5), j[5] ?? hash(i, 9) * 6.3]));
   for (const k of Object.keys(K.bins)) if (skins[k] && K.bins[k].p.length) { S.add(K.done(k), skins[k][0], k, skins[k][1]); delete K.bins[k]; }
   for (const [k, c] of [['beaconG', 0x2fe07a], ['beaconR', 0xff3b30]]) { S.lamp(K.done(k), c, 2); delete K.bins[k]; }
-  ground(THREE, K, S, { up, lawn: turf, grass: turf, pave: slabs, water: ripples }); S.update({}); return { group: S.g, update: S.update };
+  ground(THREE, K, S, { up, lawn: turf, grass: turf, pave: slabs, water: ripples }); S.update({}); return { group: S.g, update: o => { S.update(o); if (o.time) tick(o.time); } };
 }
