@@ -146,6 +146,6 @@ The full steps, the checks and the scripts are in `publish/PUBLISHING.md`. In sh
 
 ## Search engines
 
-- The site may be listed since January 2027. `web/robots.txt` and `web/sitemap.xml` name the pages `/`, `/fr` and `/ar`; the last two are made from `web/index.html` by `build/pages.mjs`. `/stats` and `/api/` answer with `noindex`.
+- The site may be listed since January 2027. `web/robots.txt` and `web/sitemap.xml` name the pages `/`, `/fr` and `/ar`; the last two are made from `web/index.html` by `build/pages.mjs`. `/stats` and `/api/` answer with `noindex`. `web/llms.txt` tells AI assistants what the map is and how far to trust it. None of these files may name a private page.
 - "© OpenStreetMap" stands on the map at all times (`#osm`): its licence asks for that. Do not cover or remove it.
 - `node test/search.cjs URL` checks both.
