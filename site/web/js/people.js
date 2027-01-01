@@ -23,22 +23,23 @@ const DOT = .5, BUSY = {  // share of the crowd for every second hour of the day
   sight: [0, 0, 0, 0, .1, .7, .8, .9, 1, .3, 0, 0], market: [.02, 0, 0, .04, .25, .7, .9, .9, 1, .8, .25, .06], avenue: [.08, .03, .02, .12, .45, .7, .85, .8, 1, .9, .5, .2], beach: [0, 0, 0, .04, .2, .5, .7, .9, 1, .25, .05, 0], marina: [.08, .02, 0, .04, .2, .45, .7, .7, .9, 1, .7, .3] };
 export const busy = (kind, ms) => { const h = secOfDay(ms) / 7200, l = BUSY[kind], i = Math.floor(h) % 12, f = h % 1; return l[i] * (1 - f) + l[(i + 1) % 12] * f; };
 
-function drawMask(city, c, T) {
+// drawn in small steps, a few milliseconds per frame
+function* drawMask(city, c, T) {
   const N = T / DOT, can = drawMask.can ||= Object.assign(document.createElement('canvas'), { width: N, height: N }), g = can.getContext('2d', { willReadFrequently: true }), X0 = c.x - T / 2, Y0 = c.y - T / 2, near = (x, y, r) => x > X0 - r && x < X0 + T + r && y > Y0 - r && y < Y0 + T + r;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.setTransform(1 / DOT, 0, 0, 1 / DOT, -X0 / DOT, -Y0 / DOT); g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = .3; g.lineJoin = 'round';
-  const { P, K, I } = c.tri; g.beginPath(); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, k = K[I[i] * 2]; if (k !== 2 && k !== 4 && k !== 5 || P[a + 2] < .9) continue; g.moveTo(P[a], P[a + 1]); g.lineTo(P[b], P[b + 1]); g.lineTo(P[d], P[d + 1]); g.closePath(); } g.fill(); g.stroke();
+  const { P, K, I } = c.tri; g.beginPath(); for (let i = 0; i < I.length; i += 3) { if (i % 4500 === 4497) { g.fill(); yield; g.beginPath(); } const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, k = K[I[i] * 2]; if (k !== 2 && k !== 4 && k !== 5 || P[a + 2] < .9) continue; g.moveTo(P[a], P[a + 1]); g.lineTo(P[b], P[b + 1]); g.lineTo(P[d], P[d + 1]); g.closePath(); } g.fill(); yield;
   const poly = p => { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.closePath(); g.fill(); };
   if (near(HX + 40, HY - 90, 160)) { poly([[-66, 15], [66, 15], [66, 172], [-66, 172]].map(p => fromHassan(...p))); g.fillStyle = '#000'; const dot = (x, z, r) => { g.beginPath(); g.arc(...fromHassan(x, z), r, 0, TAU); g.fill(); }; for (const l of columnField()) for (const q of l) dot(q[0], q[2], 1.35); for (const x of [-21, 21]) dot(x, 160, 6.4); for (const x of [-61.1, -34.1, 39.9, 66.9]) for (let z = 19; z < 160; z += 28) dot(x, z + .1, .6); g.fillStyle = '#fff'; }
   if (near(-740, 1290, 140)) poly(SAND); for (const d of DECKS) if (near(...d.poly[0], 300)) poly(d.poly);
   g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = .9;
-  for (const t of city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - c.x, t.org[1] - c.y) > 2200) continue; const { B, V, Rr } = t.pick, [ox, oy] = t.org; let q = 0, v = 0; g.beginPath(); for (let b = 0; b < t.n; b++) for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (near(V[v * 2] / 10 + ox, V[v * 2 + 1] / 10 + oy, 90)) { for (let i = 0; i < n; i++) { const x = V[(v + i) * 2] / 10 + ox, y = V[(v + i) * 2 + 1] / 10 + oy; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); } v += n; } g.fill('evenodd'); g.stroke(); }
-  const box = (x, y, a, l, w) => { const C = Math.cos(a), S = Math.sin(a); poly([[-l, -w], [l, -w], [l, w], [-l, w]].map(([u, v]) => [x + u * C - v * S, y + u * S + v * C])); };
+  for (const t of city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - c.x, t.org[1] - c.y) > 2200) continue; const { B, V, Rr } = t.pick, [ox, oy] = t.org; let q = 0, v = 0; g.beginPath(); for (let b = 0; b < t.n; b++) { if (b % 900 === 899) { g.fill('evenodd'); g.stroke(); yield; g.beginPath(); } for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (near(V[v * 2] / 10 + ox, V[v * 2 + 1] / 10 + oy, 90)) { for (let i = 0; i < n; i++) { const x = V[(v + i) * 2] / 10 + ox, y = V[(v + i) * 2 + 1] / 10 + oy; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); } v += n; } } g.fill('evenodd'); g.stroke(); yield; }
+  yield; const box = (x, y, a, l, w) => { const C = Math.cos(a), S = Math.sin(a); poly([[-l, -w], [l, -w], [l, w], [-l, w]].map(([u, v]) => [x + u * C - v * S, y + u * S + v * C])); };
   for (const q of c.cars) box(q[0], q[1], q[3], 2.5, 1.25); if (c.fronts) { const [a, s] = c.fronts; for (let i = 0; i < a.length; i += 4) box(a[i], a[i + 1], a[i + 3], s[i] / 2 + .4, s[i + 1] / 2 + .4); }
   for (const w of city.woods?.cells || []) if (near(w.x, w.y, 400)) for (let i = 0; i < w.n; i++) { const k = i * 4; if (near(w.at[k], w.at[k + 1], 1)) { g.beginPath(); g.arc(w.at[k], w.at[k + 1], .7, 0, TAU); g.fill(); } }
   g.lineWidth = 3.4; for (const l of city.wallData?.w || []) if (near(l[0][0], l[0][1], 700)) { g.beginPath(); l.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }
   if (near(PX, PY, 60)) poly([[-52, -1], [52, -1], [52, 38], [-52, 38]].map(([u, v]) => [PX + u * PC + v * PS, PY + u * PS - v * PC]));   // the Parliament's garden stays empty
   for (const [x, y, r] of KEEP) if (near(x, y, r)) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-  const d = g.getImageData(0, 0, N, N).data, o = new Uint8Array(N * N); for (let i = 0; i < o.length; i++) o[i] = d[i * 4] > 150 ? 1 : 0; return o;
+  yield; const o = new Uint8Array(N * N); for (let y = 0; y < N; y += 80) { const d = g.getImageData(0, y, N, 80).data, f = y * N; for (let i = 0; i < N * 80; i++) o[f + i] = d[i * 4] > 150 ? 1 : 0; yield; } return o;
 }
 
 // --- figures: x ahead, feet on z = 0. part: 0 body, 1 2 legs, 3 4 arms, 5 long skirt. tone: 0 top, 1 below, 2 skin, 3 hair or scarf, 4 shoes, 5 bag
@@ -105,8 +106,11 @@ export class People {
   level(x, y) { if (onHassan(x, y)) return HZ; for (const d of DECKS) if (inside(d.poly, x, y)) return d.z; return this.city.streets.surface(x, y)?.z ?? earth(x, y) + .02; }
   // keep the pictures of walkable ground up to date, one at a time
   chart(x, y, R) {
-    const s = this.city.streets, T = this.T, now = performance.now(); if (!T || now < (this.nextChart || 0)) return; let n = 0; for (const t of this.city.city.tiles.values()) if (t.g) n++; const sig = n * 1000 + (this.city.woods?.cells?.length || 0) * 10 + DECKS.length + KEEP.length;
-    for (let i = Math.floor((x - R) / T); i <= Math.floor((x + R) / T); i++) for (let j = Math.floor((y - R) / T); j <= Math.floor((y + R) / T); j++) { const id = i + '_' + j, c = s.cells.get(id), m = this.masks.get(id); if (!c?.g || !c.tri || m && m.c === c && m.sig === sig) continue; this.masks.set(id, { c, sig, a: drawMask(this.city, c, T) }); this.nextChart = now + (m ? 700 : 60); this.area = null; return; }
+    const s = this.city.streets, T = this.T, now = performance.now(); if (!T) return;
+    if (this.job) { const { it, id, c, sig } = this.job; let r; do r = it.next(); while (!r.done && performance.now() - now < 3); if (r.done) { this.job = null; if (s.cells.get(id) === c) { this.masks.set(id, { c, sig, a: r.value }); this.area = null; } } return; }
+    if (now < (this.nextChart || 0)) return; let n = 0; for (const t of this.city.city.tiles.values()) if (t.g) n++; const sig = n * 1000 + (this.city.woods?.cells?.length || 0) * 10 + DECKS.length + KEEP.length; if (sig !== this.sig) { this.sig = sig; this.calm = now + 1200; }   // while the map is still loading, wait with the second drawing
+    for (let i = Math.floor((x - R) / T); i <= Math.floor((x + R) / T); i++) for (let j = Math.floor((y - R) / T); j <= Math.floor((y + R) / T); j++) { const id = i + '_' + j, c = s.cells.get(id), m = this.masks.get(id); if (!c?.g || !c.tri || m && m.c === c && (m.sig === sig || now < this.calm)) continue; this.job = { it: drawMask(this.city, c, T), id, c, sig }; return; }
+    this.nextChart = now + 400;
     for (const [id, m] of this.masks) if (Math.hypot(m.c.x - x, m.c.y - y) > 900) this.masks.delete(id);
   }
   // how far the way is clear, in steps of half a metre
