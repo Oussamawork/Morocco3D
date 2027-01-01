@@ -5,6 +5,7 @@ import { U, LIGHT, flatShadow } from './city.js';
 import { state, show } from './scene.js';
 import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
+import { archeoBed } from './archeo-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 
@@ -27,8 +28,8 @@ export function earth(x, y) { const [a, b] = relief12(x, y), u = a * 256, v = b 
 export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, y1), b = relief12(x1, y0), L = []; for (let i = Math.floor(a[0] - .01); i <= b[0] + .01; i++) for (let j = Math.floor(a[1] - .01); j <= b[1] + .01; j++) L.push(loadRelief(level, i, j)); return (await Promise.all(L)).every(Boolean); }
 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
-const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+const GARDEN = toLocal(...AT), BED = archeoBed(), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it; nor in the front garden of the History Museum (archeo.js)
+  FADE = `uniform vec2 fade; bool museum(vec2 p){ p-=vec2(${BED[0].toFixed(2)},${BED[1].toFixed(2)}); vec2 c=vec2(${BED[2].toFixed(5)},${BED[3].toFixed(5)}); float x=dot(p,c),z=p.x*c.y-p.y*c.x; return z<9.25&&z>-3.&&x>-14.9&&x<9.4; } bool garden(vec2 p){ if(museum(p)) return true; p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
