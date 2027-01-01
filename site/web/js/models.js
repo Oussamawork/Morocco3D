@@ -62,7 +62,7 @@ function stadium() {                                            // Prince Moulay
 }
 export const LANDMARKS = [
   { id: 'hassan', at: [-6.82279, 34.02414], fixed: 1, build: hassan, z: 28.6, h: 44 }, { id: 'mausoleum', at: [-6.82143, 34.02266], build: mausoleum, z: 29.4, h: 26 },
-  { id: 'tower', at: [-6.80501, 34.01909], build: towerM6, z: 2, h: 250 }, { id: 'theatre', at: [-6.81505, 34.02553], build: theatre, z: 1.4, h: 34 },
+  { id: 'tower', at: [-6.80501, 34.01909], build: towerM6, z: 2, h: 250 }, { id: 'theatre', at: [-6.81505, 34.02553], build: theatre, z: 1.4, h: 34, also: ['Grand Théâtre de Rabat', 'Grand Theatre', 'المسرح الكبير بالرباط'] },
   { id: 'stadium', at: [-6.88907, 33.95979], build: stadium, z: 23.3, h: 40 }, { id: 'lighthouse', at: [-6.8444047, 34.0314721], h: 33, also: ['Borj Sirat', 'Phare'] }, { id: 'rottembourg', at: [-6.850878, 34.024909], h: 16, also: ['Fort Hervé', 'Borj El Kebir'] }, { id: 'kasralbahr', at: [-6.8545618, 34.0206634], h: 18, also: ['Kasr Al Bahr', 'Marie Feuillet', 'Palais de la Mer'] },
   { id: 'udayas', at: [-6.8362, 34.0316], h: 22 }, { id: 'marina', at: [-6.8219, 34.02946], h: 12 },
   { id: 'medina', at: [-6.8362, 34.0258], h: 16 }, { id: 'rabatville', at: [-6.8362, 34.0162], h: 18 }, { id: 'agdal', at: [-6.857393, 34.001202], h: 23 },
@@ -78,6 +78,7 @@ export const LANDMARKS = [
   { id: 'benachir', at: [-6.831489, 34.042673], h: 11 }, { id: 'aqueducsale', at: [-6.816202, 34.047688], h: 12, also: ['Sour El Kouas', 'Sour El Akouas', 'Sour Laqwas'] }, { id: 'horloge', at: [-6.8181, 34.034698], h: 13 },
   { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
   { id: 'bankmaroc', at: [-6.836388, 34.019371], h: 19 }, { id: 'poste', at: [-6.836906, 34.019515], h: 15 },
+  { id: 'parc', at: [-6.83071, 34.00146], h: 8, land: 17.2, face: 222, also: ['Hassan II Park', 'Parc Hassan 2'] },
   { id: 'mmvi', at: [-6.83288, 34.01523], h: 17 }, { id: 'bnrm', at: [-6.8420605, 34.0085193], h: 37 }, { id: 'essais', at: [-6.8489835, 34.0093598], h: 12 }, { id: 'archeo', at: [-6.831595, 34.013806], h: 12 },
 ];
 

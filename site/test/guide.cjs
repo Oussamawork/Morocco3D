@@ -7,7 +7,7 @@ const only=process.argv[4],run=async(name,opt,body)=>{if(only&&only!==name)retur
  const txt=s=>p.locator(s).innerText(),pic=async n=>{if(dir){await p.waitForTimeout(3500);await p.screenshot({path:`${dir}/${name}-${n}.png`})}};
  await body(p,txt,pic,x);T(name+': no page errors',!errs.length,errs.slice(0,3));await x.close()};
 await run('desktop',{viewport:{width:900,height:620},geolocation:{longitude:-6.8229,latitude:34.0237},permissions:['geolocation']},async(p,txt,pic)=>{
- for(const [q,n] of [['stade','Prince Moulay'],['stadium','Prince Moulay'],['ملعب','Prince Moulay'],['theatre','Grand Th']]){await p.fill('#q',q);await p.waitForTimeout(150);T('search '+q+': best known first',(await p.locator('#hits li').first().innerText()).includes(n),await txt('#hits'))}await p.fill('#q','');await p.locator('#q').blur();
+ for(const [q,n] of [['stade','Prince Moulay'],['stadium','Prince Moulay'],['ملعب','Prince Moulay'],['theatre','Royal Theatre'],['grand theatre','Royal Theatre'],['المسرح الكبير','Royal Theatre']]){await p.fill('#q',q);await p.waitForTimeout(150);T('search '+q+': best known first',(await p.locator('#hits li').first().innerText()).includes(n),await txt('#hits'))}await p.fill('#q','');await p.locator('#q').blur();
  for(const q of ['kasbah','stadium','grand théâtre']){await p.fill('#q',q);await p.waitForTimeout(150);const n=(await p.locator('#hits li span').allInnerTexts()).map(x=>x.split(',')[0].toLowerCase());T('search '+q+': listed once',n.length>0&&new Set(n).size===n.length,n)}await p.fill('#q','');await p.locator('#q').blur();
  T('guide opens first',/Stadiums/.test(await txt('#panel')));await pic('home');
  await p.click('[data-go=stadiums]');T('four stadiums',await p.locator('#panel [data-p]').count()===4);
