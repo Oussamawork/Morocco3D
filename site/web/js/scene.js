@@ -41,7 +41,7 @@ export class CityLayer {
     this.r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false;
     this.key = new THREE.DirectionalLight(0xffffff, 2); this.sky = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a60, 1.2); this.sky.position.set(0, 0, 1);
     this.scene.add(this.key, this.key.target, this.sky);
-    this.city = new City(this.q); this.city.marks = () => this.closeups?.length + (this.nightly?.lanes ? .5 : 0); this.city.ways = () => this.nightly?.lanes && [...this.nightly.lanes.map(l => [l.p, 2.4]), ...(this.roads || []).map(r => [r.path.p, 6])]; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
+    this.city = new City(this.q); this.city.warm = o => this.r.compileAsync(o, this.camera, this.scene); this.city.marks = () => this.closeups?.length + (this.nightly?.lanes ? .5 : 0); this.city.ways = () => this.nightly?.lanes && [...this.nightly.lanes.map(l => [l.p, 2.4]), ...(this.roads || []).map(r => [r.path.p, 6])]; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
     this.vehicles();
     this.landmarks();
     this.sunDisc();
@@ -116,6 +116,8 @@ export class CityLayer {
     }
   }
   heritage(walls, mins, decks) {
+    // Badr mosque in Agdal: one minaret, on its own outline (city.js leaves that block out)
+    { const i = mins.findIndex(m => Math.hypot(m[0] + 1889, m[1] + 2348) < 3); if (i >= 0) mins.splice(i, 1); const m = mins.find(m => Math.hypot(m[0] + 1893, m[1] + 2397) < 3); if (m) m.splice(0, 6, -1894.1, -2402.1, 33.7, 36, 7.4, -.39); }
     this.wallData = walls; this.minData = mins;
     const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
     const m6 = decks.filter(d => d.k === 'motorway' && Math.abs(d.p[0][0] + 6.7597) < 4e-4 && d.p[0][1] > 33.93 && d.p[0][1] < 33.945); const prof = m6[0] ? [...m6[0].p].sort((a, b) => a[1] - b[1]) : null;
