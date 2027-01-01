@@ -56,7 +56,7 @@
     en: ['Building the city', 'Part of the page did not arrive. Check your connection and try again.', 'This browser is too old for the 3D map. Update it, or open the page in another one. An iPhone or iPad needs iOS 16.4 or newer.', 'Try again'],
     fr: ['Construction de la ville', "Une partie de la page n'est pas arrivée. Vérifiez votre connexion et réessayez.", 'Ce navigateur est trop ancien pour la carte 3D. Mettez-le à jour ou ouvrez la page dans un autre. Un iPhone ou un iPad demande iOS 16.4 ou plus récent.', 'Réessayer'],
     ar: ['جار بناء المدينة', 'لم يصل جزء من الصفحة. تحقق من الاتصال ثم حاول مجددا.', 'هذا المتصفح قديم ولا يستطيع عرض الخريطة ثلاثية الأبعاد. حدثه أو افتح الصفحة في متصفح آخر. يحتاج iPhone وiPad إلى iOS 16.4 أو أحدث.', 'حاول مجددا'] };
-  try { l = localStorage.getItem('rl.lang') || ''; } catch (e) { /* private window */ }
+  l = location.pathname.slice(1); if (!S[l]) try { l = localStorage.getItem('rl.lang') || ''; } catch (e) { /* private window */ }   // /fr and /ar say their language
   if (!S[l]) l = (navigator.language || 'en').slice(0, 2); if (!S[l]) l = 'en';
   d.documentElement.lang = l; d.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; d.getElementById('loadt').textContent = S[l][0];
   window.noMap = function (text, final) {                            // final: trying again would not help
