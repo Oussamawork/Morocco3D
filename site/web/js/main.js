@@ -264,7 +264,7 @@ const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moul
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
 // Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name and kind twice within about 600 m.
 function distinct(list) {
-  const own = new Set(LANDMARKS.flatMap(l => Object.values(PLACES[l.id]).map(v => fold(v[0])))), seen = new Map();
+  const own = new Set(LANDMARKS.flatMap(l => [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []].map(fold))), seen = new Map();
   return list.filter(([n, c, x, y]) => { const k = fold(n.split(',')[0]).trim(); if (COPIES.has(n) || own.has(k) || k === 'kasbah des gnaouas' && y < 34.05) return false;   // that kasbah is in Sale; the second entry sits in Rabat
     const at = seen.get(k) || []; if (at.some(([u, v, d]) => { const m = Math.hypot((u - x) * 92, (v - y) * 111); return m < .15 || d === c && m < .6; })) return false; seen.set(k, [...at, [x, y, c]]); return true; });
 }
@@ -286,9 +286,9 @@ $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key ==
 ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, the gardens of the villas, the ground of empty plots and the walls round them, and the shop fronts, goods and wooden roofs of the medina and its central market are illustration.');
 ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, jardins des villas, sol des terrains vides et murs qui les entourent, devantures, marchandises et toits en bois de la médina et du marché central sont des illustrations.");
 ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وحدائق الفيلات وأرضية القطع الفارغة وأسوارها وواجهات الدكاكين والسلع والسقوف الخشبية في المدينة العتيقة والسوق المركزي رسم توضيحي.');
-ABOUT.en[6] += ' The park between the Grand Théâtre and the Moulay Youssef bridge is assumed in part: satellite pictures still show a building site there.';
-ABOUT.fr[6] += " Le parc entre le Grand Théâtre et le pont Moulay Youssef est en partie supposé : les photos satellite y montrent encore un chantier.";
-ABOUT.ar[6] += ' المنتزه بين المسرح الكبير وجسر مولاي يوسف مفترض جزئيا: صور الأقمار الصناعية ما زالت تظهر ورشا هناك.';
+ABOUT.en[6] += ' The park between the Royal Theatre and the Moulay Youssef bridge is assumed in part: satellite pictures still show a building site there.';
+ABOUT.fr[6] += " Le parc entre le Théâtre Royal et le pont Moulay Youssef est en partie supposé : les photos satellite y montrent encore un chantier.";
+ABOUT.ar[6] += ' المنتزه بين المسرح الملكي وجسر مولاي يوسف مفترض جزئيا: صور الأقمار الصناعية ما زالت تظهر ورشا هناك.';
 const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
 app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : map.getZoom() < 15 ? 157 : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
 const FIRST_WALK = [-6.8362, 34.01845]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);

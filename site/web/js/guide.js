@@ -62,7 +62,7 @@ const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b
 export const FIRST = { stadium: 2, theatre: 1 };       // the place most visitors mean when several names match equally well
 function lookup(q) {
   q = fold(q.trim()); if (q.length < 2) return []; const o = [], add = (names, v, w) => { let b = 9; for (const n of names) { const f = fold(n), i = f.indexOf(q); if (i >= 0) b = Math.min(b, i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2); } if (b === 1 && FIRST[v.id]) b = 0; if (b < 9) o.push([b + w, v]); };
-  for (const l of app.marks) add(Object.values(PLACES[l.id]).map(x => x[0]), mark(l.id), -2);
+  for (const l of app.marks) add([...Object.values(PLACES[l.id]).map(x => x[0]), ...l.also || []], mark(l.id), -2);
   for (const n of Object.keys(STATIONS)) if (!/Ville|Agdal/.test(n)) add([n, stopName('ar', n)], station(n), -1.5);
   for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1); for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
   return o.sort((a, b) => a[0] - b[0] || (FIRST[b[1].id] || 0) - (FIRST[a[1].id] || 0) || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);

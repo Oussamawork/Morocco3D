@@ -1,4 +1,4 @@
-// Grand Théâtre de Rabat (Zaha Hadid Architects) with its forecourt and the lawn amphitheatre. Metres from the landmark, x = east, y up, z = south.
+// Théâtre Royal de Rabat, until its opening known as Grand Théâtre de Rabat (Zaha Hadid Architects) with its forecourt and the lawn amphitheatre. Metres from the landmark, x = east, y up, z = south.
 // The plan is traced from a scaled top view; heights are read from photographs, so they are estimates (about 32 m to the roof).
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms, mix, clamp } from './shapes.js';

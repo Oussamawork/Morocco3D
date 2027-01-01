@@ -1,4 +1,4 @@
-// The plots between the Grand Théâtre de Rabat, the road and the Moulay Youssef bridge. On the satellite photo they are red earth and a building site; here they are drawn as a calm park.
+// The plots between the Théâtre Royal de Rabat, the road and the Moulay Youssef bridge. On the satellite photo they are red earth and a building site; here they are drawn as a calm park.
 // Frame as in theatre.js: metres from the landmark, x east, y up, z south; the lists below are [east, north].
 // Mapped (OpenStreetMap, ODbL): the outlines of the plots, the garden beside the theatre, the tracks and the car park on the site, the grounds and the pitch of the Académie.
 // Assumed: that the building site and the empty plots are lawn, every path in PATHS, the round place, all trees, the lamps and the fence. Correct this once pictures of the finished quarter are published.
