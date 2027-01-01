@@ -40,6 +40,7 @@ export const PLACES = {
   archeo: { en: ['History Museum', 'Volubilis bronzes and Roman finds'], fr: ["Musée de l'Histoire", 'Bronzes de Volubilis et vestiges romains'], ar: ['متحف التاريخ والحضارات', 'برونزيات وليلي ولقى رومانية'] },
   theatremv: { en: ['Mohammed V Theatre', 'National theatre, opened in 1962'], fr: ['Théâtre Mohammed V', 'Théâtre national, ouvert en 1962'], ar: ['مسرح محمد الخامس', 'المسرح الوطني، افتتح سنة 1962'] },
   bankmaroc: { en: ['Bank Al-Maghrib', 'The central bank, on Avenue Mohammed V'], fr: ['Bank Al-Maghrib', 'La banque centrale, avenue Mohammed V'], ar: ['بنك المغرب', 'البنك المركزي، شارع محمد الخامس'] },
+  poste: { en: ['Central Post Office', 'On Avenue Mohammed V'], fr: ['Poste centrale', 'Sur l’avenue Mohammed V'], ar: ['البريد المركزي', 'بشارع محمد الخامس'] },
   medersa: { en: ['Marinid Medersa', 'Koranic college of Salé, 14th century'], fr: ['Médersa mérinide', 'Collège coranique de Salé, XIVe siècle'], ar: ['المدرسة المرينية', 'مدرسة من القرن الرابع عشر بسلا'] },
   mosqueesale: { en: ['Great Mosque of Salé', 'Almohad mosque in the old town'], fr: ['Grande Mosquée de Salé', 'Mosquée almohade de la vieille ville'], ar: ['المسجد الأعظم بسلا', 'مسجد موحدي بالمدينة العتيقة'] },
   mosqueerabat: { en: ['Great Mosque of Rabat', 'At the edge of the medina'], fr: ['Grande Mosquée de Rabat', 'En lisière de la médina'], ar: ['الجامع الكبير بالرباط', 'بمحاذاة المدينة العتيقة'] },
