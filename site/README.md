@@ -6,7 +6,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/agdal-far.js` and `web/js/agdal.js` Rabat Agdal station, in the same two steps.
 - `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
-- `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
+- `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers on the forecourt are an illustration. Nothing about how the place is really guarded belongs in it.
 - `web/js/police-far.js` and `web/js/police.js` the police headquarters in Hay Riad in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
 - `web/js/mmvi-far.js` and `web/js/mmvi.js` the Mohammed VI Museum of modern art in the same two steps. The pictures behind its arches and the sculptures are invented; the first lines name what else is assumed.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.

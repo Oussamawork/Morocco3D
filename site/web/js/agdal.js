@@ -4,6 +4,7 @@
 // Not visible in them and therefore assumed: the north-east side, the front towards Agdal (a plainer copy), the roof with its skylight, the part above the tracks, and most of the inside.
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms } from './shapes.js';
+import { POSTS } from './agdal-far.js';
 
 const PI = Math.PI, H = 22.5, UNDER = 19, FLOOR = 7.9, GX = 86, L0 = -8.6, L1 = 19.5, NE = -23, SW = 36.6;
 const PALE = 0xd6d4ce, WHITE = 0xf0eee8, DARK = 0x2c3234, hash = i => { const s = Math.sin(i * 127.1 + 4.1) * 43758.5453; return s - Math.floor(s); };
@@ -57,9 +58,13 @@ export function buildAgdal(THREE, { near = true, site = null } = {}) {
   for (const [x, v, w, d, h] of [[63, 27, 7, 6, 2.6], [-66.5, 29.5, 7, 6, 2.6], [30, -18, 12, 5, 1.5], [-20, -18, 12, 5, 1.5], [-70, -14, 9, 6, 1.8]]) bx('roof', x - w / 2, x + w / 2, v - d / 2, v + d / 2, H, H + h, 0xc6c4be);
   bx('steel', 92, 92.12, 3.5, 3.62, H, H + 6, 0xd8d8d8); K.put('flag', SH([0, 1].map(j => Array.from({ length: 7 }, (_, i) => [92 + i * .05, H + 5.9 - j * 1.9 + Math.sin(i * 1.1) * .07, -3.6 + i * .46]))), { c: 0xc1272d });
 
+  // --- the paving goes on under the roof up to the doors; the three basins stand in low steps of black stone
+  for (const [x0, x1, v0, v1] of [[GX - .2, 96.3, NE - 8, 38.6], [44, GX - .2, NE - 8, NE]]) bx('deck', x0, x1, v0, v1, -.6, .12, 0x94959a);
+  for (const [x, v] of [[126.7, -3.5], [156.1, -3.8], [185.1, -4]]) for (const [o, w, y] of [[1.3, .8, .24], [.5, .9, .46]]) { const a = x - o, b = x + 20.8 + o, c = v - o, d = v + 12.8 + o; for (const r of [[a, b, c, c + w], [a, b, d - w, d], [a, a + w, c + w, d - w], [b - w, b, c + w, d - w]]) bx('rim', ...r, -.4, y, 0x3c4043); }
+
   // --- on the forecourt, which streets.js draws from the map: rows of palms and tall lamps
   const P = []; for (let i = 0; i < 9; i++) { P.push([104 + i * 12.6, 0, -25.4, 1], [110 + i * 12.6, 0, -30.4, .9]); if (i < 7) P.push([126 + i * 13, 0, 30.5, .95]); } palms(THREE, K, S, near ? P : P.filter((_, i) => i % 2));
-  for (const [x, v] of [[118, -6], [150, -6], [182, -6], [118, 21.5], [150, 21.5], [182, 21.5]]) { K.put('steel', K.lathe([[0, 0], [.16, 0], [.09, 12], [0, 12]], 6), { x, z: -v, c: 0x7c8285 }); if (near) for (let k = 0; k < 4; k++) S.lamp(new THREE.BoxGeometry(.5, .22, .3).translate(x + (k % 2 ? .4 : -.4), 9.4 + k * .6, -v), 0xfff3dc, 1); }
+  for (const [x, v] of POSTS) { K.put('steel', K.lathe([[0, 0], [.16, 0], [.09, 12], [0, 12]], 6), { x, z: -v, c: 0x7c8285 }); if (near) for (let k = 0; k < 4; k++) S.lamp(new THREE.BoxGeometry(.5, .22, .3).translate(x + (k % 2 ? .4 : -.4), 9.4 + k * .6, -v), 0xfff3dc, 1); }
 
   // --- surfaces
   const ink = (w, h, size, draw) => canvas(THREE, w, h, (g, W, Q) => { g.clearRect(0, 0, W, Q); draw(g, W, Q); }, size);
@@ -70,9 +75,11 @@ export function buildAgdal(THREE, { near = true, site = null } = {}) {
   const net = ink(128, 128, [1, 1], g => { g.strokeStyle = '#5f8f86'; g.lineWidth = 9; for (const p of [[[0, 0], [64, 128], [128, 0], [0, 0]], [[0, 128], [64, 0], [128, 128]]]) { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.stroke(); } });
   const frame = canvas(THREE, 128, 128, (g, w, h) => { g.fillStyle = '#9fc0c4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f1ec'; g.lineWidth = 7; for (const p of [[[0, 0], [128, 128]], [[0, 128], [128, 0]], [[0, 0], [128, 0]], [[0, 0], [0, 128]]]) { g.beginPath(); g.moveTo(...p[0]); g.lineTo(...p[1]); g.stroke(); } }, [1, 1]);
   const over = { vertexColors: false, color: 0xffffff, side: two, alphaTest: .4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+  // streets.js draws its paving a little closer to the eye than it lies: the low steps must come along, or they would vanish
+  const near1 = S.mat({ roughness: .45 }), was = near1.onBeforeCompile; near1.onBeforeCompile = s => { was(s); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 e=eye-mvPosition.xyz; gl_Position=projectionMatrix*vec4(mvPosition.xyz+normalize(e)*min(3.5,.02*length(e)+.1),1.); }'); }; near1.customProgramCacheKey = () => 'agdal-rim';
   const skins = {
     panel: [S.mat({ map: slabs, side: two }, DAY.wall), 1], under: [S.mat({}, DAY.under)], roof: [S.mat({}), 0], dark: [S.mat({ roughness: .4, side: two }, 'vec3(1.,.9,.7)*.25')], steel: [S.mat({ roughness: .5 }, 'vec3(1.,.95,.85)*.3')], deck: [S.mat({}, DAY.under), 1], back: [S.mat({}, DAY.floor)], hall: [S.mat({ side: two }, DAY.hall), 1], flag: [S.mat({ side: two }, 'vec3(.5)')],
-    glowing: [S.mat({}, 'vec3(1.2)')],
+    ...site && { rim: [near1] }, glowing: [S.mat({}, 'vec3(1.2)')],
     hex: [S.mat({ ...over, map: comb, color: WHITE }, DAY.screen)], lace: [S.mat({ ...over, map: net }, DAY.screen)], sky: [S.mat({ map: frame, vertexColors: false, side: two, roughness: .2 }, 'vec3(1.,.95,.8)*.8')],
     'cut0.3': [S.mat({ ...over, map: tri(0) }, '0.')], cut1: [S.mat({ ...over, map: tri(1) }, '0.')], cut2: [S.mat({ ...over, map: tri(2) }, '0.')],
   };
