@@ -15,7 +15,7 @@ const lonlat = (x, y) => { const X = x / SHRINK + ORIGIN[0] / 180 * PI * M0, Y =
 
 // --- from afar. squares: x0, y0, x1, y1 of web/streets
 const PICTURES = [{ id: 'univ', sq: [-9, -16, -6, -13] }, { id: 'zaid', sq: [-13, -17, -11, -15] }, { id: 'moulay', sq: [-11, -5, -9, -3] }];
-const KIND = ['#5c6064', '#8f8c84', '#a9a399', '#5f7a3a', '#b7a37f', '#8a8378', '#3f7484', '#a98d66'], ORDER = [7, 3, 4, 2, 5, 1, 0, 6];
+const KIND = ['#5c6064', '#8f8c84', '#a9a399', '#5f7a3a', '#b7a37f', '#8a8378', '#3f7484', '#a98d66'];
 async function picture(map, { id, sq: [x0, y0, x1, y1] }, light) {
   const ix = await (await grab('streets/index.json')).json(), has = new Set(ix.has.map(h => h.join('_'))), T = ix.tile, k = light ? 1.1 : 1.9, W = (x1 - x0 + 1) * T, H = (y1 - y0 + 1) * T, want = []; for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) if (has.has(i + '_' + j)) want.push([i, j]); if (!want.length) return;
   const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d'), P = KIND.map(() => new Path2D()), px = (x, y) => [(x - x0 * T) * k, (H - y + y0 * T) * k], zebra = [], cars = [], files = await Promise.all(want.map(async ([i, j]) => (await grab(`streets/${i}_${j}.json?e=${ix.v || 0}`)).json()));
@@ -24,9 +24,13 @@ async function picture(map, { id, sq: [x0, y0, x1, y1] }, light) {
     for (const [kind, , dx, dy, di] of D.g) { let x = 0, y = 0, q = 0; const V = dx.map((v, n) => at(x += v, y += dy[n])), p = P[kind]; for (let n = 0; n < di.length; n += 3) { const a = V[q += di[n]], b = V[q += di[n + 1]], d = V[q += di[n + 2]]; p.moveTo(...a); p.lineTo(...b); p.lineTo(...d); p.closePath(); } }
     for (const m of D.m) zebra.push([m[0], at(m[1], m[2]), at(m[3], m[4]), m[5] / 100]); for (const [x, y, a] of D.c) cars.push([...at(x, y), a]); if (n_ % 4 === 3) await new Promise(r => setTimeout(r));
   }
-  if (id === 'univ') { const [ox, oy] = [SITES[0].at, SITES[1].at].map(a => a), lawn = (poly, at, col) => { const p = new Path2D(); poly.forEach((q, n) => { const [X, Y] = local(at), v = px(X + q[0], Y + q[1]); n ? p.lineTo(...v) : p.moveTo(...v); }); p.closePath(); g.fillStyle = col; g.fill(p); g.strokeStyle = col; g.lineWidth = 3 * k; g.stroke(p); }, C = Math.cos(IBNSINA.turn), S = Math.sin(IBNSINA.turn); lawn(LAWN.map(([x, v]) => [x * C - v * S, x * S + v * C]), ox, KIND[3]); lawn(SITES[1].poly, oy, KIND[2]); }   // the models bring their own ground there when you are near
-  for (const n of ORDER) { g.fillStyle = KIND[n]; g.fill(P[n]); } g.globalCompositeOperation = 'source-atop';
+  // the hospital models bring their own ground when you are near: until then, lawn and paving stand in for it
+  const base = (poly, at, col) => { const p = new Path2D(), [X, Y] = local(at); poly.forEach((q, n) => { const v = px(X + q[0], Y + q[1]); n ? p.lineTo(...v) : p.moveTo(...v); }); p.closePath(); g.fillStyle = g.strokeStyle = col; g.fill(p); g.lineWidth = 3 * k; g.stroke(p); }, C = Math.cos(IBNSINA.turn), S = Math.sin(IBNSINA.turn);
+  if (id === 'univ') base(LAWN.map(([x, v]) => [x * C - v * S, x * S + v * C]), SITES[0].at, KIND[3]);
+  const fill = L => { g.globalCompositeOperation = 'source-over'; for (const n of L) { g.fillStyle = KIND[n]; g.fill(P[n]); } g.globalCompositeOperation = 'source-atop'; };
+  fill([7, 3]);
   for (let n = 0; n < W * H / 2600; n++) { const x = hash(n + .11) * c.width, y = hash(n + .37) * c.height, r = (9 + 22 * hash(n + .53)) * k, q = g.createRadialGradient(x, y, 0, x, y, r), a = n % 2 ? '150,140,70' : '40,70,20'; q.addColorStop(0, `rgba(${a},.17)`); q.addColorStop(1, `rgba(${a},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  if (id === 'univ') base(SITES[1].poly, SITES[1].at, KIND[2]); fill([4, 2, 5, 1, 0, 6]);
   for (let n = 0; n < W * H / 90; n++) { const r = hash(n), s = (1 + 5 * hash(n + .3)) * k; g.fillStyle = n % 2 ? `rgba(20,24,10,${.03 + r * .05})` : `rgba(255,250,225,${.02 + r * .05})`; g.beginPath(); g.arc(hash(n + .7) * c.width, hash(n + .9) * c.height, s, 0, 7); g.fill(); }
   g.strokeStyle = 'rgba(236,236,230,.75)'; for (const [t, a, b, w] of zebra) { g.lineWidth = Math.max(.7, w * k * (t === 2 ? .55 : 1)); g.setLineDash(t === 1 ? [3 * k, 4.5 * k] : t === 2 ? [] : []); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
   cars.forEach(([x, y, a], n) => { g.save(); g.translate(x, y); g.rotate(-a * PI / 180); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-2 * k, -.7 * k, 4.6 * k, 2.1 * k); g.fillStyle = ['#e9e9e4', '#b9bdc0', '#3b4147', '#7c2222', '#f0f0ec', '#2d4a72'][n * 7 % 6]; g.fillRect(-2.1 * k, -.9 * k, 4.2 * k, 1.8 * k); g.fillStyle = '#20262b'; g.fillRect(-1.1 * k, -.7 * k, 2 * k, 1.4 * k); g.restore(); });
