@@ -1,6 +1,6 @@
 // The Three.js layer that lives inside the MapLibre view: sea, landmarks, vehicles, lights.
 import { cull } from './cull.js';
-import { Prepare, send, oneDepth } from './prepare.js';
+import { Prepare, send, oneDepth, sameGround } from './prepare.js';
 import * as THREE from 'three';
 import { ORIGIN, SHRINK, Path, toLocal, ground, clamp, mix, smooth, secOfDay, weekday } from './geo.js';
 import { LANDMARKS, geoms, glow } from './models.js';
@@ -40,6 +40,7 @@ function place3(o, force) {
   if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; }
   for (const c of o.children) if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; } else if (c.updateMatrixWorld !== plain) c.updateMatrixWorld(force); else place3(c, force);
 }
+const BALL = new THREE.Sphere(), around = p => { const b = new THREE.Box3(); for (const q of p) b.expandByPoint(V.fromArray(q)); const s = b.getBoundingSphere(new THREE.Sphere()); s.radius += 40; return s; };
 export class CityLayer {
   id = 'city3d'; type = 'custom'; renderingMode = '3d';
   constructor(quality) { this.q = quality; this.ready = false; }
@@ -160,7 +161,7 @@ export class CityLayer {
     this.roads = roads.map(r => ({ ...r, path: new Path(r.p) })); let tot = 0; for (const r of this.roads) { r.weight = r.path.length * dens[r.c]; tot += r.weight; }
     const paint = [0xf2f2ee, 0xf2f2ee, 0xc9ccce, 0x8d9499, 0x3a4046, 0x23272b, 0x8e2323, 0xd8cdb4], list = []; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const r of this.roads) { const n = r.weight / tot * this.q.cars; for (let i = 0; i < Math.floor(n + rnd()); i++) { const u = rnd(), taxi = u < .17; list.push({ r: r.path, s0: rnd() * r.path.length, v: speed[r.c] * (.78 + rnd() * .4), back: !r.o && rnd() < .5, off: r.o ? (rnd() - .5) * 3.4 : 1.7 + rnd() * 1.4, rank: rnd(), c: taxi ? 0x2b6fd0 : paint[rnd() * paint.length | 0] }); } }
-    this.carList = list.slice(0, this.q.cars).sort((a, b) => a.rank - b.rank); this.carList.forEach((c, i) => this.car.setColorAt(i, COL.set(c.c))); this.car.instanceColor.needsUpdate = true;
+    this.carList = list.slice(0, this.q.cars).sort((a, b) => a.rank - b.rank); 
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.q.cars * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.q.cars * 6), 3).setUsage(THREE.DynamicDrawUsage));
     this.beams = new THREE.Points(g, this.pointMat(3.2, 2.2, 7)); this.beams.frustumCulled = false; this.scene.add(this.beams);
   }
@@ -208,9 +209,14 @@ export class CityLayer {
     if (this.carList) {
       const hr = secOfDay(ms) / 3600, we = weekday(ms) > 4 ? .75 : 1, busy = clamp(.07 + .55 * smooth(5.5, 8, hr) * (1 - smooth(20, 24, hr)) + .3 * Math.exp(-(((hr - 8.4) / .9) ** 2)) + .38 * Math.exp(-(((hr - 18.2) / 1.3) ** 2)), 0, 1) * we;
       const on = show.cars && mpp < 6.5, N = on ? Math.floor(this.carList.length * busy) : 0, t = ms / 1000, bp = this.beams.geometry.attributes.position, bc = this.beams.geometry.attributes.color, k = clamp(mpp * .75, 1, 3.4), dark = state.night > .15;
-      for (let i = 0; i < N; i++) { const c = this.carList[i], L = c.r.length; let s = (c.s0 + t * c.v * (1.15 - busy * .4)) % L; if (c.back) s = L - s; c.r.at(s, o); const l = Math.hypot(o.dx, o.dy) || 1, g = c.back ? -1 : 1, dx = o.dx / l * g, dy = o.dy / l * g, x = o.x + dy * c.off, y = o.y - dx * c.off; place(this.car, i, x, y, o.z + .3, dx, dy, o.dz * g, k); c.x = x; c.y = y;
-        if (dark) { bp.setXYZ(i * 2, x + dx * 2.6 * k, y + dy * 2.6 * k, o.z + 1.4); bp.setXYZ(i * 2 + 1, x - dx * 2.6 * k, y - dy * 2.6 * k, o.z + 1.4); bc.setXYZ(i * 2, .95, .9, .72); bc.setXYZ(i * 2 + 1, .9, .08, .04); } }
-      this.car.count = N; send(this.car.instanceMatrix, N); this.beams.visible = dark && N > 0; this.beams.geometry.setDrawRange(0, N * 2); if (dark) { send(bp, N * 2); send(bc, N * 2); }
+      // only the cars in the picture, 40 m of room around each for its shadow; whole roads outside it are skipped at once. carAt: which car stands at each place in the list
+      const F = this.frustum, at = this.carAt ||= new Uint16Array(this.q.cars), tint = this.car.instanceColor; let n = 0, other = false; BALL.radius = 40;
+      if (N) for (const r of this.roads) { const b = r.path.ball ||= around(r.path.p); r.path.seen = F.intersectsSphere(b); }
+      for (let i = 0; i < N; i++) { const c = this.carList[i]; if (!c.r.seen) continue; const L = c.r.length; let s = (c.s0 + t * c.v * (1.15 - busy * .4)) % L; if (c.back) s = L - s; c.r.at(s, o); BALL.center.set(o.x, o.y, o.z); if (!F.intersectsSphere(BALL)) continue;
+        const l = Math.hypot(o.dx, o.dy) || 1, g = c.back ? -1 : 1, dx = o.dx / l * g, dy = o.dy / l * g, x = o.x + dy * c.off, y = o.y - dx * c.off; place(this.car, n, x, y, o.z + .3, dx, dy, o.dz * g, k);
+        if (at[n] !== i || n >= (this.carMax || 0)) { at[n] = i; this.car.setColorAt(n, COL.set(c.c)); other = true; }
+        if (dark) { bp.setXYZ(n * 2, x + dx * 2.6 * k, y + dy * 2.6 * k, o.z + 1.4); bp.setXYZ(n * 2 + 1, x - dx * 2.6 * k, y - dy * 2.6 * k, o.z + 1.4); bc.setXYZ(n * 2, .95, .9, .72); bc.setXYZ(n * 2 + 1, .9, .08, .04); } n++; }
+      this.carMax = Math.max(this.carMax || 0, n); this.car.count = n; send(this.car.instanceMatrix, n); if (other) send(tint, n); this.beams.visible = dark && n > 0; this.beams.geometry.setDrawRange(0, n * 2); if (dark) { send(bp, n * 2); send(bc, n * 2); }
     }
   }
 
@@ -248,7 +254,7 @@ export class CityLayer {
     this.near();
     this.update(state.ms);
     if (this.ready && !this.nights && (state.night > .05 || this.map.getZoom() > 16.4 && window.rabat?.ready)) { this.nights = true; import('./night.js').then(m => { this.nightly = new m.Night(this); }).catch(e => { console.warn('night', e.message); setTimeout(() => { this.nights = false; }, 15000); }); }
-    this.nightly?.update(state.night); this.prep.look(); this.prep.work(); this.prep.sweep(this.parts()); this.prep.pack(); oneDepth(this.map);
+    this.nightly?.update(state.night); this.prep.look(); this.prep.work(); this.prep.sweep(this.parts()); this.prep.pack(); oneDepth(this.map); sameGround(this.map);
     this.r.resetState(); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); this.r.render(this.scene, this.camera); this.r.resetState();
   }
   // everything that may leave the graphics memory while it is out of sight: what hangs in the scene, and both versions of each monument

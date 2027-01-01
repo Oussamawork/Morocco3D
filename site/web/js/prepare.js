@@ -83,5 +83,13 @@ export function oneDepth(map) {
   for (const o of P._objects || []) { const d = o.fbo.depthAttachment, had = d.get(); if (!one) one = had; else if (had !== one) { d.set(one); x.gl.deleteRenderbuffer(had); } }
   P._createObject = function (...a) { const own = x.createRenderbuffer; x.createRenderbuffer = function (...b) { return one ||= own.apply(this, b); }; try { return make.apply(this, a); } finally { x.createRenderbuffer = own; } };
 }
+// MapLibre works out in every picture where each of its tiles lies on each piece of ground. That changes only when other pieces of ground come into the picture
+export function sameGround(map) {
+  const T = map.terrain?.tileManager; if (!T?._getTerrainCoordsForRegularTile || T._same) return; const work = T._getTerrainCoordsForRegularTile; let keys = null, n = 0, sign = ''; const known = T._same = new Map();
+  T._getTerrainCoordsForRegularTile = function (id) {
+    const k = this._renderableTilesKeys; if (k !== keys || k.length !== n) { keys = k; n = k.length; const s = k.join(); if (s !== sign) { sign = s; known.clear(); } }
+    const q = id.key + '/' + id.canonical.z; let r = known.get(q); if (!r) known.set(q, r = work.call(this, id)); return r;
+  };
+}
 // tells the graphics card about the first n entries only, and about nothing when there are none
 export const send = (a, n) => { if (!a || !n) return; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
