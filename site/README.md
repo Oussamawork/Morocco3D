@@ -11,6 +11,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only, with its garden, fence and gate in `web/js/parliament-garden.js`; `web/js/officers.js` the police cars, officers and emblem that both places share; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers at both places are an illustration. Nothing about how a place is really guarded belongs in these files.
 - `web/js/sale-far.js` old Salé from far away; `web/js/medersa.js` the Marinid Medersa in detail. `web/js/sale-kit.js` holds the shapes and painted surfaces they share. Every ornament is drawn in code; no photograph is copied.
 - `web/js/theatremv-far.js` and `web/js/theatremv.js` Théâtre Mohammed V in the same two steps. Its first lines say what was seen and what is a guess.
+- `web/js/library-far.js` and `web/js/library.js` the National Library in the same two steps.
 - `web/js/bankmaroc-far.js` and `web/js/bankmaroc.js` the street front of Bank Al-Maghrib in the same two steps, only what a passer-by sees. Nothing about the inside or how the place is guarded belongs in it.
 - `web/js/poste-far.js` and `web/js/poste.js` the central post office in the same two steps. Its clock shows the map's time.
 - `web/js/police-far.js` and `web/js/police.js` the police headquarters in Hay Riad in the same two steps, outside only. Nothing about how the place is guarded belongs in it.

@@ -30,6 +30,7 @@ import { farKamra, KAMRA } from './kamra-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
+import { farLibrary, LIBRARY } from './library-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -60,6 +61,7 @@ const DETAIL = {
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   mmvi: { build: farMmvi, ...MMVI },
+  bnrm: { build: farLibrary, ...LIBRARY },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
@@ -79,7 +81,7 @@ export async function level(url, res) {
     const cx = ((lon + 180) / 360 * n - x) * 256, cy = ((.5 - Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / Math.PI / 2) * n - y) * 256; if (cx < -R || cy < -R || cx > 256 + R || cy > 256 + R) continue;
     if (!ctx) { const b = await createImageBitmap(new Blob([res.data]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = c.height = 256; ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(b, 0, 0); im = ctx.getImageData(0, 0, 256, 256); }
     const d = im.data; for (let j = Math.max(0, Math.floor(cy - R)); j < Math.min(256, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i < Math.min(256, cx + R); i++) {
-      const t = Math.min(1, Math.max(0, 1 - (out((i + .5 - cx) * px, (j + .5 - cy) * px) - (p.grow || 0)) / p.soft)); if (!t) continue; const o = (j * 256 + i) * 4, h = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768, v = Math.round((h + (p.z - h) * t + 32768) * 256);
+      const t = Math.min(1, Math.max(0, 1 - (out((i + .5 - cx) * px, (j + .5 - cy) * px) - (p.grow || 0)) / p.soft)); if (!t) continue; const o = (j * 256 + i) * 4, h = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768, pz = p.z.call ? p.z((i - cx) * px, (cy - j) * px) : p.z, v = Math.round((h + (pz - h) * t + 32768) * 256);
       d[o] = v >> 16; d[o + 1] = v >> 8 & 255; d[o + 2] = v & 255; }
   }
   if (!ctx) return res; ctx.putImageData(im, 0, 0); return { ...res, data: await (await new Promise(r => ctx.canvas.toBlob(r, 'image/png'))).arrayBuffer() };
