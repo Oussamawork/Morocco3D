@@ -12,7 +12,7 @@ const kind = o => (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.i
 export class Prepare {
   constructor(city) {
     this.c = city; this.r = city.r; this.queue = []; this.busy = []; this.done = new WeakMap(); this.lights = new THREE.Scene(); this.lights.traverseVisible = f => { f(city.key); f(city.sky); };   // the lights alone: looking for them among all objects takes longer than the rest
-    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = this.spent = 0; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
+    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = this.spent = this.now = this.passed = 0; this.tired = false; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
   }
   // state of an object's materials: true when all programs are there; otherwise they are asked for
   ok(o) {
@@ -28,7 +28,7 @@ export class Prepare {
   spare(want, least = 2) { return Math.max(least, Math.min(want, Math.max(14, want) - this.spent)); }
   get waiting() { return this.queue.length + this.busy.length; }
   work() {
-    const t0 = performance.now(), start = !window.rabat?.ready, most = start ? 24 : this.spare(5); this.spent = 0;   // the last job of a picture: the next one starts afresh
+    if (this.tired && window.rabat?.ready) { this.spent = 0; this.c.map.triggerRepaint(); return; } const t0 = performance.now(), start = !window.rabat?.ready, most = start ? 24 : this.spare(5); this.spent = 0;   // the last job of a picture: the next one starts afresh
     // finishing a program costs a moment too, and Safari does most of the work only then: so it happens here, within the time of this frame, and not in the middle of the drawing
     const late = () => performance.now() - t0 > most;
     this.busy = this.busy.filter(b => { if (late()) return true; const all = b.m.map(m => this.r.properties.get(m).currentProgram).filter(Boolean); if (!all.every(p => p.isReady())) return true; for (const p of all) p.getUniforms(); this.done.get(b.key)[b.k] = 2; return false; });
@@ -43,7 +43,8 @@ export class Prepare {
   // the same as a promise, for work that waits outside the frames
   async rest() { while (!this.may()) await new Promise(r => setTimeout(r, 60)); }
   // once per frame: has the map moved?
-  look() { this.now = performance.now(); if (this.c.map.isMoving()) this.moved = performance.now(); }
+  // tired: the picture before took long while the map moves. What can wait then lets up to two pictures pass, so that a flight stays smooth on slow devices
+  look() { const t = performance.now(), gone = t - this.now; this.now = t; if (this.c.map.isMoving()) this.moved = t; this.tired = this.moved === t && gone > 32 && this.passed < 2; this.passed = this.tired ? this.passed + 1 : 0; }
   // _at: when an object was last in the picture (scene.js writes it in every frame, so that also a short glimpse counts)
   // every few seconds: what nobody has seen for a while gives its memory back
   sweep(groups) {
