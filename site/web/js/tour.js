@@ -93,6 +93,7 @@ function dwell(me) {
   clearTimeout(timer); const on = () => { if (me !== step || !playing) return; if (i + 1 < STOPS[id].length) go(i + 1); else { playing = false; ended = true; a.spin(0); draw(); } }, read = words().split(/\s+/).length / 2.4 * 1000 + 3500;
   if (aloud && voice()) speak(() => { timer = setTimeout(on, 1500); }, read * 2.5); else timer = setTimeout(on, read);
 }
+export const rest = () => { if (id && playing) pause(); };             // the visitor looks around with the dial or the keys
 function pause() { playing = false; clearTimeout(timer); hush(); a.spin(0); a.map.stop(); if (!shown) { step++; shown = true; } draw(); }
 function resume() { if (ended) return go(0); playing = true; if (!shown) return draw(); step++; draw(); a.spin(.012); dwell(step); }
 

@@ -9,6 +9,7 @@ import { sheet, palms } from './shapes.js';
 import { level } from './closeups.js';
 import { readEarth, earth } from './streets.js';
 import { tabia } from './gates.js';
+import { flags } from './flag.js';
 import { state } from './scene.js';
 import { secOfDay } from './geo.js';
 import { ARCHES, TOP, HALF, RUNS, wallRun, SPOT, BENACHIR, AQUEDUCT } from './salesights-far.js';
@@ -72,7 +73,7 @@ function aroundBenAchir(THREE, S, near, up) {
   S.add(K.done('white'), S.mat({}, 'vec3(1.,.86,.62)*.12'), 'white', 1); S.add(K.done('post'), S.mat({}, 'vec3(1.,.86,.62)*.12'), 'post', 1); S.add(K.done('bulb'), S.mat({}, 'vec3(2.6,2.1,1.3)'), 'bulb');
 }
 
-function buildBenAchir(THREE, { near = true, site = null, up = () => .1 } = {}) {
+function buildBenAchir(THREE, { near = true, lite = false, site = null, up = () => .1 } = {}) {
   const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, ends = [], { b, pl, q } = tools(THREE, K), X0 = -18.05, X1 = 19.97, Z = -33.2, H = 5.8, M0 = -3.8, M1 = 3.9;
   // --- white walls with a thin ledge, and green tiles along the top
   const coping = (a, c, y) => { const d = [c[0] - a[0], c[1] - a[1]], L = Math.hypot(...d), o = [-d[1] / L, d[0] / L], P = (p, s, h) => [p[0] + o[0] * s, h, p[1] + o[1] * s]; q('tiles', GREEN, P(a, .24, y), P(c, .24, y), P(c, -.25, y + .36), P(a, -.25, y + .36)); q('tiles', GREEN, P(c, -.74, y), P(a, -.74, y), P(a, -.25, y + .36), P(c, -.25, y + .36)); eave(ends, P(a, .12, y + .02), P(c, .12, y + .02), .26); };
@@ -111,11 +112,10 @@ function buildBenAchir(THREE, { near = true, site = null, up = () => .1 } = {}) 
   K.put('wall', K.lathe([[2.3, 7.9], [2.28, 8.5], [2.05, 9.1], [1.6, 9.62], [.95, 10], [.3, 10.2], [0, 10.25]], near ? 28 : 12), { ...D, c: dome }); K.put('brass', K.lathe([[0, 10.1], [.1, 10.2], [.17, 10.4], [.05, 10.56], [.11, 10.7], [.03, 10.84], [0, 11.3]], 8), { ...D, c: 0xa98a4c });
   for (let f = 0; f < 8; f++) for (let i = 0; i < 4; i++) { const a = f * PI / 4, r = 2.73, s = (i - 1.5) * .56, c = Math.cos(a), n = Math.sin(a), x = D.x + n * r + c * s, z = D.z + c * r - n * s; K.put('wall', K.box(.34, .26, .2), { x, y: 8.05, z, ry: a, c: dome }); K.put('wall', K.box(.16, .18, .2), { x, y: 8.31, z, ry: a, c: dome }); }
   // --- two flags over the gate
-  for (const s of [-1.5, 1.5]) { K.put('pole', K.lathe([[0, 6.8], [.04, 6.8], [.03, 9.3], [0, 9.3]], 6), { x: s, z: -.3, c: 0x4a4c4e }); K.put('flag', sheet(THREE, [0, 1].map(j => range(8, i => [s + .03 + i * .2, 9.25 - j * .95 - i * .035, -.3 + Math.sin(i * 1.05 + s) * .11 * (i / 7 + .2), i / 7, 1 - j])), true)); }
-  const flag = canvas(THREE, 192, 128, (g, w, h) => { g.fillStyle = '#c1272d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#006233'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i < 6; i++) { const a = -PI / 2 + i * TAU * 2 / 5; g.lineTo(w / 2 + Math.cos(a) * 32, h / 2 + 3 + Math.sin(a) * 32); } g.stroke(); });
+  for (const s of [-1.5, 1.5]) { K.put('pole', K.lathe([[0, 6.8], [.04, 6.8], [.03, 9.3], [0, 9.3]], 6), { x: s, z: -.3, c: 0x4a4c4e }); }
   const door = canvas(THREE, 256, 512, (g, w, h) => { g.fillStyle = '#1f3d33'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(0,0,0,${.06 + hash(i) * .2})`; g.fillRect(i * w / 12, 0, w / 12 - 2, h); } g.fillStyle = '#0d1a16'; g.fillRect(w / 2 - 2, 0, 4, h); for (let j = 0; j < 9; j++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, j * 57 + 18, w, 13); g.fillStyle = '#55756a'; for (let i = 0; i < 15; i++) { g.beginPath(); g.arc(9 + i * 17, j * 57 + 24, 3, 0, TAU); g.fill(); } } }, [2, 4.1]); door.offset.x = .5;
   const G = 'vec3(1.,.84,.6)*(.12+.42*exp(-max(y,0.)/3.5))', t = n => tex(THREE, n), add = (bin, o, cast, f = G) => S.add(K.done(bin), S.mat(o, f), bin, cast);
-  add('wall', { side: two }, 1); add('stone', { map: t('stone') }, 1); add('sand', {}); add('carved', { map: t('carved') }); add('script', { map: t('script') }); add('net', { map: t('net') }); add('tiles', { map: t('tiles'), side: two, roughness: .6 }, 1, 'vec3(1.,.84,.6)*.12'); add('door', { map: door, roughness: .7 }); add('dark', {}); add('pave', {}); add('brass', { roughness: .4, metalness: .5 }); add('pole', {}, 1); add('flag', { map: flag, side: two }, 1, 'vec3(.35)');
+  add('wall', { side: two }, 1); add('stone', { map: t('stone') }, 1); add('sand', {}); add('carved', { map: t('carved') }); add('script', { map: t('script') }); add('net', { map: t('net') }); add('tiles', { map: t('tiles'), side: two, roughness: .6 }, 1, 'vec3(1.,.84,.6)*.12'); add('door', { map: door, roughness: .7 }); add('dark', {}); add('pave', {}); add('brass', { roughness: .4, metalness: .5 }); add('pole', {}, 1); flags(THREE, S, [-1.5, 1.5].map(x => [x, 9.3, -.3, 1.5, 7.2, .03]), { lite });
   S.many(tileEnd(THREE), S.mat({ color: GREEN, vertexColors: false, side: two, roughness: .6 }, 'vec3(1.,.84,.6)*.12'), 'tile-ends', ends); aroundBenAchir(THREE, S, near, up);
   return { group: S.g, update: S.update };
 }

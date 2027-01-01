@@ -3,31 +3,20 @@
 // Read from photographs by Hespress, Le360, TelQuel and 2M of the opening: the north front, the office blocks, the garden, the emblem fountain, the sign at the street. The wall and everything outside it: police-edge.js.
 // Not visible there and therefore assumed: the main building's garden side, the outer side of its west wing, the roofs' details. The buildings south of the avenue are plain volumes.
 // Left out on purpose: everything about guarding the place. The portrait on the front and in the garden is a plain tiled panel here.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 import { BLOCKS, LOW, LAMPS, SHIFT, WALL, ground, lit, world, POLICE } from './police-far.js';
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
 import { edge, skins as around } from './police-edge.js';
+import { emblem, pentagram, SHIELD } from './officers.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const WHITE = 0xf5f3ee, STONE = 0xffffff, GREY = 0x858990, DARK = 0x1b202a, F = 4.05;
 // some windows lit at night, each bay of each floor for itself
 const LIT = (share, k) => `vec3(1.,.47,.18)*${k}*step(${(1 - share).toFixed(2)},fract(sin(dot(floor(vec2((vLoc.x+vLoc.z)/3.1+.02,vLoc.y/4.05)),vec2(12.99,78.23)))*43758.55))`;
 const GLOW = { stone: 'vec3(1.,.74,.4)*(.16+.75*exp(-y/7.)+.7*exp(-max(y-22.6,0.)/2.)*step(22.6,y))', white: 'vec3(1.,.85,.62)*(.13+.35*exp(-y/8.))', grey: 'vec3(1.,.85,.65)*.14', win: LIT(.42, '13.'), curtain: `vec3(.75,.85,1.)*.33+${LIT(.3, '4.')}`, flag: 'vec3(2.6)', sign: 'vec3(1.,.93,.78)*1.1', soft: 'vec3(1.,.86,.62)*.5', lattice: 'vec3(1.,.9,.7)*(.4+.4*exp(-y/12.))' };
-
-const starPath = (g, x, y, r, in_ = .382) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, k = i % 2 ? r * in_ : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k, y + Math.sin(a) * k); } g.closePath(); };
-const pentagram = (g, x, y, r, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * PI * 4 / 5; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.stroke(); };
-// the shield of the emblem, in units of half its width; y up
-const HALF = [[0, -1.32], [.3, -1.08], [.6, -.68], [.82, -.18], [.92, .3], [.94, .72], [.97, .84], [.62, .78], [.28, .84], [0, .96]], SHIELD = [...HALF, ...HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
-function emblem(g, w, h, crown = true) {   // centre of the shield at 62 % of the height
-  const u = w * .47, X = x => w / 2 + x * u, Y = y => h * .6 - y * u, trace = k => { g.beginPath(); SHIELD.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x * k), Y(y * k))); g.closePath(); };
-  trace(1); g.fillStyle = '#b79a62'; g.fill(); trace(.93); g.fillStyle = '#e0c68e'; g.fill(); trace(.83); g.fillStyle = '#b5202b'; g.fill();
-  g.save(); trace(.83); g.clip(); g.fillStyle = '#1c6b43'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s), Y(.9)); g.lineTo(X(s * .72), Y(.8)); g.quadraticCurveTo(X(s * .6), Y(-.3), X(s * .05), Y(-1.2)); g.lineTo(X(s), Y(-1.3)); g.closePath(); g.fill(); }
-  g.fillStyle = '#e5cf9c'; g.strokeStyle = '#e5cf9c'; g.lineWidth = u * .03; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * .04), Y(-1)); g.quadraticCurveTo(X(s * .56), Y(-.5), X(s * .62), Y(.5)); g.stroke(); for (let i = 0; i < 8; i++) { const t = i / 8, x = s * (.16 + .46 * Math.sin(t * PI / 2)), y = -.86 + 1.4 * t; for (const d of [-1, 1]) { g.save(); g.translate(X(x + d * .07), Y(y + .06)); g.rotate(s * .2 + d * .55); g.beginPath(); g.ellipse(0, 0, u * .04, u * .11, 0, 0, 7); g.fill(); g.restore(); } } }
-  g.restore(); pentagram(g, X(0), Y(.24), u * .36, u * .1, '#e5cf9c'); pentagram(g, X(0), Y(.24), u * .345, u * .05, '#1c6b43'); g.fillStyle = '#e5cf9c'; g.font = `700 ${u * .36}px "Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif`; g.textAlign = 'center'; g.fillText('ش', X(0), Y(-.42));
-  if (!crown) return; const cy = Y(1.14); g.fillStyle = '#a81c26'; g.beginPath(); g.ellipse(X(0), cy, u * .4, u * .3, 0, PI, 0); g.fill(); g.fillStyle = '#d3b573'; g.fillRect(X(-.4), cy - u * .03, u * .8, u * .16); for (let i = 0; i < 5; i++) { const a = PI * (i + .5) / 5; for (let j = 1; j < 5; j++) { const k = j / 4; g.beginPath(); g.arc(X(0) - Math.cos(a) * u * .42 * Math.sqrt(1 - (k * .8) ** 2) * 1, cy - Math.sin(k * 1.3) * u * .32, u * .045, 0, 7); g.fill(); } } starPath(g, X(0), cy - u * .4, u * .12); g.fill();
-}
 
 // the ground around the site must be known before the wall and the streets can lie on it
 export async function ready() { const P = [[-230, -520], [-230, 320], [260, 320], [260, -520]].map(world), X = P.map(p => p[0]), Y = P.map(p => p[1]), ok = await readEarth(level, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)); return (T, o) => buildPolice(T, { ...o, up: ok ? (x, v) => earth(...world([x, v])) - POLICE.z : () => -.1 }); }
@@ -101,9 +90,9 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
   bx('blue', -5.4, 5.4, -4.6, 9, 0, .25, 0xe9e2d2); bx('blue', -4.8, 4.8, -4, 8.4, .25, .32, 0x2b57b0); bx('blue', -3.3, 3.3, -3, 3.6, .3, .8, 0xf0ece2); bx('blue', -2.7, 2.7, -2.4, 3, .8, .9, 0x2b57b0); bx('blue', -.8, .8, -.5, 1.1, .8, 1.9, 0x20407f); for (const s of [-1, 1]) bx('blue', s * 3.6, s * 5, 9, 37, .03, .12, 0x2b57b0);
   for (const [x, w, h, k] of [[0, 13, 13.7, 'zellige'], [-10.1, 7, 7.2, 'flagcloth'], [10.1, 7, 7.2, 'board']]) { bx('dark', x - w / 2, x + w / 2, -36.5, -34, .2, h, 0x14161b); panel(k, x, -33.94, 1.2, w - 2, h - 2.2); } panel('emblem', 10.1, -33.88, 1.9, 2.9, 4.35); bx('pave', -16, 16, -42, -29, .04, .2, 0xe6d9c2);
   for (const s of [-1, 1]) bx('pave', s * 27, s * 28, -171, -47, .03, .3, 0xf3ecdf); K.put('pole', K.lathe([[0, 0], [.2, 0], [.09, 24], [0, 24]], 8), { z: 110 }); K.put('pave', K.lathe([[0, 0], [2.4, 0], [2.4, .4], [0, .4]], 20), { z: 110, c: 0xf3ecdf });
-  const cloth = (x, v, y, w, h) => SH(range(4, j => range(9, i => [x - w * i / 8, y - h * j / 3 - i * .05, -v + Math.sin(i * .9) * .16 * i / 8 * w / 2, i / 8, 1 - j / 3]))); K.put('flagcloth', cloth(0, -110, 23.6, 5.4, 3.6)); K.put('flagcloth', cloth(0, 84, 27, 3, 2)); K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 6], [0, 6]], 6), { y: 21.6, z: -84 });
+  const poles = [[0, 24, 110, 5.4, 1.4, .09], [0, 27.6, -84, 3, 22.6, .06]]; K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 6], [0, 6]], 6), { y: 21.6, z: -84 });
   // two rows of flags in front of the gate
-  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const x = s * 12.5, v = 98 + i * 4.2; K.put('pole', K.lathe([[0, 0], [.1, 0], [.06, 8], [0, 8]], 6), { x, z: -v }); K.put('flagcloth', cloth(x, v, 7.8, 2, 1.7)); }
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const x = s * 12.5, v = 98 + i * 4.2; K.put('pole', K.lathe([[0, 0], [.1, 0], [.06, 8], [0, 8]], 6), { x, z: -v }); poles.push([x, 8, -v, 2.4, 1.2, .06]); }
 
   // --- turning circle with two basins, and the emblem fountain by the avenue
   const jets = []; for (const s of [-1, 1]) { const P = [...range(13, i => { const a = PI * i / 12; return [Math.cos(a) * 13.5, 2.4 + Math.sin(a) * 9]; })].map(([x, v]) => [-5 + x, v * s]), g = (k, d) => new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, v]) => new THREE.Vector2(-5 + (x + 5) * k, s * 6 + (v - s * 6) * k))), { depth: d, bevelEnabled: false }).rotateX(-PI / 2); K.put('basin', g(1, .8), { z: -164, c: 0x2c2f38 }); K.put('blue', g(.93, .84), { z: -164, c: 0x3d5b7c }); for (let i = 0; i < 4; i++) jets.push([-14 + i * 6, .8, -164 - s * 5.6, 1, .9 + hash(i, s) * .3]); }
@@ -114,7 +103,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
     K.put('gold', K.lathe([[0, 0], [1.15, 0], [1.3, .7], [1.1, .75], [0, .75]], 16), { ...at, y: y + 2.7, c: 0xcdb488 }); for (const [x, z] of [[0, 0], [.55, .4], [-.55, .4], [.55, -.4], [-.55, -.4]]) K.put('gold', new THREE.SphereGeometry(.62, 10, 7), { x: at.x + x * Math.cos(turn) + z * Math.sin(turn), y: y + 3.9, z: at.z - x * Math.sin(turn) + z * Math.cos(turn), c: 0xa81c26 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; for (let j = 0; j < 5; j++) { const t = j / 5 * 1.45; K.put('gold', new THREE.IcosahedronGeometry(.2, 1), { x: at.x + Math.cos(a) * 1.28 * Math.cos(t), y: y + 3.6 + Math.sin(t) * 1.15, z: at.z + Math.sin(a) * 1.28 * Math.cos(t), c: 0xdcc493 }); } }
     const star = new THREE.Shape(range(10, i => { const a = PI / 2 + i * PI / 5, r = i % 2 ? .28 : .72; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })); K.put('gold', new THREE.ExtrudeGeometry(star, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), { ...at, y: y + 5.2, c: 0xdcc493 }); }
-  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); { const g = cloth(0, 0, 0, 4.2, 2.8); K.put('flagcloth', g, { x: E.flag[0], y: E.flag[2], z: -E.flag[1], ry: -PI / 2 }); }
+  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); poles.push(E.flag); flags(THREE, S, poles, { lite });
   for (const [a, b] of [[88.2, 145.6]]) flat('bands', -26.6, 26.6, a, b, .06);
 
   // --- south of the avenue: plain volumes, and the minaret that shows above them in the photographs
@@ -155,7 +144,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
 
   const bright = k => new THREE.Color(k, k, k);   // the front faces north and lies in shade most of the day
   const pic = (map, glow, o = {}) => S.mat({ vertexColors: false, map, side: two, roughness: .6, ...o }, glow), cut = { alphaTest: .35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
-  const A = around(THREE, emblem), lay = (map, order, glow) => S.mat({ map, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order * 4 }, glow), POOL = '+pools(vLoc+vec3(0.,0.,70.))';
+  const A = around(THREE), lay = (map, order, glow) => S.mat({ map, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order * 4 }, glow), POOL = '+pools(vLoc+vec3(0.,0.,70.))';
   const skins = {
     oLawn: [lit(lay(turf, 1, 'vec3(1.,.9,.7)*.04' + POOL + '*.45'))], oPave: [lit(lay(A.flags, 2, 'vec3(1.,.9,.7)*.08' + POOL))], oRoad: [lit(lay(A.asphalt, 3, 'vec3(1.,.88,.7)*.06' + POOL))], oGreen: [lit(lay(turf, 4, 'vec3(1.,.9,.7)*.05' + POOL + '*.45'))], mark: [lit(S.mat({ vertexColors: false, color: 0xe9e7e0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }, 'vec3(.1)' + POOL))], bands: [lit(lay(A.bands, 4, 'vec3(1.,.85,.62)*.1' + POOL + '*.6'))],
     kerb: [lit(lay(A.kerb, 7, 'vec3(.1)' + POOL))], rail: [S.mat({ vertexColors: false, color: 0x1d2126, roughness: .5 }, 'vec3(.3)'), 1], pickets: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.3')], palings: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.25')], hedge: [S.mat({ map: A.leaves }, 'vec3(1.,.85,.5)*.12'), 1], spray: [S.mat({ map: spray, alphaTest: .4, side: two }, 'vec3(1.,.8,.5)*.15')],

@@ -5,6 +5,7 @@ import { LANDMARKS } from './models.js';
 import { U, City, flatShadow } from './city.js';
 import { toLocal } from './geo.js';
 import { grab } from './packs.js';
+import './shade.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
@@ -19,13 +20,20 @@ import { farStation, STATION } from './station-far.js';
 import { farAgdal, inAgdal, AGDAL } from './agdal-far.js';
 import { farPolice, POLICE } from './police-far.js';
 import { farParliament, PARLIAMENT } from './parliament-far.js';
+import { farCathedral, CATHEDRAL } from './cathedral-far.js';
 import { farAirport, AIRPORT } from './airport-far.js';
 import { farIbnSina, IBNSINA, farHM6, HM6, olderOnes } from './hospitals-far.js';
-import { farMedersa, MEDERSA } from './sale-far.js';
+import { farMedersa, MEDERSA, farMosque, MOSQUE, inMosque } from './sale-far.js';
 import { farBenAchir, BENACHIR, farAqueduct, AQUEDUCT, farHorloge, HORLOGE, apart } from './salesights-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { PLACES3, inMedina, breach } from './medina-far.js';
+import { farBank, BANK } from './bankmaroc-far.js';
+import { farPoste, POSTE } from './poste-far.js';
+import { farMmvi, MMVI } from './mmvi-far.js';
+import { farArcheo, ARCHEO } from './archeo-far.js';
+import { farAssounna, inAssounna, ASSOUNNA } from './assounna-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -47,12 +55,19 @@ const DETAIL = {
   police: { build: farPolice, ...POLICE },
   airport: { build: farAirport, ...AIRPORT },
   parlement: { build: farParliament, ...PARLIAMENT },
+  cathedral: { build: farCathedral, ...CATHEDRAL },
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
-  medersa: { build: farMedersa, ...MEDERSA },
+  medersa: { build: farMedersa, ...MEDERSA }, mosqueesale: { build: farMosque, ...MOSQUE },
   benachir: { build: farBenAchir, ...BENACHIR }, aqueducsale: { build: farAqueduct, ...AQUEDUCT }, horloge: { build: farHorloge, ...HORLOGE },
   theatremv: { build: farTheatreMV, ...THEATREMV },
+  bankmaroc: { build: farBank, ...BANK },
+  poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
+  ...PLACES3,
+  mmvi: { build: farMmvi, ...MMVI },
+  archeo: { build: farArcheo, ...ARCHEO },
+  assounna: { build: farAssounna, ...ASSOUNNA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
@@ -86,13 +101,13 @@ City.prototype.build = async function (t, ...a) {
     const D = DETAIL[l.id]; if (!D?.clear) continue; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) continue;
     const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
     for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
-    const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (inside(p.getX(i), p.getY(i))) { g.lift.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
+    const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) if (inside((p.getX(i) + p.getX(i + 2)) / 2, (p.getY(i) + p.getY(i + 2)) / 2)) { g.lift.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); }   // a box on a roof has four corners and goes as a whole
   }
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
 const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, airport: 17.3, parlement: 17.6, ibnsina: 16.3, hm6: 16, medersa: 19, theatremv: 17.6, gare: 16.9, kamra: 17.3 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
-for (const l of LANDMARKS) { const d = DETAIL[l.id]; if (d?.land) LAND[l.id] = d.land; if (d?.face !== undefined) l.face = d.face; if (LAND[l.id]) l.land = LAND[l.id]; }   // a new place gives land and face in its own far module
+for (const l of LANDMARKS) { const d = DETAIL[l.id]; if (d?.land) LAND[l.id] = d.land; if (d?.face !== undefined) l.face = d.face; if (d?.aim) l.aim = d.aim; if (LAND[l.id]) l.land = LAND[l.id]; }   // a new place gives land and face in its own far module; aim: where to look instead of at the place itself
 LANDMARKS.find(l => l.id === 'rabatville').face = 232;   // arrive looking at the entrance
 LANDMARKS.find(l => l.id === 'agdal').face = 118;
 LANDMARKS.find(l => l.id === 'police').face = 168;
@@ -175,6 +190,13 @@ CityLayer.prototype.near = function () {
   if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
 
+// Faculties and engineering schools: the plain boxes stand there until someone comes near one; then faculties.js takes over. x, y: metres east and north of the map's zero.
+const SCHOOLS = [[-2475, -4220], [-3405, -4619], [-3441, -4196], [-2122, -2560], [-784, -1581], [-1242, -2534], [-2961, -3479], [-3215, -3870], [-3707, -4574]], { near: study } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  study.call(this); const e = this.eye; if (this.schools || !this.ready || this.map.getZoom() < 14 || e.z > 2500 || !SCHOOLS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400 * this.q.lod)) return;
+  this.schools = import('./faculties.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('faculties', x); setTimeout(() => { this.schools = null; }, 15000); });
+};
+
 // Streets with kerbs, crossings and parked cars: fetched when the eye comes down to them, so that the first view stays light.
 const { near: lower } = CityLayer.prototype;
 CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && !this.streetsAsked && this.ready && document.getElementById('load') === null && this.map.getZoom() > 15.6 && this.eye.z < 900) this.lowDown(); };
@@ -183,7 +205,7 @@ CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import(
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins.filter(m => !inAgdal(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach(walls), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };

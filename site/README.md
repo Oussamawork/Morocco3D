@@ -8,21 +8,35 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/js/gare-far.js` and `web/js/gare.js` the intercity bus station of 2022, in the same two steps. Its coaches and taxis are decoration.
 - `web/js/kamra-far.js` and `web/js/kamra.js` Al Kamra, the bus station until 2022, as it stands today with its garden, in the same two steps.
 - `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
-- `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers on the forecourt are an illustration. Nothing about how the place is really guarded belongs in it.
-- `web/js/sale-far.js` old Salé from far away; `web/js/medersa.js` the Marinid Medersa in detail. `web/js/sale-kit.js` holds the shapes and painted surfaces they share. Every ornament is drawn in code; no photograph is copied.
+- `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only, with its garden, fence and gate in `web/js/parliament-garden.js`; `web/js/officers.js` the police cars, officers and emblem that both places share; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers at both places are an illustration. Nothing about how a place is really guarded belongs in these files.
+- `web/js/sale-far.js` old Salé from far away; `web/js/medersa.js` the Marinid Medersa and `web/js/mosque-sale.js` the Great Mosque in detail, the mosque from outside and above only. `web/js/sale-kit.js` holds the shapes and painted surfaces they share. Every ornament is drawn in code; no photograph is copied.
+- `web/js/assounna-far.js` and `web/js/assounna.js` Assounna Mosque with its forecourt in the same two steps. Outline from OpenStreetMap, heights scaled from photographs; the first lines of `assounna.js` name what is assumed. Inside, only the open courtyard is drawn.
 - `web/js/salesights-far.js` and `web/js/salesights.js` Sidi Ben Achir, the aqueduct and the clock tower of Salé, in the same two steps. The far one also takes the aqueduct out of the list of ramparts. The first lines of `salesights.js` say what is assumed.
 - `web/js/theatremv-far.js` and `web/js/theatremv.js` Théâtre Mohammed V in the same two steps. Its first lines say what was seen and what is a guess.
+- `web/js/bankmaroc-far.js` and `web/js/bankmaroc.js` the street front of Bank Al-Maghrib in the same two steps, only what a passer-by sees. Nothing about the inside or how the place is guarded belongs in it.
+- `web/js/poste-far.js` and `web/js/poste.js` the central post office in the same two steps. Its clock shows the map's time.
 - `web/js/police-far.js` and `web/js/police.js` the police headquarters in Hay Riad in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
+- `web/js/medina-far.js`, `web/js/market.js` and `web/js/mosques.js` the medina's central market, Moulay Slimane Mosque and the Great Mosque of Rabat in the same two steps. The mosques are outside only. The far file also removes the stretch of city wall that the map draws in front of the market, and the plain minarets.
+- `web/js/faculties.js` the university campuses, outside only, with their outlines in `web/js/faculties-plan.js`. Nothing of them is in the first view: the plain boxes stay until someone comes near (`SCHOOLS` in `closeups.js`), then `takeOver` folds the boxes with the same outlines away. The first lines name the photos used and the parts that are guesses. To add one: its outlines in `PLAN`, a builder in `CAMPUS`, its place in `SCHOOLS`.
+- `web/js/cathedral-far.js` and `web/js/cathedral.js` Saint-Pierre Cathedral in the same two steps, outside only. The plan is from OpenStreetMap and the heights were worked out from six Wikimedia Commons photos, good to about a metre. The low church buildings, the court and the night lighting are partly assumed.
 - `web/js/airport-far.js` and `web/js/airport.js` Rabat-Salé Airport in the same two steps: today's terminal, the new one (built, not yet open when checked in November 2026) and the old one. Civil side only, and its parked planes are decoration. When the new terminal opens, put planes at its bridges and move the landmark, the bus stop in `route.js` and the text in `i18n.js`.
 - `web/js/hospitals-far.js` and `web/js/hospitals.js` the hospitals in the same two steps, outside only, all detailed ones in one file. What is assumed is named at the top of `hospitals.js`. The five older ones have no plain version of their own: the map's buildings stay and `hospitals.js` puts walls in front of them. Emergency entrances and phone numbers go on a card only when they come from the hospital or the ministry.
+- `web/js/archeo-far.js` and `web/js/archeo.js` the History and Civilizations Museum in the same two steps. The first lines name what is assumed.
+- `web/js/mmvi-far.js` and `web/js/mmvi.js` the Mohammed VI Museum of modern art in the same two steps. The pictures behind its arches and the sculptures are invented; the first lines name what else is assumed.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
 - `web/js/city.js` all ordinary buildings: walls and roofs are drawn in the shaders, one clean colour per roof. `web/js/roofs.js` puts tanks, dishes, washing lines, low walls and courtyards on them; it is fetched only near buildings and everything in it is invented. `web/js/fronts.js` adds balconies, awnings and cornices on the bays that the wall shader draws: `plan()` in `city.js` repeats the shader's sums, so change both together. `AREAS` in `city.js` says which district gets which style. No facade is copied from a real one.
+- `web/js/flag.js` the flag of Morocco for every pole: `flags(THREE, S, [[x, top, z, w, foot, r]], { lite })`, one draw call per model. The cloth moves on the graphics card, in the direction and strength of the modelled wind (`state.wind`, `state.windDir`), and never hangs still. Use it for every new flag instead of drawing one.
 - `web/js/theatre.js` the Grand Théâtre de Rabat and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
 - `web/js/trees.js` and `web/js/boats.js` trees and boats, fetched after the first view; `build/trees/` makes their data.
 - `server/` the Cloudflare Worker. It needs the secrets `ACCESS_KEY` and `ESRI_KEY`.
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
+
+## Around the city
+
+- `web/js/shade.js` darkens the photo slowly with the distance from Rabat and Salé, in the overview only: from zoom 12.5 it fades out and at 14 it is gone, so it costs nothing close up. It is one sheet drawn by Three.js, not a map layer, because every extra MapLibre source costs 4 to 6 ms a frame on a Mac. Oussama rejected a flat grey tone with a border line: keep the photo visible and the edge soft.
+- `web/js/outline.js` is the outline, made by `build/outside.py`. `style.js` uses it for the smaller names outside.
 
 ## The city at night
 
@@ -43,6 +57,12 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - Tram stops, frequencies and hours are at the top of `web/js/transit.js`; train stations and the airport bus at the top of `web/js/route.js`.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
+
+## Looking around on a computer
+
+- `web/js/turn.js` the dial with + and -, the sideways two-finger swipe, the arrow keys without a click on the map first, and the hint on the first visit. It is fetched only where there is a mouse or trackpad; phones turn with two fingers as before. It does nothing in walk mode.
+- What you push to the right moves to the right: dial, its arrows and the swipe follow the right mouse button. Shift and the arrow keys are MapLibre's own.
+- `node test/turn.cjs URL` checks it.
 
 ## Streets and walk mode
 
