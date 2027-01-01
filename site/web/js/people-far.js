@@ -5,6 +5,7 @@ export const PLACES = [
   { id: 'consuls', kind: 'market', crowd: .075, rest: .2, r: 13, line: [[-484, 816], [-422, 710], [-385, 674], [-325, 615], [-258, 539], [-290, 503], [-363, 433], [-449, 372], [-516, 315], [-581, 264], [-649, 212], [-700, 171], [-783, 114]] },
   { id: 'babelhad', kind: 'avenue', crowd: .014, rest: .18, r: 62, line: [[-950, 20], [-850, 60]] },
   { id: 'avenue', kind: 'avenue', crowd: .028, rest: .14, r: 38, line: [[-719, -30], [-498, -620]] },
+  { id: 'joulane', kind: 'avenue', crowd: .011, rest: .25, r: 48, line: [[-84, -399], [-64, -399]] },
   { id: 'beach', kind: 'beach', crowd: .008, rest: .3, r: 75, line: [[-850, 1262], [-640, 1268]] },
   { id: 'marina', kind: 'marina', crowd: .016, rest: .18, r: 48, line: [[712, 935], [592, 727], [700, 690]] },
 ];

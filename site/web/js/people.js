@@ -38,7 +38,7 @@ function* drawMask(city, c, T) {
   for (const w of city.woods?.cells || []) if (near(w.x, w.y, 400)) for (let i = 0; i < w.n; i++) { const k = i * 4; if (near(w.at[k], w.at[k + 1], 1)) { g.beginPath(); g.arc(w.at[k], w.at[k + 1], .7, 0, TAU); g.fill(); } }
   g.lineWidth = 3.4; for (const l of city.wallData?.w || []) if (near(l[0][0], l[0][1], 700)) { g.beginPath(); l.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }
   if (near(PX, PY, 60)) poly([[-52, -1], [52, -1], [52, 38], [-52, 38]].map(([u, v]) => [PX + u * PC + v * PS, PY + u * PS - v * PC]));   // the Parliament's garden stays empty
-  for (const [x, y, r] of KEEP) if (near(x, y, r)) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  for (const [x, y, r] of [...KEEP, ...(city.keepClear || [])]) if (near(x, y, r)) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   yield; const o = new Uint8Array(N * N); for (let y = 0; y < N; y += 80) { const d = g.getImageData(0, y, N, 80).data, f = y * N; for (let i = 0; i < N * 80; i++) o[f + i] = d[i * 4] > 150 ? 1 : 0; yield; } return o;
 }
 
@@ -108,7 +108,7 @@ export class People {
   chart(x, y, R) {
     const s = this.city.streets, T = this.T, now = performance.now(); if (!T) return;
     if (this.job) { const { it, id, c, sig } = this.job; let r; do r = it.next(); while (!r.done && performance.now() - now < 3); if (r.done) { this.job = null; if (s.cells.get(id) === c) { this.masks.set(id, { c, sig, a: r.value }); this.area = null; } } return; }
-    if (now < (this.nextChart || 0)) return; let n = 0; for (const t of this.city.city.tiles.values()) if (t.g) n++; const sig = n * 1000 + (this.city.woods?.cells?.length || 0) * 10 + DECKS.length + KEEP.length; if (sig !== this.sig) { this.sig = sig; this.calm = now + 1200; }   // while the map is still loading, wait with the second drawing
+    if (now < (this.nextChart || 0)) return; let n = 0; for (const t of this.city.city.tiles.values()) if (t.g) n++; const sig = n * 1000 + (this.city.woods?.cells?.length || 0) * 10 + DECKS.length + KEEP.length + (this.city.keepClear?.length || 0); if (sig !== this.sig) { this.sig = sig; this.calm = now + 1200; }   // while the map is still loading, wait with the second drawing
     for (let i = Math.floor((x - R) / T); i <= Math.floor((x + R) / T); i++) for (let j = Math.floor((y - R) / T); j <= Math.floor((y + R) / T); j++) { const id = i + '_' + j, c = s.cells.get(id), m = this.masks.get(id); if (!c?.g || !c.tri || m && m.c === c && (m.sig === sig || now < this.calm)) continue; this.job = { it: drawMask(this.city, c, T), id, c, sig }; return; }
     this.nextChart = now + 400;
     for (const [id, m] of this.masks) if (Math.hypot(m.c.x - x, m.c.y - y) > 900) this.masks.delete(id);
