@@ -12,7 +12,7 @@ let at; const place = () => at ||= toLocal(...AT);
 export const inKamra = (x, y) => { const [px, py] = place(); return Math.hypot(x - px, y - py) < 180 && within(SITE, x - px, y - py); };
 export const kamraSite = () => SITE.map(([e, n]) => [e + place()[0], n + place()[1]]);
 export const KAMRA = { turn: 0, z: Z, h: 17, ball: [120, 6], reach: 620, long: 60, sink: 0, load: () => import('./kamra.js').then(m => m.buildKamra),
-  pad: [{ z: Z - .9, soft: 6, poly: SITE }, { z: Z - 2.1, soft: 9, r: 20, at: [BOWL[0], BOWL[1]] }], clear: [SITE, [[-56, -7], [-48, -6], [-41, -12], [-75, -67], [-89, -59]]] };
+  pad: [{ z: Z - .2, soft: 9, poly: SITE }, { z: Z - .9, soft: 10, r: 32, at: [BOWL[0], BOWL[1]] }], clear: [SITE, [[-56, -7], [-48, -6], [-41, -12], [-75, -67], [-89, -59]]] };
 export const LAMPS = [[-20, -33], [-8, -38], [8, -36], [-27, -46], [-46, -46], [-57, -32], [-52, -14], [-38, -58], [-46, -74], [-30, -76], [-24, -95], [-44, -96], [-36, -118], [-66, -62], [-76, -74], [-2, -62], [30, -16], [30, 8], [-28, 6], [0, 31]];
 export const kamraLamps = () => { const [px, py] = place(); return { outline: kamraSite(), rows: LAMPS.flatMap(([e, n]) => [e + px, n + py, Z + 4.3, 0, 0, 3, 0]) }; };
 
@@ -24,7 +24,7 @@ export const folds = (THREE, drop, steps, flip) => sheet(THREE, Array.from({ len
 export function lawn(K, y, c) { const g = K.plate(SITE, [Array.from({ length: 24 }, (_, i) => [BOWL[0] + Math.cos(i / 12 * PI) * 17.5, BOWL[1] + Math.sin(i / 12 * PI) * 17.5])], 2.4).rotateX(-PI / 2); K.put('lawn', g, { y, c }); }
 export function farKamra(THREE, { site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), disc = (r, e, n, y, c) => K.put('pave', new THREE.CircleGeometry(r, 24).rotateX(-PI / 2), { x: e, y, z: -n, c });
-  lawn(K, .05, 0x77904e); disc(29, 0, 0, .1, 0xcfc8ba); disc(18, BOWL[0], BOWL[1], -.95, 0xd6cfc1); disc(10, -35, -105, .1, 0xcfc8ba);
+  lawn(K, .05, 0x77904e); disc(29, 0, 0, .1, 0xcfc8ba); disc(18, BOWL[0], BOWL[1], -.35, 0xd6cfc1); disc(10, -35, -105, .1, 0xcfc8ba);
   const g = folds(THREE, 0, 2, false); g.computeVertexNormals(); K.put('roof', g, { c: 0xc9c6be }); K.put('wall', new THREE.CylinderGeometry(20.5, 20.5, 8.6, 40, 1, true), { y: 4.3, c: 0x6d8688 });
   S.add(K.done('lawn'), S.mat({}, 'vec3(1.,.9,.7)*.06'), 'lawn'); S.add(K.done('pave'), S.mat({}, 'vec3(1.,.9,.72)*.2'), 'pave'); S.add(K.done('roof'), S.mat({ side: THREE.DoubleSide }, 'vec3(1.,.88,.66)*.3'), 'roof', 1); S.add(K.done('wall'), S.mat({}, 'vec3(2.,1.7,1.2)*.6'), 'wall', 1);
   return { group: S.g, update: S.update };

@@ -14,7 +14,7 @@ def off(G,x0,y0,x,y,gap=1.,B=1600,E=60):
     i=((y-y0)*2).astype(int);j=((x-x0)*2).astype(int); X,Y,m=x.copy(),y.copy(),np.zeros(len(x)); ker=np.hypot(*np.mgrid[-2:3,-2:3])*.5<=gap
     for p in range(0,G.shape[0],B):
         for q in range(0,G.shape[1],B):
-            k=np.where((i>=p)&(i<p+B)&(j>=q)&(j<q+B))[0]
+            k=np.where((i>=p)&(i<min(p+B,G.shape[0]))&(j>=q)&(j<min(q+B,G.shape[1])))[0]
             if not len(k): continue
             a0,b0=max(p-E,0),max(q-E,0); bad=nd.binary_dilation(G[a0:p+B+E,b0:q+B+E]==1,ker); k=k[bad[i[k]-a0,j[k]-b0]]
             if not len(k): continue
