@@ -13,7 +13,7 @@ import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style
 import { count as tally, ready as tallyReady } from './count.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
 import { stopName } from './guide-data.js';
-import { fold, matcher, AREAS, areaName, areaAt } from './find.js';
+import { fold, matcher, AREAS, areaName, areaAt, SCHOOLS, schoolName } from './find.js';
 import { low, narrow, small } from './layout.js';
 import { startDock, say, watch } from './dock.js';
 import { readLink, makeLink, startShare, shareText } from './share.js';
@@ -309,6 +309,7 @@ function search() {
     for (const l of LANDMARKS) add([...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []], tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.aim || l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, -2, { first: FIRST[l.id] || 0 });
     for (const s of tramStops) add([s.n, stopName('ar', s.n)], stopAs(s.n), t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
     for (const a of AREAS) add([a[0], a[3]], areaName(a, lang), t(a[4] ? 'town' : 'district'), () => { select({ kind: 'place', id: 'p', name: areaName(a, lang), cat: t(a[4] ? 'town' : 'district'), at: [a[1], a[2]] }); fly([a[1], a[2]], 15.6, 56, map.getBearing(), 0); }, -.5);
+    for (const a of SCHOOLS) { const n = schoolName(a, lang), at = [a[3], a[4]]; add([a[0], a[1], a[2], a[5]], n, t('uni'), () => { select({ kind: 'place', id: 'p', name: n, cat: t('uni'), at }); fly(at, 17, 60, map.getBearing(), 0); }, -1); }
     for (const [n, c, x, y] of names) add([n], n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5, { at: [x, y] });
     if (out.length) break;
   }

@@ -9,11 +9,11 @@ const near = (a, b) => {                                            // is a the 
   return y.startsWith(x.slice(1)) || y.slice(1).startsWith(x) || y.slice(1).startsWith(x.slice(1)) || x.length > 1 && y[0] === x[1] && y[1] === x[0] && y.slice(2).startsWith(x.slice(2));
 };
 const seen = new Map(), parts = n => { let p = seen.get(n); if (!p) { const f = fold(n), w = words(f), s = w.map(sound); seen.set(n, p = { f, w, s, one: s.join('') }); } return p; };
-// Returns what scores a name: 0 begins with the words, 1 a word of it does, 2 somewhere inside, 3 every word in any order, 4 sounds like it, 5 one letter off; -1 no match. loose: also 5.
+// Returns what scores a name: 0 begins with the words, .4 with a longer one, 1 a word of it does, 2 somewhere inside, 3 every word in any order, 4 sounds like it, 5 one letter off; -1 no match. loose: also 5.
 export function matcher(text, loose) {
   const q = fold(text.trim()), qw = words(q), qs = qw.map(sound).filter(Boolean), one = qs.join('');
   return n => {
-    const { f, w, s, one: all } = parts(n); let i = f.indexOf(q); if (i === 0) return 0; while (i > 0 && !/[\s\-'(/]/.test(f[i - 1])) { const k = f.indexOf(q, i + 1); if (k < 0) break; i = k; } if (i > 0 && /[\s\-'(/]/.test(f[i - 1])) return 1;
+    const { f, w, s, one: all } = parts(n); let i = f.indexOf(q); if (i === 0) return f.length === q.length || /[\s\-',(/]/.test(f[q.length]) ? 0 : .4; while (i > 0 && !/[\s\-'(/]/.test(f[i - 1])) { const k = f.indexOf(q, i + 1); if (k < 0) break; i = k; } if (i > 0 && /[\s\-'(/]/.test(f[i - 1])) return 1;
     if (i > 0 && q.length > 3) return 2; if (!qs.length) return -1;
     if (qw.length > 1 && qw.every(a => w.some(b => b.startsWith(a)))) return 3;
     if (one.length > 2 && (qs.every(a => s.some(b => a.length > 1 ? b.startsWith(a) : b === a)) || one.length > 4 && all.startsWith(one))) return 4;
@@ -32,3 +32,16 @@ export const AREAS = [
 ];
 export const areaName = (a, lang) => lang === 'ar' ? a[3] : a[0];
 export const areaAt = (x, y) => AREAS.map(a => [Math.hypot((a[1] - x) * 92, (a[2] - y) * 111), a]).sort((a, b) => a[0] - b[0])[0][1];
+
+// University campuses that stand on the map in detail but carry no name there: English, French, Arabic, lon, lat, other names
+export const SCHOOLS = [
+  ['ENSIAS, computer science school', 'ENSIAS', 'المدرسة الوطنية العليا للمعلوميات وتحليل النظم', -6.8673, 33.9843, "École nationale supérieure d'informatique et d'analyse des systèmes"],
+  ['INPT, telecommunications institute', 'INPT', 'المعهد الوطني للبريد والمواصلات', -6.8669, 33.9805, 'Institut national des postes et télécommunications'],
+  ['Mohammadia School of Engineers (EMI)', "École Mohammadia d'ingénieurs (EMI)", 'المدرسة المحمدية للمهندسين', -6.8530, 33.9990, 'EMI'],
+  ['Faculty of Medicine and Pharmacy', 'Faculté de médecine et de pharmacie', 'كلية الطب والصيدلة', -6.8568, 33.9841, 'FMPR'],
+  ['Faculty of Sciences', 'Faculté des sciences', 'كلية العلوم', -6.8385, 34.0078, 'FSR'],
+  ['Faculty of Law and Economics, Agdal', 'Faculté des sciences juridiques, économiques et sociales, Agdal', 'كلية العلوم القانونية والاقتصادية والاجتماعية أكدال', -6.8435, 33.9992, 'FSJES Agdal'],
+  ['Faculty of Education', "Faculté des sciences de l'éducation", 'كلية علوم التربية', -6.8621, 33.9907, 'FSE'],
+  ['Faculty of Dentistry', 'Faculté de médecine dentaire', 'كلية طب الأسنان', -6.8702, 33.9809, 'FMDR'],
+];
+export const schoolName = (s, lang) => s[lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0];

@@ -5,7 +5,7 @@ import { toLngLat, hhmm, hhmmSec, dayStart } from './geo.js';
 import { LINES, tramStops, every, paths } from './transit.js';
 import { loadBus, buses, direct, closest } from './bus.js';
 import { loadNet, plan, nearby, minutes, STATIONS, AIRPORT } from './route.js';
-import { matcher } from './find.js';
+import { matcher, AREAS, areaName, SCHOOLS, schoolName } from './find.js';
 import { narrow, small as tight } from './layout.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), G = (k, o) => g(getLang(), k, o), bdi = s => `<bdi>${esc(s)}</bdi>`;
 const RAIL = '#5b3fa8', COLOR = s => s.mode === 'tram' ? LINES[s.line].css2 : s.mode === 'train' ? RAIL : s.mode === 'bus' ? '#0b7a5b' : s.mode === 'taxi' ? '#a86a00' : '#1f6fe0';
@@ -73,7 +73,9 @@ function match(score) {
   const o = [], add = (names, v, w) => { let b = 9; for (const n of names) { const s = score(n); if (s >= 0) b = Math.min(b, s); } if (b === 1 && FIRST[v.id]) b = 0; if (b < 9) o.push([b + w - (w === -2 && b > 2 ? 3 : 0), v]); };
   for (const l of app.marks) add([...Object.values(PLACES[l.id]).map(x => x[0]), ...l.also || []], mark(l.id), -2);
   for (const n of Object.keys(STATIONS)) if (!/Ville|Agdal/.test(n)) add([n, stopName('ar', n)], station(n), -1.5);
-  for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1); for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
+  for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1);
+  for (const a of SCHOOLS) add([a[0], a[1], a[2], a[5]], { n: schoolName(a, getLang()), at: [a[3], a[4]] }, -1); for (const a of AREAS) add([a[0], a[3]], { n: areaName(a, getLang()), at: [a[1], a[2]] }, -.5);
+  for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
   return o.sort((a, b) => a[0] - b[0] || (FIRST[b[1].id] || 0) - (FIRST[a[1].id] || 0) || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);
 }
 function field(p, id, get, set) {
