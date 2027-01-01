@@ -1,5 +1,6 @@
 // The MapLibre style and how it changes with the light.
 import { clamp, mix, smooth } from './geo.js';
+import { L } from './look.js';
 import { SOURCES, OVER, town, near, setQuiet } from './outside.js';
 const src = (type, id, minzoom, maxzoom, o = {}) => ({ type, tiles: [`pack://${id}/{z}/{x}/{y}`], minzoom, maxzoom, ...o });
 const cls = (...c) => ['match', ['get', 'class'], c, true, false];
@@ -10,7 +11,7 @@ const box = (a, b, c, d) => ({ type: 'Polygon', coordinates: [[[a, b], [c, b], [
 const flat = f => ['all', f, ['any', ['<', ['zoom'], 13], ['!=', ['get', 'brunnel'], 'bridge'], ['!', RIVER]]];
 const FR = ['Noto Sans Regular'], FB = ['Noto Sans Bold'];
 const text = (color, halo, width = 1.4) => ({ 'text-color': color, 'text-halo-color': halo, 'text-halo-width': width, 'text-halo-blur': .6 });
-const FAINT = text(town('#fff', '#e6e8e3'), town('#0a2146cc', '#2a302ecc'), town(1.4, 1)), FAINT2 = text(town('#fff', '#e6e8e3'), town('#0a2146dd', '#2a302ecc'), town(2, 1));
+const FAINT = text(town('#fff', '#e6e8e3'), town(L.halo + 'cc', '#2a302ecc'), town(1.4, 1)), FAINT2 = text(town('#fff', '#e6e8e3'), town(L.halo + 'dd', '#2a302ecc'), town(2, 1));
 
 export function makeStyle(lang) {
   const line = (id, f, color, width, o = {}) => ({ id, type: 'line', source: 'osm', 'source-layer': 'transportation', filter: f, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': width, ...o } });
@@ -22,7 +23,7 @@ export function makeStyle(lang) {
     },
     terrain: { source: 'dem', exaggeration: 1 },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#14324c' } },
+      { id: 'bg', type: 'background', paint: { 'background-color': L.bg[0] } },
       { id: 'm-land', type: 'background', paint: { 'background-color': '#efe9dc' } },
       { id: 'm-green', type: 'fill', source: 'osm', 'source-layer': 'landcover', filter: cls('wood', 'grass', 'farmland'), paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#b4cfa0', 'farmland', '#e2e4c4', '#c9dcae'] } },
       { id: 'm-park', type: 'fill', source: 'osm', 'source-layer': 'park', paint: { 'fill-color': '#bdd8a6' } },
@@ -34,7 +35,7 @@ export function makeStyle(lang) {
       line('r-main', flat(cls('primary', 'secondary')), '#fff', w(.7, 2.2, 15, 48), { 'line-opacity': .5 }), line('r-high', flat(cls('motorway', 'trunk')), '#ffe3b0', w(1.1, 3, 20, 62), { 'line-opacity': .72 }),
       line('rail', cls('rail'), '#2c2f36', w(.6, 1.4, 5, 14), { 'line-opacity': .7 }), line('tram', ['all', cls('transit', 'rail'), ['match', ['get', 'subclass'], ['tram', 'light_rail'], true, false]], '#ff7a5c', w(.7, 1.6, 4, 9), { 'line-opacity': .9 }),
       ...OVER,
-      { id: 'l-road', type: 'symbol', source: 'osm', 'source-layer': 'transportation_name', minzoom: 15.2, filter: ['all', ['!=', ['get', 'brunnel'], 'tunnel'], ['!=', ['slice', ['coalesce', ['get', 'name'], ''], 0, 6], 'Tunnel'], ['!', ['in', ['slice', ['coalesce', ['get', 'name'], ''], 0, 8], ['literal', ['Pont Moh', 'Pont Has', 'Pont Mou', 'Pont Al ']]]]], layout: { 'symbol-placement': 'line', 'symbol-spacing': 1400, 'text-padding': 44, 'text-field': label(lang), 'text-font': FR, 'text-size': 13, 'text-max-angle': 30 }, paint: text('#fff', '#0a2146cc') },
+      { id: 'l-road', type: 'symbol', source: 'osm', 'source-layer': 'transportation_name', minzoom: 15.2, filter: ['all', ['!=', ['get', 'brunnel'], 'tunnel'], ['!=', ['slice', ['coalesce', ['get', 'name'], ''], 0, 6], 'Tunnel'], ['!', ['in', ['slice', ['coalesce', ['get', 'name'], ''], 0, 8], ['literal', ['Pont Moh', 'Pont Has', 'Pont Mou', 'Pont Al ']]]]], layout: { 'symbol-placement': 'line', 'symbol-spacing': 1400, 'text-padding': 44, 'text-field': label(lang), 'text-font': FR, 'text-size': 13, 'text-max-angle': 30 }, paint: text('#fff', L.halo + 'cc') },
       { id: 'l-hood', type: 'symbol', source: 'osm', 'source-layer': 'place', minzoom: 11.6, maxzoom: 16.5, filter: near(['all', cls('suburb', 'neighbourhood', 'quarter', 'village', 'hamlet'), ['!', ['in', ['coalesce', ['get', 'name:en'], ''], ['literal', ['Madina', 'Kasbah of the Udayas', 'Chellah']]]]]), layout: { 'text-field': label(lang), 'text-font': FR, 'text-size': town(['match', ['get', 'class'], 'suburb', 15, 13], 12), 'text-max-width': 8, 'symbol-sort-key': town(['coalesce', ['get', 'rank'], 99], 200), 'text-padding': 14 }, paint: FAINT },
       { id: 'l-city', type: 'symbol', source: 'osm', 'source-layer': 'place', maxzoom: 14, filter: cls('city', 'town'), layout: { 'text-field': label(lang), 'text-font': town(['literal', FB], ['literal', FR]), 'text-size': ['interpolate', ['linear'], ['zoom'], 8, town(13, 12), 13, town(24, 14)], 'symbol-sort-key': town(['coalesce', ['get', 'rank'], 99], 200) }, paint: FAINT2 },
     ],
@@ -53,15 +54,15 @@ export function setMood(map, sun, cloud, base) {
   const night = 1 - smooth(-9, 5, sun.alt), low = (1 - smooth(1, 20, sun.alt)) * (1 - smooth(.55, 1, night)), key = [night.toFixed(2), low.toFixed(2), Math.round(sun.az / 2), Math.round(sun.alt), cloud.toFixed(1), base].join();
   if (key === last) return night; last = key;
   const P = (l, k, v) => map.setPaintProperty(l, k, v), dusk = low * (1 - night);
-  P('sat', 'raster-brightness-max', mix(mix(1, .8, cloud * .6), .3, night)); P('sat', 'raster-saturation', mix(mix(0, -.18, cloud), -.45, night)); P('sat', 'raster-contrast', mix(.04, -.05, night)); P('bg', 'background-color', hex('#14324c', '#040c18', night));
-  const M = [['m-land', 'background-color', '#efe9dc', '#101d33'], ['m-park', 'fill-color', '#bdd8a6', '#12302e'], ['m-sand', 'fill-color', '#f3e2b3', '#2a2f3a'], ['m-water', 'fill-color', '#6fa9cf', '#08172e']]; for (const [l, k, a, b] of M) P(l, k, hex(a, b, night)); P('m-green', 'fill-opacity', mix(1, .16, night));
+  P('sat', 'raster-brightness-max', mix(mix(1, .8, cloud * .6), .3, night)); P('sat', 'raster-saturation', mix(mix(0, -.18, cloud), -.45, night)); P('sat', 'raster-hue-rotate', mix(0, L.hue, night)); P('sat', 'raster-contrast', mix(.04, -.05, night)); P('bg', 'background-color', hex(L.bg[0], L.bg[1], night));
+  const M = [['m-land', 'background-color', ...L.land], ['m-park', 'fill-color', ...L.park], ['m-sand', 'fill-color', ...L.sand], ['m-water', 'fill-color', ...L.water]]; for (const [l, k, a, b] of M) P(l, k, hex(a, b, night)); P('m-green', 'fill-opacity', mix(1, .16, night));
   setQuiet(map, night, dusk, cloud, base); const map2 = base === 'map';
   for (const [l, dayC, nightC, dayO, nightO] of [['r-min', '#ffffff', '#c98a48', map2 ? .95 : 0, .2], ['r-ter', '#ffffff', '#e09a4c', map2 ? 1 : 0, .42], ['r-main', map2 ? '#ffe6a6' : '#ffffff', '#f0a552', map2 ? 1 : .06, .62], ['r-high', '#ffd890', '#ffc27a', map2 ? 1 : .12, .78]]) { const by = (a, b) => ['interpolate', ['linear'], ['zoom'], 14, a, 16.2, b]; P(l, 'line-color', by(hex(dayC, nightC, night), hex(dayC, '#8d8274', night))); P(l, 'line-opacity', by(mix(dayO, nightO * .62, night), mix(dayO, nightO * .5, night))); }   // from far a lit street, close up plain asphalt: the lamps light it (night.js)
   const far = v => ['interpolate', ['linear'], ['zoom'], 16, v, 17.2, 0];   // real rails take over when close
   P('rail', 'line-opacity', far(map2 ? .7 : .12)); P('tram', 'line-opacity', far(map2 ? .9 : mix(.35, .8, night))); P('runway', 'line-opacity', map2 ? .8 : .1);
   const lc = night > .02 ? hex(hex('#ffffff', '#ffb27d', dusk), '#294b6c', night) : hex(hex('#ffffff', '#d8dde4', cloud), '#ffb880', dusk);
   map.setLight({ anchor: 'map', color: lc, intensity: mix(mix(.3, .2, cloud), .14, night), position: [1.4, night > .8 ? 210 : sun.az, clamp(90 - Math.max(sun.alt, 8), 15, 58)] });
-  const skyD = hex('#4f9be0', '#9fb0bf', cloud), horD = hex('#cfe6f5', '#cfd6db', cloud);
-  map.setSky({ 'sky-color': hex(hex(skyD, '#4a6fb0', dusk), '#050b1c', night), 'horizon-color': hex(hex(horD, '#ff9d62', dusk), '#1a2c52', night), 'fog-color': hex(hex(horD, '#f5b58c', dusk), '#0d1a33', night), 'fog-ground-blend': .72, 'horizon-fog-blend': .55, 'sky-horizon-blend': .75, 'atmosphere-blend': 0 });
+  const skyD = hex(L.sky[0], '#9fb0bf', cloud), horD = hex(L.hor[0], '#cfd6db', cloud);
+  map.setSky({ 'sky-color': hex(hex(skyD, L.sky[1], dusk), L.sky[2], night), 'horizon-color': hex(hex(horD, L.hor[1], dusk), L.hor[2], night), 'fog-color': hex(hex(horD, L.hor[1], dusk), L.hor[3], night), 'fog-ground-blend': .72, 'horizon-fog-blend': .55, 'sky-horizon-blend': .75, 'atmosphere-blend': 0 });
   return night;
 }

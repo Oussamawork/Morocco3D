@@ -29,7 +29,7 @@ export const lean = style => { style.sources.sat.maxzoom = 14; return style; };
 let box, bar = 0;
 function pill(text, act) {
   if (!text) { if (box) box.hidden = true; return; }
-  if (!box) { box = document.createElement('div'); box.id = 'busy'; box.setAttribute('role', 'status'); box.style.cssText = `position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(${innerWidth < 821 ? 116 : 76}px + var(--safe-t));background:var(--blue);color:#fff;border-radius:20px;padding:7px 14px;font-size:13px;white-space:nowrap;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis`; document.body.append(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'busy'; box.setAttribute('role', 'status'); box.style.cssText = `position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(${innerWidth < 821 ? 116 : 76}px + var(--safe-t));background:var(--blue);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:13px;white-space:nowrap;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis`; document.body.append(box); }
   if (box._t === text + !!act) { box.hidden = false; return; } box._t = text + !!act; box.textContent = text; box.hidden = false;
   if (act) { const b = document.createElement('button'); b.textContent = say('again'); b.style.cssText = 'margin-inline-start:10px;font-weight:600;text-decoration:underline;min-height:28px'; b.onclick = act; box.append(b); }
 }

@@ -13,6 +13,7 @@ import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } 
 import { startDock, say, watch } from './dock.js';
 import { readLink, startShare, shareText } from './share.js';
 import { startMe, meText, meFrame, leaveMe, here } from './me.js';
+import { L, lookNight } from './look.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
@@ -80,7 +81,7 @@ function frame(now) {
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
     lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
-    state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
+    state.night = setMood(map, state.sun, state.cloud, base); lookNight(state.night); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
   if (now - lastUi > 500) { lastUi = now; drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
@@ -118,7 +119,7 @@ function tags() {
   for (const [id, at, html] of routeTags()) { const [x, y] = toLocal(...at); want.unshift([id, x, y, ground(...at) + 4, html, 'p r']); }
   const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
   for (const [id, x, y, h, html, c] of want) {
-    if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (o.x < 340 ? 130 : 70) || o.y > H) continue;
+    if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (L.mark && W < 821 ? 156 : o.x < 340 ? 130 : 70) || o.y > H) continue;
     if (app.walking && id[0] !== 'f' && !app.walk.sees(x, y)) continue;
     if (id[0] === 's') { const r = Math.hypot(x - cx, y - cy); if (r > 1100 || following && r < 90) continue; }
     const w = html.replace(/<.*/, '').length * 7.4 + 8; if (c === 'p r') o.x = clamp(o.x, w / 2 + 10, Math.max(w / 2 + 10, W - w / 2 - 10)); const r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
@@ -192,7 +193,7 @@ function drawTime(force) {
   if (!$('clock')) return; const ms = simNow(), d = dayStart(ms), k = Math.round((d - dayStart(Date.now())) / DAY); $('clock').textContent = hhmm(ms);
   $('dl').textContent = k === 0 ? t('today') : k === -1 ? t('yest') : k === 1 ? t('tom') : new Date(ms).toLocaleDateString(getLang() === 'ar' ? 'ar-MA' : getLang(), { weekday: 'long', timeZone: 'UTC' });
   if (document.activeElement !== $('min') || force) $('min').value = Math.floor(secOfDay(ms) / 60); $('golive').textContent = clock.live || innerWidth < 821 ? t('live') : t('now'); $('golive').title = t('now'); $('golive').classList.toggle('on', clock.live); $('play').textContent = clock.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', clock.playing ? t('pause') : t('play')); $('play').title = clock.playing ? t('pause') : t('play'); $('speed').value = clock.speed; $('dp').disabled = k <= -1; $('dn').disabled = k >= 2;
-  if (barDay !== d) { barDay = d; const c = $('track').querySelector('canvas'), g = c.getContext('2d'); for (let x = 0; x < 720; x++) { const a = sun(d + x * 12e4).alt; g.fillStyle = a > 8 ? '#7fb7ea' : a > 0 ? '#f7b27c' : a > -6 ? '#d9694c' : a > -12 ? '#4a4a86' : '#1c2c5a'; g.fillRect(x, 0, 1, 14); } }
+  if (barDay !== d) { barDay = d; const c = $('track').querySelector('canvas'), g = c.getContext('2d'); for (let x = 0; x < 720; x++) { const a = sun(d + x * 12e4).alt; g.fillStyle = L.track[a > 8 ? 0 : a > 0 ? 1 : a > -6 ? 2 : a > -12 ? 3 : 4]; g.fillRect(x, 0, 1, 14); } }
 }
 
 // --- panels
@@ -202,7 +203,7 @@ const note = k => k === 'flights' ? !clock.live ? t('n_off') : status.flights.ok
 const count = k => k === 'flights' ? clock.live ? live.planes.length : '' : k === 'tram' ? live.trams.length : k === 'train' ? live.trains.length : '';
 function counts() { for (const k of LAYERS) { const r = $('r-' + k); if (r) { r.querySelector('output').textContent = count(k); const s = r.querySelector('small'); if (s) s.textContent = note(k); } } }
 function openTab(k) { tab = tab === k ? null : k; drawPanel(); }
-function drawTabs() { $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
+function drawTabs() { $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${L.icons?.[k] || ''}<span>${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</span></button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
 let panelKey = '';
 function drawPanel() {
   const key = tab + getLang() + base; if (key === panelKey) { if (tab === 'layers') counts(); return; } panelKey = key; drawTabs(); const p = $('panel'); p.hidden = !tab; if (!tab) return;
@@ -278,7 +279,7 @@ ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوار�
 const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
 app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
 const FIRST_WALK = [-6.8371, 34.0196]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);
-function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
+function drawText() { document.title = L.title?.[getLang()] || t('title'); $('brand').innerHTML = (L.mark || '') + `<span>${document.title}</span>`; $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) { $('loadt').textContent = t('loading'); if (L.mark && !document.querySelector('#load .mark')) $('loadt').insertAdjacentHTML('beforebegin', L.mark); } for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
 for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) select(null); if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
 

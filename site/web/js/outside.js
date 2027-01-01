@@ -1,6 +1,7 @@
 // Rabat and Salé stay in full colour; the land around them is one quiet tone with small grey names, by day, at night and on the drawn map.
 // The flat part is a MapLibre layer over photo and roads. Houses and trees read the same outline from a small picture, see quiet() in city.js.
 import * as THREE from 'three';
+import { L } from './look.js';
 import { TOWN, EDGE, LAND } from './outline.js';
 import { toLocal, mix } from './geo.js';
 
@@ -48,10 +49,10 @@ const rgb = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 let was = null;
 // night 0 to 1, low: sun on the horizon, cloud 0 to 1
 export function setQuiet(map, night, dusk, cloud, base) {
-  let c = base === 'map' ? [214, 211, 203] : rgb([108, 116, 102], [112, 117, 115], cloud); c = rgb(rgb(c, [132, 108, 96], dusk * .3), [19, 27, 41], night);
+  let c = base === 'map' ? [214, 211, 203] : rgb([108, 116, 102], [112, 117, 115], cloud); c = rgb(rgb(c, [132, 108, 96], dusk * .3), L.out, night);
   map.setPaintProperty('out-land', 'fill-color', `rgb(${c.map(Math.round)})`); QUIET.still.value.setRGB(...c.map(v => v / 255 * 1.12));
   const pale = base === 'map' && night < .5, key = base + pale; if (key !== was) { was = key; const o = base === 'map' ? .84 : .93; map.setPaintProperty('out-land', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 13.5, o, 16, o - .15]);
-    for (const [l, halo] of [['l-hood', '#0a2146cc'], ['l-city', '#0a2146dd']]) { map.setPaintProperty(l, 'text-color', town('#fff', pale ? '#66665f' : '#e6e8e3')); map.setPaintProperty(l, 'text-halo-color', town(halo, pale ? '#ecebe6cc' : '#2a302ecc')); }   // dark names on the pale drawn map
+    for (const [l, halo] of [['l-hood', L.halo + 'cc'], ['l-city', L.halo + 'dd']]) { map.setPaintProperty(l, 'text-color', town('#fff', pale ? '#66665f' : '#e6e8e3')); map.setPaintProperty(l, 'text-halo-color', town(halo, pale ? '#ecebe6cc' : '#2a302ecc')); }   // dark names on the pale drawn map
   }
   map.setPaintProperty('out-edge', 'line-color', pale ? '#7d7a72' : '#ffffff');
 }
