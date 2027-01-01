@@ -7,7 +7,7 @@ import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node
 const dist = process.argv[2], plan = process.argv.includes('--plan'), withMap = process.argv.includes('--map-data'), back = process.argv.includes('--back'), { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, GITHUB_SHA: commit = '' } = process.env;
 const API = process.env.CLOUDFLARE_API || 'https://api.cloudflare.com/client/v4', SITE = process.env.RABAT_SITE || 'https://rabat3d.com', LIMIT = +process.env.LIMIT || 240, PAUSE = +process.env.PAUSE || 9000, STATE = process.env.STATE || path.join(os.tmpdir(), 'rabat-release.json');   // LIMIT: seconds for each of the two checks
 const conf = JSON.parse(fs.readFileSync(new URL('worker.json', import.meta.url), 'utf8')), W = `/accounts/${account}/workers/scripts/${conf.name}`;
-const MIME = { js: 'application/javascript', css: 'text/css', html: 'text/html', txt: 'text/plain', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', pbf: 'application/x-protobuf', bin: 'application/octet-stream' };
+const MIME = { js: 'application/javascript', css: 'text/css', html: 'text/html', txt: 'text/plain', xml: 'application/xml', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', pbf: 'application/x-protobuf', bin: 'application/octet-stream' };
 const isMap = p => /^\/(data|fonts|packs|vendor)\//.test(p) && p !== '/packs/heads.json', print = (b, p) => crypto.createHash('sha256').update(b).update(path.posix.basename(p)).digest('hex').slice(0, 8), wait = ms => new Promise(r => setTimeout(r, ms));
 if (!token || !account) throw new Error('CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing: see publish/PUBLISHING.md. Nothing was published.');
 const api = async (method, where, { body, as = token, slow = 60000 } = {}) => {
@@ -82,11 +82,11 @@ console.log(`uploaded ${up} files and the Worker as version ${made}. Reading it 
 
 // reads the site until it is right twice in a row, at most LIMIT seconds
 const right = async headers => {
-  const end = Date.now() + LIMIT * 1000, get = p => fetch(SITE + p, { headers, signal: AbortSignal.timeout(Math.max(1, Math.min(15000, end - Date.now()))) });
+  const end = Date.now() + LIMIT * 1000, get = (p, more) => fetch(SITE + p, { headers: { ...headers, ...more }, signal: AbortSignal.timeout(Math.max(1, Math.min(15000, end - Date.now()))) });
   const some = ['/index.html', '/js/main.js', '/guide/walk.bin', '/packs/index.json', '/vendor/maplibre-gl.js', ...sent.filter(p => !p.startsWith('/streets/')), ...sent.filter(p => p.startsWith('/streets/')).slice(0, 20)];
   const wrong = async () => {
     for (const p of new Set(some)) { if (!next.has(p)) continue; const r = await get((p === '/index.html' ? '/' : encodeURI(p)) + '?live=' + Date.now()); if (!r.ok) return `${p} answers ${r.status}`; if (isMap(p) && !sent.includes(p)) { await r.body?.cancel(); continue; } if (print(Buffer.from(await r.arrayBuffer()), p) !== next.get(p).hash) return `${p} is not the new one`; }
-    const r = await get('/api/photo'); await r.body?.cancel(); return r.ok ? '' : `the Worker answers ${r.status}`;   // only the status: the answer holds a key
+    const r = await get('/api/photo', { 'sec-fetch-site': 'same-origin' }); await r.body?.cancel(); return r.ok ? '' : `the Worker answers ${r.status}`;   // only the status: the answer holds a key
   };
   for (let good = 0, no = ''; ;) { const n = await wrong().catch(e => e.message); if (n) { good = 0; if (Date.now() < end || !no) no = n; } else if (++good === 2) return; if (Date.now() + PAUSE > end) throw new Error(no || 'the check took too long'); await wait(PAUSE); }
 };

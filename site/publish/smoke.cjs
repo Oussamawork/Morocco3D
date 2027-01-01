@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
     p.on('pageerror', e => errs.push((e.stack || e.message).slice(0, 300)));
     p.on('response', r => { const u = new URL(r.url()); if (u.origin === new URL(url).origin && !u.pathname.startsWith('/api/') && r.status() >= 400) errs.push(r.status() + ' ' + u.pathname); });
     try {
-      await p.goto(url); await p.waitForFunction('window.rabat?.ready', null, { timeout: 180000 }); T(name + ': the map opens', true);
+      await p.goto(url); await p.waitForFunction(() => window.rabat?.ready, null, { timeout: 180000 }); T(name + ': the map opens', true);
       await p.waitForTimeout(5000); await p.screenshot({ path: `${out}/${name}-start.png` });
       await p.fill('#q', 'hassan'); T(name + ': search finds the Hassan Tower', await p.waitForFunction(() => /Hassan Tower/.test(document.querySelector('#hits')?.textContent), null, { timeout: 15000 }).then(() => true, () => false)); await p.fill('#q', '');
       for (const [place, c] of [['hassan', [-6.8229, 34.0241]], ['medina', [-6.8365, 34.0270]], ['agdal', [-6.8575, 33.9790]]]) {
