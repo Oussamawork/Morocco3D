@@ -8,7 +8,7 @@ import { grab, net } from './packs.js';
 import { inTown } from './outside.js';
 import { policeLamps } from './police-far.js';
 import { agdalLamps } from './agdal-far.js';
-import { gareLamps } from './gare-far.js';
+import { gareLamps, gareTop } from './gare-far.js';
 import { kamraLamps } from './kamra-far.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
@@ -82,7 +82,7 @@ export class Night {
     this.sheet = passes.map((m, i) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -.45 + i * .01; o.visible = false; this.c.scene.add(o); return o; });
   }
   // the streets know the ground more exactly (soil, from streets.js): the light must not sink below their paving
-  drape(cx, cy) { const s = this.span, n = s.length, a = this.sheet[0].geometry.attributes.position, p = a.array; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = Math.max(ground(...toLngLat(x, y)), this.c.soil?.(x, y) || 0) + .5; } a.needsUpdate = true; }
+  drape(cx, cy) { const s = this.span, n = s.length, a = this.sheet[0].geometry.attributes.position, p = a.array; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = Math.max(ground(...toLngLat(x, y)), this.c.soil?.(x, y) || 0, gareTop(x, y)) + .5; } a.needsUpdate = true; }
 
   // --- the lamps themselves: a small bright head with a soft halo
   heads() {

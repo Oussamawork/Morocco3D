@@ -20,6 +20,7 @@ const inside = (u, w) => { let r = false; for (let i = 0, j = SITE.length - 1; i
 export const gareSite = () => SITE.map(p => { const [e, n] = out(p), [x, y] = place(); return [e + x, n + y]; });
 let at; const place = () => at ||= toLocal(...AT);
 export const inGare = (x, y) => { const [px, py] = place(), e = x - px, n = y - py; return Math.abs(e) < 200 && Math.abs(n) < 200 && inside(e * C + n * N, e * N - n * C); };
+export const gareTop = (x, y) => inGare(x, y) ? 36.8 + D : 0;   // night.js lays its light on the terrace and the raised forecourt
 export const GARE = { turn: TURN, z: 36.8, h: 22, ball: [205, 8], reach: 800, long: 100, sink: 0, load: () => import('./gare.js').then(m => m.buildGare),
   pad: [{ z: 36.3, soft: 12, poly: [[-166, -78], [-112, -86], [90, -86], [112, -62], [126, -31], [158, -28], [166, 56], [150, 80], [-164, 80], [-176, 20], [-172, -24], [-166, -56]].map(out) }],
   clear: [[[-182, -18], [-182, 70], [150, 70], [150, -50], [-100, -50]].map(out)] };
