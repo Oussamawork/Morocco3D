@@ -10,3 +10,13 @@ export function palms(THREE, K, S, list) {
   for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, up = i % 2 ? .9 : .3, q = []; for (let j = 0; j <= 4; j++) { const t = j / 4, r = 3.4 * t, y = 8.3 + up * Math.sin(t * 2.2) * 1.5 - 2.1 * t * t, w = .42 * Math.sin(Math.PI * Math.min(1, t * .85 + .14)); q.push([-1, 0, 1].map(k => [Math.cos(a) * r - Math.sin(a) * w * k, y - .12 * Math.abs(k), Math.sin(a) * r + Math.cos(a) * w * k])); } K.put('palm', sheet(THREE, q, false), { c: i % 2 ? 0x5d7a3c : 0x6b8745 }); }
   S.many(K.done('palm'), S.mat({ side: THREE.DoubleSide }, 'vec3(1.,.84,.6)*.18'), 'palms', list.map(([x, y, z, s = 1], i) => { const k = s * (.85 + hash(i) * .35); return [x, y, z, k, k, hash(i + 7) * TAU]; }), 1);
 }
+// The finish of the city's flat roofs for models of their own: cement fields with joints, patches and rain stains, 16 m wide, tinted by the vertex colour.
+// Needs texture coordinates in metres:  S.mat({ map: roofing(THREE) })
+export const roofing = THREE => {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), w = 512, E = w / 5, blot = (x, y, r, k) => { for (const a of [-w, 0, w]) for (const b of [-w, 0, w]) { if (Math.abs(x + a - w / 2) > w / 2 + r || Math.abs(y + b - w / 2) > w / 2 + r) continue; const q = g.createRadialGradient(x + a, y + b, 0, x + a, y + b, r); q.addColorStop(0, k); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x + a - r, y + b - r, r * 2, r * 2); } };
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const k = 232 + hash(i * 7 + j * 31 + 1) * 23 | 0; g.fillStyle = `rgb(${k},${k - 1},${k - 4})`; g.fillRect(i * E, j * E, E + 1, E + 1); }
+  for (let i = 0; i < 34; i++) blot(hash(i + 60) * w, hash(i + 160) * w, 26 + hash(i + 260) * 80, `rgba(96,84,70,${.03 + hash(i + 360) * .05})`);
+  for (let i = 0; i < 5200; i++) { g.fillStyle = i % 2 ? 'rgba(70,62,52,.07)' : 'rgba(255,255,255,.13)'; g.fillRect(hash(i + .3) * w, hash(i + .7) * w, 2, 2); }
+  g.fillStyle = 'rgba(70,62,54,.3)'; for (let i = 0; i < 5; i++) { g.fillRect(i * E, 0, 1.6, w); g.fillRect(0, i * E, w, 1.6); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 16, 1 / 16); return t;
+};
