@@ -43,6 +43,12 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
 
+## Looking around on a computer
+
+- `web/js/turn.js` the dial with + and -, the sideways two-finger swipe, the arrow keys without a click on the map first, and the hint on the first visit. It is fetched only where there is a mouse or trackpad; phones turn with two fingers as before. It does nothing in walk mode.
+- What you push to the right moves to the right: dial, its arrows and the swipe follow the right mouse button. Shift and the arrow keys are MapLibre's own.
+- `node test/turn.cjs URL` checks it.
+
 ## Streets and walk mode
 
 - `web/js/streets.js` draws streets, kerbs, crossings, parked cars, medina shop fronts and name signs near the ground. It is fetched only below zoom 15.6 and loads squares of 320 m from `web/streets/` around the eye.
