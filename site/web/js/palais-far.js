@@ -10,7 +10,8 @@ export const GROUND = [[-111, 13], [-111, 23.1], [-104, 123.7], [-55, 137.5], [-
 // on foot: the squares and the road up to the gate
 export const onMechouar = (x, y) => { const [X, Y] = toLocal(...AT), [u, z] = back(x - X, y - Y); return z > 1 && z < 134 && u > -108 && u < 186 && !(u > 12 && u < 32 && z < 8.5) && !(u > 32 && z < 12) && !(u > 101 && z > 32.9) && Math.hypot(u - 53.6, z - 78.6) > 9.4 && Math.hypot(u + 71.9, z - 74.4) > 9; };
 export const palaisSite = () => { const [x, y] = toLocal(...AT); return GROUND.map(out).map(p => [p[0] + x, p[1] + y]); };
-export const PALAIS = { land: 17.9, face: 254, turn: TURN, z: Z, h: 24, ball: [235, 8], reach: 560, long: 20, sink: .3, load: () => import('./palais.js').then(m => m.ready()), pad: [{ z: Z, soft: 16, poly: [[-76, 10], [44, 10], [44, -50], [-76, -50]].map(out) }], clear: [[[-40, 4], [222, 22], [224, -92], [-40, -113]].map(out), [[-78, 0], [-40, 0], [-40, -40], [-78, -40]].map(out)] };
+// fall: the square slopes along the front, and the long shadow of the front follows it: the direction of x, then how the ground rises to the left (slope and bend) and falls to the right (slope up to 50 m and beyond)
+export const PALAIS = { land: 17.9, face: 254, turn: TURN, z: Z, h: 24, ball: [235, 8], reach: 560, long: 20, sink: .3, fall: [C, N, .013, .000085, .0164, .022], load: () => import('./palais.js').then(m => m.ready()), pad: [{ z: Z, soft: 16, poly: [[-76, 10], [44, 10], [44, -50], [-76, -50]].map(out) }], clear: [[[-40, 4], [222, 22], [224, -92], [-40, -113]].map(out), [[-78, 0], [-40, 0], [-40, -40], [-78, -40]].map(out)] };
 
 export const CREAM = 0xf5e5b8, TILE = 0x2f6b4f, DARK = 0x33413e, STONE = 0xc29a66;
 // [x0, x1, z0, z1, top, edge]: edge 1 green coping, 2 coping and merlons, 3 merlons, 0 flat
@@ -26,6 +27,6 @@ export function farPalais(THREE, { site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), b = boxes(K); rear(THREE, K, b); for (const m of FRONT) { b('wall', m[0], m[1], -4, m[4], m[2], m[3], CREAM); if (m[5]) coping(b, m); }
   const g = (...a) => b('wall', ...a); g(-7.25, 7.25, -1, 11.9, -10, -.4, STONE); g(-5.06, 5.06, -1, 12.2, -10, 0, STONE); g(-5.4, 5.4, 11.85, 12.2, -10, .4, 0xa8845a); g(-5, 5, 10.05, 10.7, 0, .05, 0x8d6c62); g(-5, 5, 3.2, 9.9, 0, .04, 0x9a9484); g(-3.8, 3.8, 0, 8.6, 0, .08, 0xb58d5b); g(-2, 2, 0, 5.6, 0, .12, 0x3c3128); g(-1.2, 1.2, 5.5, 6.5, 0, .12, 0x3c3128); for (const s of [-1, 1]) g(s * 6.05 - .15, s * 6.05 + .15, 3, 9.2, -.4, -.34, 0x4f9c7c);
   g(-36.5, -26.5, -1, 7, -2, 2.2, 0x8c5f3f); cap(THREE, K, 'tile', [-31.5, 0, 5.6, 2.9, 7, 8.9, TILE]); b('wall', 15.6, 28.8, 0, 5.4, 6.3, 6.5, 0x4a3527); b('tile', 15.2, 29.2, 6.5, 6.8, 5.5, 8, TILE); K.put('wall', K.box(.24, 9.4, .24), { x: .9, y: 12, z: -3.4, c: 0x6b4a33 });
-  K.put('flag', new THREE.PlaneGeometry(7.5, 5), { x: -2.9, y: 18.6, z: -3.4, c: 0xb9202b });
+  K.put('flag', new THREE.PlaneGeometry(5.8, 3.87), { x: -2.1, y: 19.6, z: -3.4, c: 0xb9202b });
   const glow = 'vec3(1.,.82,.52)*(.1+.3*exp(-y/7.)+.5*exp(-length(vLoc.xz)*.11))'; S.add(K.done('wall'), S.mat({}, glow), 'wall', 1); S.add(K.done('tile'), S.mat({ flatShading: true, side: 2 }, 'vec3(.6,1.,.75)*.12'), 'tile', 1); S.add(K.done('flag'), S.mat({ side: 2 }, 'vec3(1.,.8,.6)*.5'), 'flag'); S.update({}); return { group: S.g, update: S.update };
 }

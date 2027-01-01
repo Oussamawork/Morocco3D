@@ -9,7 +9,7 @@ import { castShadow } from './streets.js';
 import { AT, TURN, Z, GROUND, out, back } from './palais-far.js';
 const PI = Math.PI, TAU = PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + 8.1) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i)), flip = P => P.map(([x, z]) => [x, -z]);
 // x and z of the model
-const NORTH = [[12.5, 32.6], [100.9, 32.6], [96.4, 124.2], [26.9, 124.5], [21, 115], [12.4, 106.3]], SOUTH = [[-17, 31.8], [-17.3, 103], [-34.3, 124.1], [-54.7, 134.9], [-103.9, 123.7], [-111, 23.1]], POOLS = [[53.6, 78.6, 8.7], [-71.9, 74.4, 8.4]];
+export const POOLS = [[53.6, 78.6, 8.7], [-71.9, 74.4, 8.4]]; const NORTH = [[12.5, 32.6], [100.9, 32.6], [96.4, 124.2], [26.9, 124.5], [21, 115], [12.4, 106.3]], SOUTH = [[-17, 31.8], [-17.3, 103], [-34.3, 124.1], [-54.7, 134.9], [-103.9, 123.7], [-111, 23.1]];
 const ring = (x, z, r, n = 40) => range(n, i => [x + Math.cos(i * TAU / n) * r, z + Math.sin(i * TAU / n) * r]);
 let cleared = false;
 export function* square(THREE, K, S, { b, lite, up }) {

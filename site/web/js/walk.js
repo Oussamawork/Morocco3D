@@ -79,7 +79,7 @@ function inside(w, x, y) {
 }
 // monuments, gates and ramparts are asked with a ray, because they have arches to walk through
 function solids(w) {
-  if (performance.now() - (w.solidAt || 0) < 700) return w.solid; w.solidAt = performance.now(); const o = [], seen = g => { for (let p = g; p; p = p.parent) if (!p.visible) return false; return true; }, add = g => g?.traverse(m => { if (m.isMesh && m.geometry.attributes.position && !m.geometry.isInstancedBufferGeometry && !(m.material.transparent && !m.material.depthWrite) && seen(m) && !/^columns/.test(m.name)) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); o.push(m); } });
+  if (performance.now() - (w.solidAt || 0) < 700) return w.solid; w.solidAt = performance.now(); const o = [], seen = g => { for (let p = g; p; p = p.parent) if (!p.visible) return false; return true; }, add = g => g?.traverse(m => { if (m.isMesh && m.geometry.attributes.position && !m.geometry.isInstancedBufferGeometry && !(m.material.transparent && !m.material.depthWrite) && seen(m) && !/^columns|shade$/.test(m.name)) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); o.push(m); } });
   for (const l of w.city.marks) if (l.body && Math.hypot(l.x - w.x, l.y - w.y) < 420) add(l.body); for (const c of w.city.closeups || []) if (c.body) add(c.body); if (w.city.old) for (const g of w.city.old) add(g); w.city.scene.traverse(g => { if (g.userData.solid) add(g); }); return w.solid = o;
 }
 // Their triangles go into a grid of 6 m, one object at a time while you walk, so that a ray looks at a few dozen of them instead of all.
