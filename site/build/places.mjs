@@ -1,0 +1,45 @@
+// The place pages for people who search for one place: node build/places.mjs DIST_WEB   (called by build/dist.sh, after pages.mjs)
+// Makes /places (list) and /places/SLUG in English, the same under /fr and /ar, and adds them all to sitemap.xml. Words: build/places-text.mjs. Pictures: web/places/SLUG.jpg, taken from the map.
+import fs from 'node:fs'; import path from 'node:path'; import { PLACES, CHECKED } from './places-text.mjs';
+const root = process.argv[2], SITE = 'https://rabat3d.com', L = ['en', 'fr', 'ar'], PRE = ['', '/fr', '/ar'];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const LINE = { 'Place du 16 Novembre': 'L1, L2', 'Tour Hassan': 'L1, L2', 'Place Al Joulane': 'L1, L2', 'Mohammed V - Gare de Rabat': 'L1', 'Médina Rabat': 'L2', 'Bab El Had': 'L2', 'Pont Hassan II': 'L1, L2', 'Bab Lamrissa': 'L1, L2', 'Gare de Salé': 'L1', Diar: 'L1' };
+// the Arabic stop names are read from the guide, so that both always say the same
+const stops = new Map([...fs.readFileSync(new URL('../web/js/guide-data.js', import.meta.url), 'utf8').match(/const STOPS = \{[\s\S]*?\};/)[0].matchAll(/(?:'([^']+)'|(\w+)): '([^']+)'/g)].map(m => [m[1] || m[2], m[3]]));
+const stopName = (l, n) => { if (l === 'ar' && !stops.has(n)) throw new Error('places: no Arabic name for ' + n); return l === 'ar' ? stops.get(n) : n; };
+const T = {
+  en: { brand: 'Rabat Live', list: 'Places in Rabat and Salé', listText: 'Fifteen places worth a visit in Rabat and Salé, with opening hours, prices, the nearest tram or train and a view in the 3D map.', open: 'See it in the 3D map', hours: 'Opening hours', price: 'Entry', way: 'Getting there', tram: 'Tram', train: 'Train', walk: n => `about ${n} min on foot`, ticket: 'A tram ticket costs 7 dirhams.', taxi: 'Blue petit taxis serve the city; ask for the meter.', src: 'Sources', checked: 'Checked', change: 'Times and prices can change.', more: 'More places', all: 'All places', map: 'Open the 3D map', pic: n => `${n} in the 3D map of Rabat`, cap: 'Picture from our 3D map. The model is simplified.', about: 'An independent, non-commercial project.', parts: 'Parts and licences', title: n => `${n}: opening hours, prices and how to get there`, lang: 'Language' },
+  fr: { brand: 'Rabat Live', list: 'Lieux à voir à Rabat et Salé', listText: "Quinze lieux à visiter à Rabat et Salé, avec horaires, prix, l'arrêt de tram ou la gare la plus proche et une vue dans la carte 3D.", open: 'Voir dans la carte 3D', hours: 'Horaires', price: 'Entrée', way: "Comment s'y rendre", tram: 'Tram', train: 'Train', walk: n => `environ ${n} min à pied`, ticket: 'Un ticket de tram coûte 7 dirhams.', taxi: 'Les petits taxis bleus circulent en ville ; demandez le compteur.', src: 'Sources\u00a0', checked: 'Vérifié en', change: 'Horaires et prix peuvent changer.', more: 'Autres lieux', all: 'Tous les lieux', map: 'Ouvrir la carte 3D', pic: n => `${n} dans la carte 3D de Rabat`, cap: 'Image de notre carte 3D. Le modèle est simplifié.', about: 'Un projet indépendant et non commercial.', parts: 'Composants et licences', title: n => `${n} : horaires, prix et accès`, lang: 'Langue' },
+  ar: { brand: 'الرباط مباشر', list: 'أماكن للزيارة في الرباط وسلا', listText: 'خمسة عشر مكانا للزيارة في الرباط وسلا، مع أوقات الفتح والأثمنة وأقرب محطة ترامواي أو قطار ومنظر في الخريطة ثلاثية الأبعاد.', open: 'شاهده في الخريطة ثلاثية الأبعاد', hours: 'أوقات الفتح', price: 'الدخول', way: 'كيف تصل', tram: 'الترامواي', train: 'القطار', walk: n => `نحو ${n} ${n > 2 && n < 11 ? 'دقائق' : 'دقيقة'} مشيا`, ticket: 'ثمن تذكرة الترامواي 7 دراهم.', taxi: 'سيارات الأجرة الصغيرة الزرقاء تعمل داخل المدينة، اطلب تشغيل العداد.', src: 'المصادر', checked: 'تم التحقق في', change: 'قد تتغير الأوقات والأثمنة.', more: 'أماكن أخرى', all: 'كل الأماكن', map: 'افتح الخريطة ثلاثية الأبعاد', pic: n => `${n} في الخريطة ثلاثية الأبعاد للرباط`, cap: 'صورة من خريطتنا ثلاثية الأبعاد. النموذج مبسط.', about: 'مشروع مستقل وغير تجاري.', parts: 'المكونات والتراخيص', title: n => `${n}: أوقات الفتح والثمن وكيفية الوصول`, lang: 'اللغة' },
+};
+const url = (i, slug) => `${PRE[i]}/places${slug ? '/' + slug : ''}`;
+const alt = slug => L.map((l, i) => `<link rel="alternate" hreflang="${l}" href="${SITE}${url(i, slug)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${url(0, slug)}">`;
+const minutes = m => Math.max(1, Math.round(m / 75));
+const page = (i, { slug, title, text, pic, ld, body }) => { const l = L[i], t = T[l]; return `<!doctype html>
+<html lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(text)}">
+<link rel="canonical" href="${SITE}${url(i, slug)}">${alt(slug)}
+<meta property="og:type" content="article"><meta property="og:site_name" content="Rabat Live"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(text)}"><meta property="og:url" content="${SITE}${url(i, slug)}"><meta property="og:image" content="${SITE}${pic}"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#081d3f"><link rel="stylesheet" href="/places.css">${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
+<header><a class="brand" href="${PRE[i] || '/'}">${t.brand}</a><nav aria-label="${t.lang}">${L.map((x, j) => `<a href="${url(j, slug)}" lang="${x}" hreflang="${x}"${j === i ? ' aria-current="true"' : ''}>${{ en: 'EN', fr: 'FR', ar: 'ع' }[x]}</a>`).join('')}</nav></header>
+<main>${body}</main>
+<footer><p>${t.about} <a href="/licences.txt">${t.parts}</a></p><p dir="ltr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a> · Satellogic EarthView (CC BY 4.0) · Contains modified Copernicus Sentinel data 2026</p></footer></body></html>
+`; };
+const cards = (i, list) => `<ul class="cards">${list.map(p => `<li><a href="${url(i, p.slug)}"><img src="/places/${p.slug}.jpg" alt="" width="1200" height="675" loading="lazy"><b>${esc(p.name[i])}</b></a></li>`).join('')}</ul>`;
+const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), s); };
+for (const p of PLACES) if (!fs.existsSync(path.join(root, 'places', p.slug + '.jpg'))) throw new Error('places: no picture for ' + p.slug);
+L.forEach((l, i) => { const t = T[l];
+  write(url(i).slice(1) + '.html', page(i, { title: `${t.list} | ${t.brand}`, text: t.listText, pic: '/preview.jpg', body: `<h1>${t.list}</h1><p class="lead">${t.listText}</p>${cards(i, PLACES)}<p><a class="go" href="${PRE[i] || '/'}">${t.map}</a></p>` }));
+  PLACES.forEach((p, n) => { const name = p.name[i], lead = p.lead[i], next = [1, 2, 3, 4].map(k => PLACES[(n + k) % PLACES.length]);
+    const way = p.near.map(([s, mode, m]) => `<li><b>${esc(stopName(l, s))}</b> (${t[mode]}${LINE[s] && mode === 'tram' ? ` <bdi>${LINE[s]}</bdi>` : ''}), ${t.walk(minutes(m))}</li>`).join('');
+    const body = `<p class="up"><a href="${url(i)}">${t.all}</a></p><h1>${esc(name)}</h1><p class="lead">${esc(lead)}</p>
+<figure><img src="/places/${p.slug}.jpg" alt="${esc(t.pic(name))}" width="1200" height="675" fetchpriority="high"><figcaption>${t.cap}</figcaption></figure>
+<p><a class="go" href="${PRE[i] || '/'}#place=${p.id}">${t.open}</a></p>
+<dl><dt>${t.hours}</dt><dd>${esc(p.hours[i])}</dd><dt>${t.price}</dt><dd>${esc(p.price[i])}</dd><dt>${t.way}</dt><dd><ul>${way}</ul><small>${p.near.some(x => x[1] === 'tram') ? t.ticket + ' ' : ''}${t.taxi}</small></dd></dl>
+${p.text[i].map(x => `<p>${esc(x)}</p>`).join('\n')}
+<p class="src">${t.checked} ${CHECKED[i]}. ${t.change} ${t.src}: ${p.src.map(([n, u]) => `<a href="${esc(u)}" rel="noopener"><bdi>${esc(n)}</bdi></a>`).join(l === 'ar' ? '، ' : ', ')}.</p>
+<h2>${t.more}</h2>${cards(i, next)}`;
+    const ld = { '@context': 'https://schema.org', '@type': 'TouristAttraction', name, description: lead, url: SITE + url(i, p.slug), image: `${SITE}/places/${p.slug}.jpg`, geo: { '@type': 'GeoCoordinates', latitude: p.at[0], longitude: p.at[1] }, ...(p.price[0] === 'Free' && { isAccessibleForFree: true }) };
+    write(url(i, p.slug).slice(1) + '.html', page(i, { slug: p.slug, title: t.title(name), text: lead, pic: `/places/${p.slug}.jpg`, ld, body })); }); });
+const map = path.join(root, 'sitemap.xml'), entry = slug => L.map((l, i) => `  <url><loc>${SITE}${url(i, slug)}</loc>${L.map((x, j) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITE}${url(j, slug)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${url(0, slug)}"/></url>\n`).join('');
+const xml = fs.readFileSync(map, 'utf8'); if (!xml.includes('/places<')) fs.writeFileSync(map, xml.replace('</urlset>', ['', ...PLACES.map(p => p.slug)].map(entry).join('') + '</urlset>'));
+console.log('places:', PLACES.length, 'x', L.length);
