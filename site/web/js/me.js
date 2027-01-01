@@ -3,6 +3,7 @@
 import { toLocal, ground, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { d, say, label } from './dock.js';
+import { narrow } from './layout.js';
 const $ = id => document.getElementById(id), rad = Math.PI / 180, AREA = [-7.05, 33.86, -6.62, 34.15];   // the part of the map that has a city
 let a, held = false, mode = 'off', watch = null, fix = null, at = null, dir = null, seen = 0, told = false, stale = false, asking = false, prev = 0, dot, ring = '', compass = 0;   // mode: off, wait, free (dot only), on (centred), turn (centred and turning)
 export const here = () => mode === 'on' || mode === 'turn';
@@ -41,7 +42,7 @@ function got(p) {
   if (mode === 'wait') { at = [x, y]; centre(); }
 }
 // the middle of the part of the map that nothing covers
-function middle() { const small = innerWidth < 821, c = $('card'), p = $('panel'), low = Math.min($('time').getBoundingClientRect().top, small && !c.hidden ? c.getBoundingClientRect().top : 1e9), high = small ? p.hidden ? 60 : p.getBoundingClientRect().bottom : 60; return [innerWidth / 2, low - high < 120 ? innerHeight / 2 : (low + high) / 2 + (low - high) * .1]; }
+function middle() { const small = narrow(), c = $('card'), p = $('panel'), low = Math.min($('time').getBoundingClientRect().top, small && !c.hidden ? c.getBoundingClientRect().top : 1e9), high = small ? p.hidden ? 60 : p.getBoundingClientRect().bottom : 60; return [innerWidth / 2, low - high < 120 ? innerHeight / 2 : (low + high) / 2 + (low - high) * .1]; }
 function centre() {
   a.stop(); set('on'); const [x, y] = middle(), m = a.map, z = clamp(17.4 - Math.log2(Math.max(1, fix.r / 40)), 13, 17.4);
   m.flyTo({ center: at, offset: [0, y - innerHeight / 2], zoom: Math.max(z, Math.min(m.getZoom(), 18.5)), pitch: Math.min(m.getPitch(), 55), duration: a.calm ? 0 : 2400, essential: true });

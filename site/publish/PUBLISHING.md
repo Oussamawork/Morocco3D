@@ -1,13 +1,13 @@
 # Publishing a release
 
-Release 36 is live (its "Pack release 36" commit, 1,074 files). One person or session publishes, so that two releases never cross.
+Release 37 is live (its "Pack release 37" commit, 1,081 files). One person or session publishes, so that two releases never cross.
 
 The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is kept out of this repository on purpose. Publishing needs a copy: `python3 build/mapdata.py restore BACKUP.tar`, then the newest trees, which are part of the release packs in `live/` of earlier commits.
 
 ## Steps, in the folder `site`
 
 1. Merge the change into the default branch. For conflicts: `publish/merge/words.py`, then `publish/merge/pick.py`. If both sides changed streets: `publish/merge/streets-index.py`.
-2. `bash publish/checks.sh`, about 15 minutes. Expected: func 45, desktop 37, phone 18, arabic 2, share 30, tour 29, walk-consuls 6, walk-stadium 6, walk-hassan 7, planes-desktop 21, planes-phone 21, turn 22, people 15, back 8, drag 4, noise 7, memory 6, faults 21. A single failure on a busy machine may be the machine: run that check again alone. New checks raise these numbers, so change them here.
+2. `bash publish/checks.sh`, about 15 minutes. Expected: func 45, desktop 37, phone 18, arabic 2, share 30, search 22, tour 29, walk-consuls 6, walk-stadium 6, walk-hassan 7, planes-desktop 21, planes-phone 21, turn 22, people 15, back 8, drag 4, noise 7, memory 6, faults 21, room 45. A single failure on a busy machine may be the machine: run that check again alone. New checks raise these numbers, so change them here.
 3. `bash publish/checks.sh /tmp/rabat-checks node publish/roam.cjs http://localhost:8080/`: a round of 12 places without `ERR` lines, and two pictures to look at.
 4. `node build/bundle.mjs` packs what differs from `live/manifest.txt` into `live/release-1.txt` and so on, and prints the list of fingerprints. Commit as "Pack release N" and push.
 5. Fill in COMMIT, SHAS and BASE in `publish/upload.js` and run it with the `execute` tool of Cloudflare's connector. BASE is the number of files live now; the script stops if it is another number. Afterwards `files` is what bundle.mjs counted, and `bindings` holds all five: ACCESS_KEY, ASSETS, BUILD, COUNTS, ESRI_KEY.

@@ -1,5 +1,6 @@
 // The round buttons above the time bar (share, my position) and the short message that belongs to them.
 import { getLang } from './i18n.js';
+import { narrow } from './layout.js';
 const $ = id => document.getElementById(id);
 const T = {
   en: { share: 'Share this view', copied: 'Link copied. It opens this same view.', hand: 'Copy this link:', where: 'The map is centred on you, so the link would show where you are.', anyway: 'Share anyway', me: 'Show my position', again: 'Centre on my position', turn: 'Turn the map with me', off: 'Hide my position',
@@ -18,6 +19,6 @@ export function say(text, extra, ms = 6000) {                        // extra: a
 export function label(id, text) { const b = $(id); b.title = text; b.setAttribute('aria-label', text); }
 export let watch;                                                    // another card that the buttons should stay above
 export function startDock() {                                        // on a phone the buttons stay above an open card
-  const cards = [$('card')], place = () => { const small = innerWidth < 821, y = Math.min($('time').getBoundingClientRect().top, ...small ? cards.filter(e => !e.hidden).map(e => e.getBoundingClientRect().top) : [innerHeight]); $('dock').style.bottom = Math.max(0, innerHeight - y) + 10 + 'px'; };
+  const cards = [$('card')], place = () => { const small = narrow(), y = Math.min($('time').getBoundingClientRect().top, ...small ? cards.filter(e => !e.hidden).map(e => e.getBoundingClientRect().top) : [innerHeight]); $('dock').style.bottom = Math.max(0, innerHeight - y) + 10 + 'px'; };
   const o = new ResizeObserver(place); o.observe($('time')); watch = e => { o.observe(e); new MutationObserver(place).observe(e, { attributes: true, attributeFilter: ['hidden'] }); if (!cards.includes(e)) cards.push(e); }; watch($('card')); addEventListener('resize', place); place();
 }
