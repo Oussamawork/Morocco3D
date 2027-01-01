@@ -1,14 +1,15 @@
 // Rabat Ville station as it stands since its rebuilding: the white hall with its curved canopy, and the glass vaults over the tracks behind it.
 // Frame: x runs along the tracks towards Avenue Mohammed V, y up, z = -v (v points to Rue Zahla). Zero is the pavement at the entrance.
-// The outline is from OpenStreetMap. Heights and rib spacing are measured in two photographs of January and February 2026 (Commons, CC0), so they are good to about a metre.
-// Not visible in them and therefore assumed: the side towards Rue Zahla (mirrored), the far end of the vaults, everything inside, and the canopies on the open platform.
+// The outline is from OpenStreetMap. Heights and rib spacing are measured in four photographs of January and February 2026 (Commons, CC0), so they are good to about a metre.
+// A night view from the tram square gives the back: the side vaults are about 20 bays long, the high one stops four bays earlier under a second arch, and a block of several floors closes the row.
+// Not visible in them and therefore assumed: the side towards Rue Zahla (mirrored), the roof and the rear of that block, everything inside, and the canopies on the open platform.
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
-const FRONT = 58.7, MID = 4.2, AXIS = 6.2, R = 12.3, SPRING = 15.2, FLOOR = 6.5, X0 = -97, X1 = 38.4, STEP = 5.4;
+const FRONT = 58.7, MID = 4.2, AXIS = 6.2, R = 12.3, SPRING = 15.2, FLOOR = 6.5, X0 = -97, X1 = 38.4, STEP = 5.4, XA = X1 - 19.5 * STEP, XV = XA + 3.8 * STEP, XP = XA + 3 * STEP;   // ends of the block, the side vaults, the high vault and the patterned panels
 const WHITE = 0xf4f1ea, SHADE = 0xe4dfd4, STONE = 0xb4b0a6, GREEN = 0x7d8570, DARK = 0x23211f;
-const GLOW = { wall: 'vec3(1.,.8,.52)*(.7*exp(-abs(y-5.2)/2.2)+.16)', rib: 'vec3(1.,.8,.5)*.1', glass: 'vec3(3.4,1.35,.42)*(.2+.75*exp(-max(y-7.,0.)/7.))', under: 'vec3(1.,.84,.58)*.42', floor: 'vec3(1.,.86,.62)*.34', sign: 'vec3(1.,.94,.8)*.8' };
+const GLOW = { wall: 'vec3(1.,.8,.52)*(.7*exp(-abs(y-5.2)/2.2)+.16)', rib: 'vec3(1.,.9,.74)*.18', glass: 'vec3(1.75,1.2,.98)*(.2+.75*exp(-max(y-7.,0.)/7.))', under: 'vec3(1.,.84,.58)*.42', floor: 'vec3(1.,.86,.62)*.34', sign: 'vec3(1.,.94,.8)*.8' };
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 // Lines across the hall as [v, y], from the axis outwards. side: 1 towards Rue Zahla, -1 towards the tram.
@@ -67,22 +68,24 @@ export function buildStation(THREE, { near = true, site = null } = {}) {
   plaque([FRONT, HN - 3.5], [FRONT, 29], 8.35); plaque([32, -17.2], [45.6, -17.2], 7); { const c = edge(-2.4, 40).filter(([, v]) => Math.abs(v - MID) < 8.4); c.y = 8.75; name(c); K.put('wall', SH([c.map(([x, v]) => [x - .06, 8.7, -v]), c.map(([x, v]) => [x - .06, 10.45, -v])]), { c: WHITE }); }
 
   // --- glass vaults: a high one in the middle and a lower one on each side, on a deck that stands on columns
-  const n = near ? 22 : 10, m = near ? 9 : 4, main = vault(R, n), sides = [aisle(1, m), aisle(-1, m)], len = X1 - X0, ribs = Math.round(len / STEP);
-  const skin = (l, bin, d = 0) => K.put(bin, SH([l.map(([v, y]) => [X1, y - d, -v]), l.map(([v, y]) => [X0, y - d, -v])]));
-  skin(main, 'glass'); for (const s of sides) skin(s, 'glass');
-  { const all = [[AXIS - 22.3, FLOOR], ...[...sides[1]].reverse().slice(1), ...main, ...sides[0]], end = new THREE.ShapeGeometry(new THREE.Shape(all.map(p => new THREE.Vector2(...p)))); for (const x of [X0, X1 - .4]) K.put('glass', end.clone(), { x, ry: PI / 2 }); }
+  const n = near ? 22 : 10, m = near ? 9 : 4, main = vault(R, n), sides = [aisle(1, m), aisle(-1, m)], len = X1 - XA, ribs = Math.round(len / STEP), high = Math.floor((X1 - XV) / STEP), at = i => X1 - (i + .7) * STEP;
+  const skin = (l, bin, end) => K.put(bin, SH([l.map(([v, y]) => [X1, y, -v]), l.map(([v, y]) => [end, y, -v])]));
+  skin(main, 'glass', XV); for (const s of sides) skin(s, 'glass', XA);
+  if (near) for (const s of sides) { let d = 0; const q = [...s].reverse().map((p, i, a) => { if (i) d += Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]); return [...p, d / 2.7]; }), o = s === sides[0] ? .07 : -.07; K.put('panel', SH([X1, XP].map(x => q.map(([v, y, u]) => [x, y, -v - o, x / 2.7, u])))); }
+  { const all = [[AXIS - 22.3, FLOOR], ...[...sides[1]].reverse().slice(1), ...main, ...sides[0]], end = new THREE.ShapeGeometry(new THREE.Shape(all.map(p => new THREE.Vector2(...p)))); K.put('glass', end, { x: X1 - .4, ry: PI / 2 }); across('glass', [...main, [main.at(-1)[0], 18.4], [main[0][0], 18.4]], XV, .05, WHITE); }
   // the ribs outside the glass
-  const rib = new THREE.BufferGeometry(); { const w = near ? .56 : .7; for (const [l, s] of [[main, 1], [sides[0], 1], [sides[1], -1]]) across('rib', band(l, s * -.12, s * .5), w / 2, w, WHITE); const g = K.done('rib'); rib.copy(g); }
-  S.many(rib, S.mat({ side: two, roughness: .6 }, GLOW.rib), 'ribs', range(ribs, i => [X0 + (i + .3) * len / ribs, 0, 0, 1, 1]), 1);
+  const rib = lines => { const w = near ? .56 : .7; for (const [l, s] of lines) across('rib', band(l, s * -.12, s * .5), w / 2, w, WHITE); return K.done('rib'); }, paint = S.mat({ side: two, roughness: .6 }, GLOW.rib);
+  for (const [name, lines, count] of [['ribs', [[sides[0], 1], [sides[1], -1]], ribs], ['ribs high', [[main, 1]], high]]) S.many(rib(lines), paint, name, range(count, i => [at(i), 0, 0, 1, 1]), 1);
   // rails along the glass, gutters between the vaults, and the arches at both ends
-  const lengthwise = (v, y, w, h, c = WHITE) => bx('steel', X0, X1, v - w / 2, v + w / 2, y - h / 2, y + h / 2, c);
-  if (near) { for (let i = 2; i < n; i += 3) lengthwise(...main[i], .12, .12); for (const s of sides) for (const i of [3, 6, m]) lengthwise(...s[i], .12, .12); }
+  const lengthwise = (v, y, w, h, x0 = XA, c = WHITE) => bx('steel', x0, X1, v - w / 2, v + w / 2, y - h / 2, y + h / 2, c);
+  if (near) { for (let i = 2; i < n; i += 3) lengthwise(...main[i], .12, .12, XV); for (const s of sides) for (const i of [3, 6, m]) lengthwise(...s[i], .12, .12); }
   for (const s of [-1, 1]) { lengthwise(AXIS + s * 12.1, 18.3, 1.1, .5); lengthwise(AXIS + s * 22.35, FLOOR + .25, .7, .7); }
-  for (const x of [X1 + .5, X0 + .3]) { for (const [s, l] of [[1, sides[0]], [-1, sides[1]]]) across('steel', band(l, s * -.35, s * .6), x, .8, WHITE); }
+  for (const x of [X1 + .5, XA + .3]) { for (const [s, l] of [[1, sides[0]], [-1, sides[1]]]) across('steel', band(l, s * -.35, s * .6), x, .8, WHITE); }
   { const a = r => arch(r, near ? 36 : 16, FLOOR); for (const [r0, r1] of near ? [[8.1, 8.6], [10.15, 10.45], [12, 12.75]] : [[8.1, 12.75]]) across('steel', band(a(r0), 0, r1 - r0), X1 + .9, .8, WHITE);
-    across('steel', band(a(11.7), 0, .9), X0 + .3, .8, WHITE);
+    for (const [r0, r1] of [[9.9, 10.4], [12, 14.4]].slice(near ? 0 : 1)) across('steel', band(vault(r0, near ? 30 : 12, 0), 0, r1 - r0 - (r1 > 14 ? 1.9 : 0)), XV + 2.4, .7, WHITE); across('steel', band(vault(14.1, near ? 30 : 12, 0), 0, .5), XV + 2.4, .7, WHITE);
     // two bands of open metalwork: knotted arches outside, pointed leaves inside
-    if (near) for (const [r0, r1, bin, count] of [[10.45, 12, 'knots', 34], [8.6, 10.15, 'leaves', 26]]) { const lo = a(r0), hi = a(r1); let d = 0; const at = lo.map((p, i) => { if (i) d += Math.hypot(hi[i][0] - hi[i - 1][0], hi[i][1] - hi[i - 1][1]); return d; }), u = at.map(t => t / d * count); for (const x of [X1 + .75, X1 + .35]) K.put(bin, SH([lo.map(([v, y], i) => [x, y, -v, u[i], 0]), hi.map(([v, y], i) => [x, y, -v, u[i], 1])])); } }
+    if (near) for (const [r0, r1, bin, count] of [[10.45, 12, 'knots', 34], [8.6, 10.15, 'leaves', 26]]) { const lo = a(r0), hi = a(r1); let d = 0; const at = lo.map((p, i) => { if (i) d += Math.hypot(hi[i][0] - hi[i - 1][0], hi[i][1] - hi[i - 1][1]); return d; }), u = at.map(t => t / d * count); for (const x of [X1 + .75, X1 + .35]) K.put(bin, SH([lo.map(([v, y], i) => [x, y, -v, u[i], 0]), hi.map(([v, y], i) => [x, y, -v, u[i], 1])])); }
+    if (near) { const lo = vault(12.5, 36, 0), hi = vault(14.1, 36, 0); K.put('knots', SH([lo, hi].map((l, j) => l.map(([v, y], i) => [XV + 2.05, y, -v, i, j])))); } }
   // deck, columns and what can be seen below: the platform between the two tracks
   bx('deck', X0, 20.3, AXIS - 22.5, AXIS + 22.5, FLOOR - .35, FLOOR, SHADE); bx('hall', X0 + .5, X1, AXIS - 21.6, AXIS + 21.6, FLOOR + .02, FLOOR + .06, 0xc9c2b4);
   const cols = []; for (let x = X0 + 1.2; x < 18; x += 2 * STEP + .2) for (const v of [AXIS - 21.2, AXIS + 21.2]) cols.push([x, v]); for (const [x, v] of cols) bx('deck', x - .45, x + .45, v - .45, v + .45, -4, FLOOR - .3, WHITE);
@@ -90,12 +93,27 @@ export function buildStation(THREE, { near = true, site = null } = {}) {
   for (const [v, x0] of [[AXIS - 22.1, -182], [AXIS + 21.9, -182]]) bx('stone', x0, 18, v - .2, v + .2, -4, .35, STONE);   // low wall along both streets
   if (near) {
     for (const v of [AXIS - 22.1, AXIS + 21.9]) { bx('dark', -182, 18, v - .03, v + .03, 1.35, 1.42, 0x4c5552); bx('dark', -182, 18, v - .03, v + .03, .8, .85, 0x4c5552); }
-    for (const v of [5, 12]) S.lamp(new THREE.BoxGeometry(len - 6, .06, .18).translate((X0 + 18) / 2 - 1, FLOOR - .4, -v), 0xfff0d4, .5);
+    for (const v of [5, 12]) S.lamp(new THREE.BoxGeometry(108, .06, .18).translate((X0 + 18) / 2 - 1, FLOOR - .4, -v), 0xfff0d4, .5);
     // inside: rows of lights under the ridge, benches and gates, all assumed
-    for (const v of [AXIS - 15, AXIS + 15]) S.lamp(new THREE.BoxGeometry(len - 8, .1, .22).translate((X0 + X1) / 2, 12.2, -v), 0xfff0d4, .5);
-    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) bx('hall', X0 + 12 + i * 12, X0 + 17 + i * 12, AXIS + s * 6 - .5, AXIS + s * 6 + .5, FLOOR + .06, FLOOR + .6, 0x8d7a62);
-    for (const s of [-1, 1]) for (let i = 0; i < ribs; i += 2) { const x = X0 + (i + .3) * len / ribs; bx('hall', x - .2, x + .2, AXIS + s * 11.9 - .2, AXIS + s * 11.9 + .2, FLOOR, 18.2, WHITE); }
+    for (const v of [AXIS - 15, AXIS + 15]) S.lamp(new THREE.BoxGeometry(len - 8, .1, .22).translate((XA + X1) / 2, 12.2, -v), 0xfff0d4, .5);
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) bx('hall', XA + 3 + i * 11, XA + 8 + i * 11, AXIS + s * 6 - .5, AXIS + s * 6 + .5, FLOOR + .06, FLOOR + .6, 0x8d7a62);
+    for (const s of [-1, 1]) for (let i = 0; i < ribs; i += 2) { const x = at(i); bx('hall', x - .2, x + .2, AXIS + s * 11.9 - .2, AXIS + s * 11.9 + .2, FLOOR, 18.2, WHITE); }
   }
+  // the back: glass down to the pavement in the last bays, then a block of floors behind glass under a flat curved roof
+  const B0 = AXIS - 22.3, B1 = AXIS + 22.3, LEVELS = [5, 9.3, 13.6];
+  slab('roof', [[XA, AXIS - 12], [XV, AXIS - 12], [XV, AXIS + 12], [XA, AXIS + 12]], 18.1, 18.4, 0xd8d4ca);
+  for (const [v, s] of [[B0, -1], [B1, 1]]) {
+    south('glass', box4(XA, 0, XP, FLOOR), v, .05, WHITE); for (let i = ribs - 3; i < ribs; i++) bx('steel', at(i) - .2, at(i) + .2, v - .2, v + .2, -3, FLOOR, WHITE);
+    south('glass', box4(X0, 0, XA, 18), v, .05, WHITE); bx('wall', X0, XA, v - .3, v + .3, 17, 18.6, WHITE);
+    for (const y of LEVELS) bx('floors', X0 + .2, XA, v - s * 5 - 4.6, v - s * 5 + 4.6, y - .5, y + .6, WHITE);
+    for (let x = X0 + .4; x < XA + 1; x += (XA - X0 - .4) / 4) bx('floors', x - .35, x + .35, v - s * .9 - .35, v - s * .9 + .35, -4, 18, WHITE);
+    if (near) for (let y = 2; y < 17; y += 2.2) bx('steel', X0, XA, v - .05, v + .05, y, y + .08, WHITE);
+    if (near) for (const y of LEVELS) S.lamp(new THREE.BoxGeometry(XA - X0 - 3, .08, .2).translate((X0 + XA) / 2, y + 3, -(v - s * 3)), 0xfff3dc, .6);
+  }
+  slab('floors', [[X0 + .2, B0 + 9.6], [XA, B0 + 9.6], [XA, B1 - 9.6], [X0 + .2, B1 - 9.6]], FLOOR, 18, 0xe4dfd4);
+  for (const y of [7.4, 11.4, 15]) for (let v = B0 + 10.4; v < B1 - 12; v += 4) bx('pane', X0 + .1, X0 + .3, v, v + 3.1, y, y + 2.3, 0x6f868a);
+  { const l = range(near ? 13 : 7, i => { const a = PI * i / (near ? 12 : 6); return [AXIS - Math.cos(a) * 22.6, 18.5 + Math.sin(a) ** .55 * 3.6]; }); K.put('tile', SH([X0 - .4, XA + .2].map(x => l.map(([v, y]) => [x, y, -v]))), { c: 0x8f948f }); for (const x of [X0 - .1, XA]) across('wall', [...l, [AXIS + 22.6, 18.3], [AXIS - 22.6, 18.3]], x, .3, SHADE); }
+  if (near) for (const v of [B0, B1]) { const g = []; for (let x = XP; x < X1; x += STEP / 2) g.push(new THREE.BoxGeometry(.3, .2, .3).translate(x, FLOOR + .5, -v)); g.forEach(q => K.put('up', q)); S.lamp(K.done('up'), 0xfff6e6, .9); }   // small lights along the foot of the panels
   // canopies on the open part of the platform: three little barrel roofs side by side on two rows of posts
   const shed = []; for (let x = -112; x > -150; x -= 15) shed.push(x);
   for (const x of shed) { const v = 8.7 + (x + 112) * .04, L = 11; for (const [o, w, h] of [[-3.1, 2.4, .7], [0, 3.8, 1.1], [3.1, 2.4, .7]]) { const l = range(7, i => [v + o - w / 2 + w * i / 6, 3.7 + h * Math.sin(PI * i / 6)]); K.put('shed', SH([l.map(([q, y]) => [x + L / 2, y, -q]), l.map(([q, y]) => [x - L / 2, y, -q])]), { c: 0xd8d6cd }); } for (const o of [-1.9, 1.9]) { bx('deck', x - L / 2, x + L / 2, v + o - .15, v + o + .15, 3.4, 3.7, 0x9c9a92); for (const e of [-3.6, 3.6]) bx('deck', x + e - .16, x + e + .16, v + o - .16, v + o + .16, -.4, 3.4, 0x9c9a92); } }
@@ -118,14 +136,16 @@ export function buildStation(THREE, { near = true, site = null } = {}) {
     g.fillStyle = line; for (const m of [.2, 1.24, 2.72]) for (let i = 0; i < 16; i++) g.fillRect(i * w / 16 + 3, Y(m), w / 32, 9);
   }, [2.4, 2.9]); carved.offset.set(0, -12.3 / 2.9);
   const open = draw => { const t = canvas(THREE, 128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineJoin = 'round'; draw(g); }, [1, 1]); return S.mat({ map: t, vertexColors: false, color: WHITE, alphaTest: .4, side: two, roughness: .6 }, GLOW.rib); };
+  const lace = canvas(THREE, 256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 11; for (let j = 0; j < 7; j++) for (let i = -1; i < 3; i++) { const x = (i + (j % 2) * .5) * 128, y = j * 64; for (let k = 0; k < 3; k++) { const r = 58 - k * 21, t = y - 92 + k * 27; g.beginPath(); g.moveTo(x - r, y + 6); g.lineTo(x - r, t + r * .7); g.lineTo(x, t); g.lineTo(x + r, t + r * .7); g.lineTo(x + r, y + 6); if (!k) { g.globalCompositeOperation = 'destination-out'; g.fill(); g.globalCompositeOperation = 'source-over'; } g.stroke(); } } }, [1, 1]);   // nested pointed arches, as on the panels
   const path = (g, w, p) => { g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
   const skins = {
     wall: [S.mat({ side: two }, GLOW.wall), 1], stone: [S.mat({ map: ashlar }, GLOW.wall)], frieze: [S.mat({ map: carved }, 'vec3(1.,.8,.52)*(.12+.3*exp(-(y-12.)/1.6))'), 1], tile: [S.mat({ side: two }, GLOW.wall)], roof: [S.mat({ side: two })], dark: [S.mat({ roughness: .5, side: two }, 'vec3(.5,.4,.3)')], gold: [S.mat({ metalness: .5, roughness: .4 }, 'vec3(1.,.7,.3)*.8')],
     pane: [S.mat({ roughness: .15, metalness: .3 }, 'vec3(2.6,1.9,1.1)')], sign: [S.mat({ map: sign, side: two }, GLOW.sign)], steel: [S.mat({ side: two, roughness: .6 }, GLOW.rib), 1], deck: [S.mat({}, GLOW.under), 1], hall: [S.mat({ side: two }, 'vec3(1.,.8,.52)*.9')], paving: [S.mat({ map: ashlar }, GLOW.floor)], back: [S.mat({}, GLOW.floor)], gravel: [S.mat({}, 'vec3(1.,.86,.62)*.14')], shed: [S.mat({ side: two }, GLOW.under), 1], flag: [S.mat({ side: two }, 'vec3(.5)')],
+    floors: [S.mat({ side: two }, 'vec3(1.,.9,.7)*.75'), 1], panel: [near && S.mat({ map: lace, vertexColors: false, color: WHITE, transparent: true, opacity: .9, side: two, depthWrite: false, roughness: .6 }, 'vec3(1.,.97,.88)*.85')],
     knots: [near && open(g => { path(g, 17, [[0, 118], [26, 118], [26, 58], [44, 34], [44, 10]]); path(g, 17, [[128, 118], [102, 118], [102, 58], [84, 34], [84, 10]]); path(g, 15, [[64, 128], [64, 74]]); path(g, 15, [[44, 12], [84, 12]]); })],
     leaves: [near && open(g => { path(g, 16, [[2, 128], [20, 74], [64, 8], [108, 74], [126, 128]]); path(g, 12, [[40, 128], [46, 92], [64, 62], [82, 92], [88, 128]]); })],
   };
-  for (const k of Object.keys(K.bins)) if (skins[k]?.[0]) S.add(K.done(k), skins[k][0], k, skins[k][1]);
+  for (const k of Object.keys(K.bins)) if (skins[k]?.[0]) { const m = S.add(K.done(k), skins[k][0], k, skins[k][1]); if (k === 'panel') m.renderOrder = 3; }
   const glass = S.mat({ vertexColors: false, color: 0xa9d4d0, transparent: true, opacity: .42, roughness: .1, metalness: .1, side: two, depthWrite: false }, GLOW.glass); S.add(K.done('glass'), glass, 'glass').renderOrder = 2;
   S.update({}); return { group: S.g, update: S.update };
 }
