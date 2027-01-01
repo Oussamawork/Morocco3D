@@ -261,7 +261,7 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const v of Object.values(PLACES[l.id])) if (score(v[0]) >= 0) { out.push([score(v[0]) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
+  for (const l of LANDMARKS) for (const n of [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []]) if (score(n) >= 0) { out.push([score(n) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
   for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || (b[4] || 0) - (a[4] || 0) || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');

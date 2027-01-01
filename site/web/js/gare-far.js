@@ -21,7 +21,7 @@ export const gareSite = () => SITE.map(p => { const [e, n] = out(p), [x, y] = pl
 let at; const place = () => at ||= toLocal(...AT);
 export const inGare = (x, y) => { const [px, py] = place(), e = x - px, n = y - py; return Math.abs(e) < 200 && Math.abs(n) < 200 && inside(e * C + n * N, e * N - n * C); };
 export const GARE = { turn: TURN, z: 36.8, h: 22, ball: [205, 8], reach: 800, long: 100, sink: 0, load: () => import('./gare.js').then(m => m.buildGare),
-  pad: [{ z: 36.7, soft: 14, poly: [[-166, -78], [-112, -86], [90, -86], [112, -62], [126, -31], [158, -28], [162, 46], [142, 68], [-138, 66], [-146, 20], [-146, -20], [-166, -56]].map(out) }],
+  pad: [{ z: 36.3, soft: 12, poly: [[-166, -78], [-112, -86], [90, -86], [112, -62], [126, -31], [158, -28], [166, 56], [150, 80], [-164, 80], [-176, 20], [-172, -24], [-166, -56]].map(out) }],
   clear: [[[-182, -18], [-182, 70], [150, 70], [150, -50], [-100, -50]].map(out)] };
 // lamps for night.js: on the terrace, along the coaches and over the taxis
 export const LAMPS = [...[-100, -72, -44, -16, 12, 40, 68, 96].flatMap(u => [[u, -30.5, 9], [u, 33.8, 9]]), ...[-88, -56, -24, 8, 40, 72].map(u => [u, -66, F + 10]), ...[-108, 112].map(u => [u, 2, D + 6])];
@@ -34,7 +34,7 @@ export function tools(THREE) {
 }
 // what both versions share: the yard of the coaches, the terrace, the forecourt on its bank, the offices
 export function ground({ K, bx, slab }, THREE) {
-  slab('yard', [[-132, -31], [126, -31], [146, -20], [154, 7], [150, 40], [138, 58], [-126, 54], [-140, 20], [-139, -8]], .06, 1, 0x62625f);
+  slab('yard', [[-128, -31], ...SITE.slice(4, -2)], .06, 1, 0x62625f);
   slab('deck', DECK, D, .9, 0xd8d3c8); slab('yardtop', YARD, F, .6, 0x6a6a67); slab('deck', PLAZA, D, D + 1, 0xd2ccc0);
   const c = [0, -62], grow = ([u, w]) => { const e = Math.hypot(u - (Math.abs(u) > 80 ? Math.sign(u) * 80 : u), w - c[1]) || 1, du = u - (Math.abs(u) > 80 ? Math.sign(u) * 80 : u); return [u + du / e * 15, w + (w - c[1]) / e * 15]; }, ring = [...YARD, YARD[0]];
   K.put('grass', sheet(THREE, [ring.map(([u, w]) => [u, F - .05, w]), ring.map(p => { const [u, w] = grow(p); return [u, -3.4, Math.min(w, -32)]; })], false), { c: 0x7f8b55 });
