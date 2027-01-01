@@ -75,7 +75,7 @@ js/cathedral.js|20031|16cbbcb5
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|34974|7c09db56
 js/city.js|35068|91b3ee18
-js/closeups.js|21698|ff56a5da
+js/closeups.js|21714|bb4c9ce8
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|12946|4442301d
 js/coast-plots.js|1948|8f2e783d
@@ -84,7 +84,7 @@ js/count.js|272|8b6ac3d0
 js/crew.js|18828|bd8063fc
 js/cull.js|654|8a4516ed
 js/dock.js|4018|15da7992
-js/essais-far.js|2735|3f940918
+js/essais-far.js|2743|d474cf14
 js/essais-trees.js|3512|bedbb258
 js/essais.js|22091|2d742045
 js/faculties-plan.js|24374|a0b7d496
@@ -112,8 +112,8 @@ js/kamra.js|10249|c89a9db6
 js/kasbah.js|7115|64ec6c0b
 js/kasralbahr-far.js|3895|29b0cd34
 js/kasralbahr.js|14874|12fd8c04
-js/library-far.js|4006|dd1016f0
-js/library.js|16711|fe0e5fa8
+js/library-far.js|4122|6ce76ee5
+js/library.js|18916|f2d275c7
 js/liveries.js|11953|9310fd4b
 js/loading.js|4067|341256d0
 js/main.js|46326|bc75b2eb
@@ -424,8 +424,8 @@ streets/-3_-15.json|47470|2dc2a113
 streets/-3_-16.json|37865|92bef9fd
 streets/-3_-2.json|122158|b3a311f9
 streets/-3_-3.json|127966|15467489
-streets/-3_-4.json|160209|6a754ac6
-streets/-3_-5.json|134642|3cb891ee
+streets/-3_-4.json|161399|48e4d526
+streets/-3_-5.json|141961|102a4f89
 streets/-3_-6.json|63498|8e4ee6d4
 streets/-3_-7.json|12728|3379c3ab
 streets/-3_-8.json|23927|01add166
@@ -445,8 +445,8 @@ streets/-4_-15.json|75145|44560105
 streets/-4_-16.json|68112|01e30cab
 streets/-4_-2.json|111092|47e3fdfe
 streets/-4_-3.json|127919|6397e91b
-streets/-4_-4.json|134054|d65afa3d
-streets/-4_-5.json|162256|0d6b0051
+streets/-4_-4.json|134555|352f86ba
+streets/-4_-5.json|164353|6bb51056
 streets/-4_-6.json|114005|1cedfc8b
 streets/-4_-7.json|187035|22a97bfc
 streets/-4_-8.json|111116|69d78372
@@ -781,4 +781,4 @@ streets/9_6.json|108264|00dfe6ac
 streets/9_7.json|192458|a966ce48
 streets/9_8.json|245970|db61bced
 streets/9_9.json|270426|f31b4dc8
-streets/index.json|4818|11e5a644
+streets/index.json|4818|0af8eb84
