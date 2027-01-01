@@ -6,6 +6,7 @@ import { show } from './scene.js';
 import { grab } from './packs.js';
 import { clamp } from './geo.js';
 import { inStation } from './station-far.js';
+import { inPolice } from './police-far.js';
 
 const FILES = '-4_-5 -4_-4 -4_-3 -3_-5 -3_-4 -3_-3 -3_-2 -2_-5 -2_-4 -2_-3 -2_-2 -2_-1 -1_-5 -1_-4 -1_-3 -1_-2 -1_-1 -1_0 0_-5 0_-4 0_-3 0_-2 0_-1 0_0 0_1 1_-5 1_-4 1_-3 1_-2 1_-1 1_0 1_1 2_-5 2_-4 2_-3 2_-2 2_-1 2_0 2_1 3_-4 3_-3 3_-2 3_-1 3_0 3_1'.split(' ');
 const TAU = Math.PI * 2, CELL = 500, hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -77,7 +78,7 @@ export class Trees {
     const n = new Uint32Array(b, 0, 1)[0], H = new Int32Array(b, 4, n * 4); let o = 4 + n * 16;
     for (let i = 0; i < n; i++) {
       const [cx, cy, a, p] = H.subarray(i * 4, i * 4 + 4), m = a + p, X = new Uint16Array(b, o, m), Y = new Uint16Array(b, o + m * 2, m), Z = new Uint16Array(b, o + m * 4, m), h = new Uint8Array(b, o + m * 6, m), K = new Uint8Array(b, o + m * 7, m), at = new Float32Array(m * 4), kind = new Float32Array(m * 2); o += m * 8; let top = 0, low = 1e9;
-      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
+      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
       const part = (s, e, w) => { if (e === s) return null; const A = new THREE.InstancedBufferAttribute(at.subarray(s * 4, e * 4), 4), B = new THREE.InstancedBufferAttribute(kind.subarray(s * 2, e * 2), 2), mk = (src, mt) => { const g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'leaf']) g.setAttribute(k, src.attributes[k]); g.setAttribute('at', A); g.setAttribute('kind', B); g.instanceCount = e - s; const q = new THREE.Mesh(g, mt); q.frustumCulled = false; q.visible = false; this.scene.add(q); return q; }, c = { n: e - s, mid: mk(this.shapes.mid[w], this.mats[w]), far: mk(this.shapes.far[w], this.mats[w]), cast: mk(this.shapes.mid[w], this.casts) }; c.cast.renderOrder = -.5; return c; };
       const x = (cx + .5) * CELL, y = (cy + .5) * CELL, z = (low + top) / 2; this.cells.push({ x, y, z: low, n: m, at, kind, s: new THREE.Sphere(new THREE.Vector3(x, y, z), Math.hypot(CELL * .71, (top - low) / 2) + 6), parts: [part(0, a, 0), part(a, m, 1)].filter(Boolean) });
     }

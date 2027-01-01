@@ -70,6 +70,7 @@ export const LANDMARKS = [
   { id: 'stadium', at: [-6.88907, 33.95979], build: stadium, z: 23.3, h: 40 }, { id: 'lighthouse', at: [-6.8444, 34.0314], build: lighthouse, z: 4, h: 32 },
   { id: 'udayas', at: [-6.8362, 34.0316], h: 22 }, { id: 'marina', at: [-6.8219, 34.02946], h: 12 },
   { id: 'medina', at: [-6.8362, 34.0258], h: 16 }, { id: 'rabatville', at: [-6.8362, 34.0162], h: 18 }, { id: 'agdal', at: [-6.8582, 34.0004], h: 24 },
+  { id: 'police', at: [-6.85089, 33.95143], h: 39 },
 ];
 
 // --- vehicles: one merged geometry each, pointing along +x
