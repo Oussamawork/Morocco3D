@@ -146,6 +146,7 @@ The full steps, the checks and the scripts are in `publish/PUBLISHING.md`. In sh
 
 ## Search engines
 
-- The site may be listed since January 2027. `web/robots.txt` and `web/sitemap.xml` name the pages `/`, `/fr` and `/ar`; the last two are made from `web/index.html` by `build/pages.mjs`. `/stats` and `/api/` answer with `noindex`. `web/llms.txt` tells AI assistants what the map is and how far to trust it. None of these files may name a private page.
+- The site may be listed since January 2027. `web/robots.txt` and `web/sitemap.xml` name the pages `/`, `/fr` and `/ar` (and the place pages); the last two are made from `web/index.html` by `build/pages.mjs`. `/stats` and `/api/` answer with `noindex`. `web/llms.txt` tells AI assistants what the map is and how far to trust it. None of these files may name a private page.
+- The place pages `/places` and `/places/hassan-tower` (also under `/fr` and `/ar`) are made by `build/places.mjs` from `build/places-text.mjs`, with pictures in `web/places`. They add themselves to the sitemap. Every fact needs a source; read hours and prices again now and then and change `CHECKED`. The stops and distances come from `nearby()` in `web/js/route.js`.
 - "© OpenStreetMap" stands on the map at all times (`#osm`): its licence asks for that. Do not cover or remove it.
 - `node test/search.cjs URL` checks both.
