@@ -20,8 +20,8 @@ export async function pollFlights() {
   } catch (e) { status.flights = { ok: false, at: status.flights.at }; }
 }
 // Reports can be five minutes apart: a plane flies on straight ahead until the next one. One that comes down is not drawn past the point where it would touch the ground, because nobody knows whether it landed or turned.
-const gone = (p, now) => { const t = (now - p.t) / 1000; return t > 400 || p.mz - p.gz > 30 && p.vz < -.5 && p.mz + p.vz * t < p.gz - 15; };
-function predict(p, now) { const t = clamp((now - p.t) / 1000, 0, 330), a = (90 - p.hdg) * Math.PI / 180; return { x: p.mx + Math.cos(a) * p.v * t, y: p.my + Math.sin(a) * p.v * t, z: Math.max(p.gz || 0, p.mz + p.vz * t) }; }
+const gone = (p, now) => { const t = (now - p.t) / 1000; return t > 400 || p.alt && p.mz - p.gz <= 30 && p.v > 15 && p.vz < .5 && t > 20 || p.mz - p.gz > 30 && p.vz < -.5 && p.mz + p.vz * t < p.gz - 15; };
+function predict(p, now) { const t = clamp((now - p.t) / 1000, 0, p.alt ? 330 : 15), a = (90 - p.hdg) * Math.PI / 180; return { x: p.mx + Math.cos(a) * p.v * t, y: p.my + Math.sin(a) * p.v * t, z: Math.max(p.gz || 0, p.mz + p.vz * t) }; }
 let before = 0;
 export function movePlanes(isLive, sel) {
   const now = Date.now(), dt = clamp((now - before) / 1000, 0, .2); before = now; live.planes.length = 0; if (!isLive) return;
