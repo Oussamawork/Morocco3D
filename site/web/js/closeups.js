@@ -19,6 +19,7 @@ import { farStation, STATION } from './station-far.js';
 import { farAgdal, inAgdal, AGDAL } from './agdal-far.js';
 import { farPolice, POLICE } from './police-far.js';
 import { farParliament, PARLIAMENT } from './parliament-far.js';
+import { farCathedral, CATHEDRAL } from './cathedral-far.js';
 import { farAirport, AIRPORT } from './airport-far.js';
 import { farIbnSina, IBNSINA, farHM6, HM6, olderOnes } from './hospitals-far.js';
 import { farMedersa, MEDERSA } from './sale-far.js';
@@ -48,6 +49,7 @@ const DETAIL = {
   police: { build: farPolice, ...POLICE },
   airport: { build: farAirport, ...AIRPORT },
   parlement: { build: farParliament, ...PARLIAMENT },
+  cathedral: { build: farCathedral, ...CATHEDRAL },
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA },
   theatremv: { build: farTheatreMV, ...THEATREMV },
