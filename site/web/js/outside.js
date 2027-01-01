@@ -45,11 +45,13 @@ export const town = (a, b) => ['case', IN, a, b];                       // one v
 export const near = f => ['all', f, ['any', IN, ['>=', ['zoom'], 13]]];  // villages outside only when someone looks there
 
 const rgb = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-let map2 = null;
+let was = null;
 // night 0 to 1, low: sun on the horizon, cloud 0 to 1
 export function setQuiet(map, night, dusk, cloud, base) {
-  let c = base === 'map' ? [214, 211, 203] : rgb([108, 116, 102], [112, 117, 115], cloud); c = rgb(rgb(c, [132, 108, 96], dusk * .5), [19, 27, 41], night);
+  let c = base === 'map' ? [214, 211, 203] : rgb([108, 116, 102], [112, 117, 115], cloud); c = rgb(rgb(c, [132, 108, 96], dusk * .3), [19, 27, 41], night);
   map.setPaintProperty('out-land', 'fill-color', `rgb(${c.map(Math.round)})`); QUIET.still.value.setRGB(...c.map(v => v / 255 * 1.12));
-  if (base !== map2) { map2 = base; const o = base === 'map' ? .84 : .93; map.setPaintProperty('out-land', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 13.5, o, 16, o - .15]); }
-  map.setPaintProperty('out-edge', 'line-color', base === 'map' && night < .5 ? '#7d7a72' : '#ffffff');
+  const pale = base === 'map' && night < .5, key = base + pale; if (key !== was) { was = key; const o = base === 'map' ? .84 : .93; map.setPaintProperty('out-land', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 13.5, o, 16, o - .15]);
+    for (const [l, halo] of [['l-hood', '#0a2146cc'], ['l-city', '#0a2146dd']]) { map.setPaintProperty(l, 'text-color', town('#fff', pale ? '#66665f' : '#e6e8e3')); map.setPaintProperty(l, 'text-halo-color', town(halo, pale ? '#ecebe6cc' : '#2a302ecc')); }   // dark names on the pale drawn map
+  }
+  map.setPaintProperty('out-edge', 'line-color', pale ? '#7d7a72' : '#ffffff');
 }
