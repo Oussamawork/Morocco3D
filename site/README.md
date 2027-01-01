@@ -12,6 +12,13 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
 
+## The city at night
+
+- `web/js/night.js`, fetched when it gets dark or someone comes close: places the street lamps, draws them into two light maps seen from above, lights the ground, and draws posts and glows. `street()` in `web/js/city.js` reads the light maps, so any shader that includes `LIGHT` can use `colour*street(w,n)`. `windowlight()` decides which windows are lit.
+- Another module can place its own lamps for an area: `city.nightly.setLamps(id, outline, rows)`, seven numbers per lamp (x, y, z of the head, direction from the pole to the road, kind, white 1 or warm 0).
+- `web/guide/lanes.txt` small streets near buildings, made by `build/lanes.mjs` from the OpenStreetMap tiles (ODbL). Run it again when the map data changes.
+- Lamp places, their colours and the floodlights on walls and minarets are made up, not surveyed.
+
 ## The visitor's guide
 
 - `web/js/guide.js` the Guide tab, the extra lines on cards and the route on the map; `web/js/guide-data.js` places, opening times, prices and all texts in three languages; `web/js/route.js` the route finder, which runs in the browser.

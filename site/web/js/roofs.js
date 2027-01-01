@@ -24,8 +24,8 @@ const TURN = 'attribute vec4 at,dim; attribute vec3 hue; vec3 put(vec3 p){ float
 const THINGV = `attribute vec3 color; uniform vec3 eye; uniform float reach; varying vec3 w,n,c; ${FADE} ${TURN} void main(){ w=put(position); vec3 m=normal/max(dim.xyz,vec3(.01)); float k=cos(at.w),s=sin(at.w); n=normalize(vec3(k*m.x-s*m.y,s*m.x+k*m.y,m.z)); c=color.r>.99?hue:color; gl_Position=projectionMatrix*vec4(w,1.); }`;
 const FRONTV = THINGV.replace('varying vec3 w,n,c;', 'varying vec3 w,n,c,l;').replace('w=put(position);', 'w=put(position); l=position*dim.xyz;');
 // a negative red means iron bars: only the bars are drawn, from far they melt into grey
-const FRONTF = LIGHT + 'varying vec3 w,n,c,l; void main(){ vec3 k=abs(c); if(c.r<0.&&abs(l.z-.60)<.44){ float u=(l.x+l.y)*7.,p=fwidth(u); if(p<.45){ if(fract(u)>.24) discard; } else k=vec3(.42,.41,.39); } k*=mix(vec3(1.),vec3(1.,.96,.88),max(n.z,0.)); gl_FragColor=vec4(air(shadeit(k,normalize(gl_FrontFacing?n:-n),.95),w),1.); }';
-const THINGF = LIGHT + 'varying vec3 w,n,c; void main(){ gl_FragColor=vec4(air(shadeit(c*mix(vec3(1.),vec3(1.,.96,.88),max(n.z,0.)),normalize(n),.95),w),1.); }';
+const FRONTF = LIGHT + 'varying vec3 w,n,c,l; void main(){ vec3 k=abs(c); if(c.r<0.&&abs(l.z-.60)<.44){ float u=(l.x+l.y)*7.,p=fwidth(u); if(p<.45){ if(fract(u)>.24) discard; } else k=vec3(.42,.41,.39); } k*=mix(vec3(1.),vec3(1.,.96,.88),max(n.z,0.)); vec3 N=normalize(gl_FrontFacing?n:-n); gl_FragColor=vec4(air(shadeit(k,N,.95)+k*street(w,N),w),1.); }';
+const THINGF = LIGHT + 'varying vec3 w,n,c; void main(){ vec3 N=normalize(n),k=c*mix(vec3(1.),vec3(1.,.96,.88),max(N.z,0.)); gl_FragColor=vec4(air(shadeit(k,N,.95)+k*street(w,N),w),1.); }';
 // shadows and dirt fall only where the stencil says that a roof is seen: 64
 const PULL = 'vec4 pull(vec3 w){ w+=normalize(eye-w)*min(.9,.0025*length(eye-w)); return projectionMatrix*vec4(w,1.); }';
 const DARK = 'uniform float shade; varying float d; void main(){ gl_FragColor=vec4(.03,.05,.10,shade*d); }';
@@ -33,17 +33,17 @@ const THINGS = `uniform vec3 eye; uniform vec2 slope; uniform float reach; varyi
 // one strip per roof edge: top of the wall, dirt along the foot, shadow of the wall. rim: x, y of both ends; tall: roof, top of the wall, colour, hidden
 const EDGE = 'attribute vec4 rim,tall; uniform vec3 eye; uniform float reach;' + FADE;
 const COPEV = `${EDGE} varying vec3 w,c; void main(){ vec2 e=normalize(rim.zw-rim.xy),i=vec2(-e.y,e.x),p=mix(rim.xy,rim.zw,position.x)+i*(position.y*.24-.04); w=vec3(p,tall.y+.02); c=vec3(floor(tall.z/65536.),floor(mod(tall.z,65536.)/256.),mod(tall.z,256.))/255.; c=mix(c,vec3(.93,.91,.87),.35)*vec3(1.,.97,.90); w.z-=(1.-near(w))*.3; gl_Position=projectionMatrix*vec4(w,1.); }`;
-const COPEF = LIGHT + 'varying vec3 w,c; void main(){ gl_FragColor=vec4(air(shadeit(c,vec3(0.,0.,1.),1.),w),1.); }';
+const COPEF = LIGHT + 'varying vec3 w,c; void main(){ vec3 U=vec3(0.,0.,1.); gl_FragColor=vec4(air(shadeit(c,U,1.)+c*street(w,U),w),1.); }';
 const DIRTV = `${EDGE} ${PULL} varying float d; void main(){ vec2 e=normalize(rim.zw-rim.xy),i=vec2(-e.y,e.x),p=mix(rim.xy,rim.zw,position.x)+i*position.y*1.5; vec3 w=vec3(p,tall.x+.02); d=(1.-position.y)*near(w); gl_Position=pull(w); }`;
 const DIRTF = 'varying float d; void main(){ gl_FragColor=vec4(.16,.13,.10,d*d*.42); }';
 const CASTV = `${EDGE} ${PULL} uniform vec2 slope; varying float d; void main(){ vec2 e=normalize(rim.zw-rim.xy),i=vec2(-e.y,e.x),s=slope*(tall.y-tall.x); float on=step(0.,dot(s,i)); vec3 w=vec3(mix(rim.xy,rim.zw,position.x)+s*position.y*on,tall.x+.03); d=near(w); gl_Position=pull(w); }`;
 // an open courtyard, seen into without any extra geometry: the view ray is followed down to its walls and floor
 const YARDV = `uniform vec3 eye; uniform float reach; varying vec3 w,p,v; varying vec4 k; ${FADE} ${PULL} ${TURN} void main(){ float s=near(at.xyz); p=vec3(position.xy*dim.xy*s,0.); float c=cos(at.w),n=sin(at.w); w=vec3(c*p.x-n*p.y,n*p.x+c*p.y,.04)+at.xyz; vec3 e=w-eye; v=vec3(c*e.x+n*e.y,-n*e.x+c*e.y,e.z); k=vec4(dim.xy*.5*s,dim.z,at.w+hue.x*7.); gl_Position=pull(w); }`;
-const YARDF = LIGHT + `varying vec3 w,p,v; varying vec4 k; void main(){ vec3 d=normalize(v); vec2 rim=k.xy-abs(p.xy); if(min(rim.x,rim.y)<.22){ gl_FragColor=vec4(air(shadeit(vec3(.90,.88,.83),vec3(0.,0.,1.),1.),w),1.); return; }
+const YARDF = LIGHT + `varying vec3 w,p,v; varying vec4 k; void main(){ vec3 d=normalize(v); vec2 rim=k.xy-abs(p.xy); if(min(rim.x,rim.y)<.22){ gl_FragColor=vec4(air(shadeit(vec3(.90,.88,.83),vec3(0.,0.,1.),1.)+vec3(.90,.88,.83)*street(w,vec3(0.,0.,1.)),w),1.); return; }
   vec2 h=k.xy-.22,t=(sign(d.xy)*h-p.xy)/(d.xy+vec2(1e-5)); float f=k.z/max(-d.z,1e-4),m=min(min(t.x,t.y),f); vec3 q=p+d*m; float deep=-q.z/k.z,s=fract(sin(k.w*91.7)*437.5),px=length(fwidth(q)); vec3 c; float ao=mix(.95,.34,deep);
   if(m==f){ vec2 g=abs(fract(q.xy*1.6)-.5); float z=mod(floor(q.x*1.6)+floor(q.y*1.6),2.); c=mix(vec3(.80,.74,.62),s>.5?vec3(.22,.42,.40):vec3(.62,.36,.26),z*.55*(1.-smoothstep(.2,.7,px))); float o=length(q.xy); c=mix(c,vec3(.86,.85,.80),smoothstep(.75,.7,o)*step(.5,s)); c=mix(c,vec3(.20,.42,.48),smoothstep(.55,.5,o)*step(.5,s)); c=mix(c,vec3(.16,.28,.10),smoothstep(1.,.7,o)*step(s,.3)); }
   else { float u=m==t.x?q.y:q.x,L=m==t.x?h.y:h.x,z=-q.z,fl=k.z-z; c=vec3(.93,.90,.84); float n=max(1.,floor(L*2./2.2)),a=abs(fract((u+L)/(2.*L)*n)-.5)*2.*L*2./n*.5,y=mod(fl,3.2),top=1.9+sqrt(max(0.,.56-a*a*1.))*.7; float open=smoothstep(.80,.72,a)*smoothstep(top+.05,top-.05,y)*step(z,k.z)*step(.45,z); c=mix(c,vec3(.20,.13,.09),open*.85); if(fl<1.2) c=mix(c,s>.5?vec3(.24,.45,.46):vec3(.55,.33,.24),.6*(1.-open)); c*=1.-.25*smoothstep(.12,0.,abs(y-3.1)); }
-  gl_FragColor=vec4(air(shadeit(c,vec3(0.,0.,1.),ao)*mix(1.,.5,deep),w),1.); }`;
+  gl_FragColor=vec4(air((shadeit(c,vec3(0.,0.,1.),ao)+c*street(w,vec3(0.,0.,1.))*ao)*mix(1.,.5,deep),w),1.); }`;
 
 export class Roofs {
   constructor(city) {
