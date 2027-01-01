@@ -49,7 +49,7 @@ def site(lo, la, turn, dv, pts): x, y = loc(lo, la); c, s = math.cos(turn), math
 KEEP_ = unary_union([KEEP_, site(-6.85089, 33.95143, .2115, 70, [(181, 226), (165, 232), (130, 250), (48, 240), (-23, 224), (-133, 198), (-172, 190), (-169, -470), (-156, -490), (150, -490), (183, -480)]),
     site(-6.85147, 33.98295, 2.3265, 0, [(-60, -26), (-36, -72), (20, -84), (84, -72), (140, -36), (172, 20), (176, 140), (-62, 144)]), site(-6.856562, 33.980444, math.radians(52.2), 0, [(-250, 0), (-92, 0), (-92, -64), (206, -64), (206, 58), (150, 62), (-250, 62)])])
 medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
-sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls
+sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] if not (l[0][0] > 380 and l[0][1] > 2500) for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls; the aqueduct, in the same list, runs far outside
 
 line = lambda w: LineString([N[n]['p'] for n in w['nodes'] if n in N])
 def poly(w): p = [N[n]['p'] for n in w['nodes'] if n in N]; return Polygon(p).buffer(0) if len(p) > 3 else Polygon()

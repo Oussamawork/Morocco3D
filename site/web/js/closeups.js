@@ -25,6 +25,7 @@ import { farCathedral, CATHEDRAL } from './cathedral-far.js';
 import { farAirport, AIRPORT } from './airport-far.js';
 import { farIbnSina, IBNSINA, farHM6, HM6, olderOnes } from './hospitals-far.js';
 import { farMedersa, MEDERSA, farMosque, MOSQUE, inMosque } from './sale-far.js';
+import { farBenAchir, BENACHIR, farAqueduct, AQUEDUCT, farHorloge, HORLOGE, apart } from './salesights-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
@@ -66,6 +67,7 @@ const DETAIL = {
   cathedral: { build: farCathedral, ...CATHEDRAL },
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA }, mosqueesale: { build: farMosque, ...MOSQUE },
+  benachir: { build: farBenAchir, ...BENACHIR }, aqueducsale: { build: farAqueduct, ...AQUEDUCT }, horloge: { build: farHorloge, ...HORLOGE },
   theatremv: { build: farTheatreMV, ...THEATREMV },
   lighthouse: { build: farPhare, ...PHARE },
   rottembourg: { build: farRottembourg, ...ROTTEMBOURG },
@@ -193,6 +195,8 @@ CityLayer.prototype.heritage = function (walls, ...a) {
     for (const o of far) o.visible = on && !close; shade.visible = sun; for (const l of old) { l.body.visible = !close; if (close) l.shadow.visible = false; }
   } });
 };
+
+apart(CityLayer);   // the aqueduct of Salé leaves the list of ramparts
 
 // City walls and gates: their module comes when someone is near them, so that the first view stays light. Until then, or without a connection, the simple ones stay.
 const { near: closer } = CityLayer.prototype;
