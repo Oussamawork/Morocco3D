@@ -51,6 +51,8 @@ const PATHS = [[4.6, .1, [[985, 318], [1080, 380], [1180, 445], [1228, 505], [12
 const STEPS = [0, 1, 2].map(k => G([[978 - k * 5, 318 + k * 2], [1000 - k * 5, 380], [978 - k * 5, 440 - k * 2], [940 - k * 4, 490 - k * 5], [875, 516 - k * 5], [770, 513 - k * 4]]));
 const WALLS = [[1.1, [[985, 312], [1080, 372], [1170, 432]]], [.95, [[1185, 435], [1240, 495], [1270, 555], [1270, 608], [1240, 631], [1130, 621], [1010, 603]]], [.65, [[1207, 440], [1266, 500], [1293, 565], [1290, 615], [1255, 646], [1120, 640]]]].map(([h, p]) => [h, G(p)]);
 const RIVER = G([[250, 38], [380, 52], [500, 78], [640, 122], [760, 166], [880, 212], [1000, 254], [1120, 300], [1240, 364], [1340, 426]]);
+// the same ground for theatre-park.js, which leaves it free
+export const SITE = { areas: [COURT, line(LAWN, 4, true), line(TURN, 4, true)], walk: [PATHS[0][0], line(PATHS[0][2], 5)] };
 export const GROUNDS = [[-160, 48], [-90, 86], [-20, 70], [60, 50], [120, 20], [200, -50], [205, -105], [40, -100], [-60, -60], [-150, 0]];
 
 const GLOW = { shell: 'vec3(1.,.76,.42)*(.12+.6*exp(-y/8.))', tail: 'vec3(1.,.72,.34)*(.5+.3*exp(-y/7.))', glass: 'vec3(21.,8.2,2.3)*(.75+.25*sin(vLoc.x*.9)*sin(vLoc.z*.8))', floor: 'vec3(1.,.76,.42)*(.07+.34*exp(-length(vLoc.xz-vec2(-10.,-8.))/55.))' };
@@ -120,7 +122,7 @@ function grounds(THREE, K, S, near, SH, led) {
   const two = THREE.DoubleSide, area = (bin, P, y, c = 0xffffff) => K.put(bin, new THREE.ShapeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2), { y, c }), soft = (P, n = near ? 5 : 2) => line(P, n, true);
   const flat = (o, f, r) => S.mat({ side: two, roughness: .92, polygonOffset: true, polygonOffsetFactor: -1 - r, polygonOffsetUnits: -4 - r * 4, ...o }, f);
   const pave = canvas(THREE, 256, 256, (g, w) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const k = 214 + hash(i, j) * 16; g.fillStyle = `rgb(${k},${k * .925 | 0},${k * .82 | 0})`; g.fillRect(i * 32, j * 32, 32, 32); } g.strokeStyle = 'rgba(110,94,72,.28)'; for (let i = 0; i < 8; i++) { g.strokeRect(i * 32, -2, 32, w + 4); g.strokeRect(-2, i * 32, w + 4, 32); } }, [9.6, 9.6]);
-  const turf = canvas(THREE, 256, 256, (g, w) => { g.fillStyle = '#5f8a3c'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3600; i++) { g.fillStyle = ['rgba(40,72,22,.22)', 'rgba(140,170,82,.2)', 'rgba(84,122,46,.25)'][i % 3]; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 2 + hash(i, 3) * 5, 2 + hash(i, 4) * 5); } }, [14, 14]);
+  const turf = canvas(THREE, 256, 256, (g, w) => { g.fillStyle = '#587d39'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3600; i++) { g.fillStyle = ['rgba(40,72,22,.22)', 'rgba(140,170,82,.2)', 'rgba(84,122,46,.25)'][i % 3]; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 2 + hash(i, 3) * 5, 2 + hash(i, 4) * 5); } }, [14, 14]);
   const wide = (bin, P, w, y, c) => { const q = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / d * w / 2, n = (b[0] - a[0]) / d * w / 2; return [1, -1].map(s => [p[0] + x * s, y, -p[1] - n * s, p[0] + x * s, p[1] + n * s]); }); K.put(bin, SH(q), { c }); };
   area('court', COURT, .04); area('grass', soft(LAWN), .06); for (const b of BEDS) area('grass', b, .1); area('road', soft(TURN), .08, 0x5b5e61); area('grass', soft(ISLE, 3), .12);
   for (const [w, y, p] of PATHS) wide('path', line(p, 5), w, y, 0xf4ecdc); wide('kerb', soft(TURN).concat([soft(TURN)[0]]), .4, .13, 0xe9e2d4); wide('kerb', soft(ISLE, 3).concat([soft(ISLE, 3)[0]]), .3, .14, 0xf1ebdf);

@@ -47,7 +47,8 @@ const DETAIL = {
   hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: [{ z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }], clear: [[[-72.7, -17.3], [58.8, 46.2], [167.1, -178.1], [35.6, -241.6]]] },
   tower: { build: buildTower, turn: 0, z: 2, h: 250, ball: [170, 125], reach: 900, sink: 0, pad: [{ z: 1.9, soft: 12, poly: PODIUM }], clear: [PODIUM.map(p => p.map(v => v * 1.1))] },
   udayas: { build: farKasbah, load: () => import('./oudayas.js').then(m => m.buildKasbah), turn: 0, z: Z0, h: 22, ball: [270, 8], reach: 520, long: 130, sink: 0 },
-  theatre: { build: buildTheatre, turn: 0, z: 1.4, h: 34, ball: [215, 14], reach: 700, sink: 0, pad: [{ z: 1.2, soft: 10, poly: GROUNDS }], clear: [[[-85, 60], [70, 60], [70, -30], [50, -95], [20, -95], [15, -30], [-85, -5], [-140, 20], [-140, 60]]] },
+  theatre: { build: buildTheatre, turn: 0, z: 1.4, h: 34, ball: [215, 14], reach: 700, sink: 0, pad: [{ z: 1.2, soft: 10, poly: GROUNDS }], clear: [[[-85, 60], [70, 60], [70, -30], [50, -95], [20, -95], [15, -30], [-85, -5], [-140, 20], [-140, 60]]],
+    more: { build: () => ({ group: new THREE.Group(), update() {} }), load: () => import('./theatre-park.js').then(m => m.buildPark), turn: 0, z: 0, ball: [860, 0], reach: 3400, long: 500, sink: 0 } },   // the plots towards the bridge
   rabatville: { build: farStation, ...STATION },
   agdal: { build: farAgdal, ...AGDAL },
   police: { build: farPolice, ...POLICE },
