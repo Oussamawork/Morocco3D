@@ -89,6 +89,10 @@ Heights and canvases: Brave, Firefox and Safari can change pixels when a page re
 ## The visitor's guide
 
 - `web/js/guide.js` the Guide tab, the extra lines on cards and the route on the map; `web/js/guide-data.js` places, opening times, prices and all texts in three languages; `web/js/route.js` the route finder, which runs in the browser.
+- `web/js/find.js` compares typed words with names: accents, Arabic letter forms, spellings that sound alike, one wrong letter. It also lists the districts (`AREAS`) and the university campuses (`SCHOOLS`) for the search.
+- `web/js/layout.js` says which of three layouts is on: wide, an upright phone, or a phone on its side (at most 500 pixels high). `app.css` and `ride.js` repeat the same limits. On phones the back button closes what is open (`backStep` in `main.js`).
+- When the map cannot start, a small script in `index.html` says why (`noMap`). It is written in old JavaScript on purpose, so that it runs where the rest does not.
+- `node test/room.cjs URL` checks that every button is in reach on five screen sizes, the start screen, the search and the keyboard.
 - `web/guide/walk.bin` the walking network, made by `build/walknet.py` from Overture data that `build/ovpull.py` downloads. Run both again when new streets or stations open. The Worker can serve it from this repository when a release leaves it out: then update the commit and fingerprint in `server/worker.js`.
 - Share and follow me: `web/js/share.js` makes and reads the links (everything after `#`, so it never reaches the server), `web/js/me.js` shows the position (memory only, never sent), `web/js/dock.js` holds the round buttons and their texts. `node test/share.cjs URL [folder] [link|walk|refused]` checks them.
 - Guided tours: `web/js/tour.js`, fetched when a tour starts. Every stop lists its sources; keep that when you add one, and give a new tour a name in `SCENES` (i18n.js) and in `server/stats.js`. Reading aloud uses only voices on the visitor's device. `node test/tour.cjs URL [folder] [phone|desktop|voice|see-old|see-new] [language]` checks them.
