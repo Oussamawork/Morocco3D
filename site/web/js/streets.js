@@ -23,6 +23,9 @@ async function loadRelief(level, x, y) {
 const px = (i, j) => { const t = relief.get(`12/${i >> 8}/${j >> 8}`); return t?.length ? t[(j & 255) * 256 + (i & 255)] : 0; };
 export function earth(x, y) { const [a, b] = relief12(x, y), u = a * 256, v = b * 256, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j; return (px(i, j) * (1 - p) + px(i + 1, j) * p) * (1 - q) + (px(i, j + 1) * (1 - p) + px(i + 1, j + 1) * p) * q; }
 
+// for other models that lie on the real ground: fetch the heights between two corners (metres), then read earth()
+export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, y1), b = relief12(x1, y0), L = []; for (let i = Math.floor(a[0] - .01); i <= b[0] + .01; i++) for (let j = Math.floor(a[1] - .01); j <= b[1] + .01; j++) L.push(loadRelief(level, i, j)); return (await Promise.all(L)).every(Boolean); }
+
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   FADE = `uniform vec2 fade; bool garden(vec2 p){ p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
@@ -58,7 +61,7 @@ const PAINT = () => mat(`attribute vec4 a4; attribute vec4 h4; attribute vec3 t3
 
 // --- parked cars, x forward, wheels on z = 0
 const BODY = [1, 1, 1], GLASS = [.09, .11, .13], TYRE = [.07, .07, .075], RIM = [.55, .56, .57], TRIM = [.12, .12, .125];
-function carShape(kind) {
+export function carShape(kind) {
   const s = new Shape(), van = kind === 1, L = van ? 2.15 : 2.1, side = [[1, 0], [1.02, .35], [1, .72], [.93, .94], [.80, 1], [0, 1.02]], ring = [...side, ...side.slice(0, -1).reverse().map(([a, b]) => [-a, b])], w = .87;
   const hood = van ? .98 : .92, tail = van ? 1.02 : .98; s.skin([[-L, w * .86, .34, tail - .16], [-L + .12, w * .97, .26, tail], [-1.2, w, .22, tail + .02], [.55, w, .22, hood + .05], [1.45, w * .98, .22, hood - .02], [L - .16, w * .93, .25, hood - .16], [L, w * .80, .32, hood - .30]], ring);
   for (let i = 0; i < s.t.length; i += 4) { s.t[i] = s.t[i + 1] = s.t[i + 2] = 1; s.t[i + 3] = 2; }       // takes the paint of each car
