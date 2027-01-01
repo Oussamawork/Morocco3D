@@ -6,7 +6,7 @@ import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms, beam } from './shapes.js';
 import { toLocal } from './geo.js';
 import { replant } from './trees.js';
-import { light } from './plots.js';
+import { light, lean } from './plots.js';
 import { MID, FOOT, TOP, DRUM, BASE, NORTH, SOUTH, PLOT, ring, lid, TELECOM } from './telecom-far.js';
 const PI = Math.PI, F = 4.33, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + 1.3) * 43758.5453; return s - Math.floor(s); }, mid = P => [0, 1].map(k => P.reduce((s, p) => s + p[k], 0) / P.length);
 const inset = (P, d) => { const n = P.length, [cx, cy] = mid(P), L = P.map((a, i) => { const b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let u = -(b[1] - a[1]) / l, v = (b[0] - a[0]) / l; if ((cx - a[0]) * u + (cy - a[1]) * v < 0) { u = -u; v = -v; } return [u, v, a[0] * u + a[1] * v + d]; }); return L.map((q, i) => { const p = L[(i + n - 1) % n], D = p[0] * q[1] - p[1] * q[0]; return [(p[2] * q[1] - q[2] * p[1]) / D, (p[0] * q[2] - q[0] * p[2]) / D]; }); };
@@ -45,7 +45,7 @@ export function buildTelecom(THREE, { near = true, site = null } = {}) {
   // --- ground: pale paving, dark bands, planters, lawns of the square
   const flat = (bin, P, y, c) => { const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p)))).rotateX(-PI / 2), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i), p.getZ(i)); K.put(bin, g, { y, c }); };
   const strip = (bin, a, b, w, y, c) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = -(b[1] - a[1]) / l * w / 2, v = (b[0] - a[0]) / l * w / 2; flat(bin, [[a[0] - u, a[1] - v], [b[0] - u, b[1] - v], [b[0] + u, b[1] + v], [a[0] + u, a[1] + v]], y, c); };
-  flat('pave', PLOT, .12, 0xffffff); edge('kerb', PLOT, -.5, .68, .3, 0xd6d1c6); flat('pave', [[22, -22], [35.6, -10.2], [57, 38.8], [105, 27.6], [84, -28], [44, -112], [30, -100]], .07, 0xece6da);
+  flat('pave', PLOT, .12, 0xffffff); edge('kerb', PLOT, -.5, .68, .3, 0xd6d1c6); flat('pave', [[6, -29.3], [20, -24], [44, -112], [55, -114], [84, -115], [137, 14], [105, 28], [57, 39], [35.6, -10.2], [22, -22]], .07, 0xece6da);
   for (const k of [-2, -1, 0, 1, 2, 3]) strip('pave', at(-60 + k * 2, k * 9 - 30), at(28, k * 9 - 30), .5, .15, 0x8f9393);
   BEDS.forEach((P, i) => { flat('lawn', P, .2, 0xffffff); edge('kerb', P, -.2, .42, .18, 0xe2dccf); if (i) edge('hedge', inset(P, .6), .1, .75, .7, 0x567a37); }); WALKS.forEach(([w, ...p], i) => { for (let j = 1; j < p.length; j++) strip('pave', p[j - 1], p[j], w, .24 + i * .004, 0xf6efe2); });
   const plants = [], box = (x, n, w, d, t = 0) => { K.put('kerb', K.box(w, .6, d), { x, y: .1, z: -n, ry: t, c: 0xe8e4da }); const q = Math.round(w / .8); for (let i = 0; i < q; i++) { const s = (i + .5) / q * w - w / 2; plants.push([x + Math.cos(t) * s, .8, -n - Math.sin(t) * s, .5 + hash(i, x) * .25, .45 + hash(i, n) * .5, i, [.1 + hash(i) * .05, .2, .05]]); } };
@@ -69,5 +69,5 @@ export function buildTelecom(THREE, { near = true, site = null } = {}) {
   const add = (k, o, f, cast) => K.bins[k] && S.add(K.done(k), S.mat({ side: two, ...o }, f), k, cast);
   add('glass', { map: pane(0), roughness: .12, metalness: .35 }, rooms('1.7'), 1); add('clear', { map: pane(1), roughness: .1, metalness: .25 }, rooms('1.5'), 1); add('hall', { color: 0x6f868f, roughness: .12, metalness: .25 }, 'vec3(3.4,1.9,.9)*.8'); add('dark', { roughness: .3, metalness: .3 }, 'vec3(.4,.6,1.)*.5'); add('metal', { roughness: .42, metalness: .35 }, 'vec3(1.,.9,.74)*.2', 1); add('soffit', { roughness: .6 }, 'vec3(1.,.88,.66)*.6');
   add('cut', { map: star, roughness: .35, metalness: .4 }, `${CANDLE.replace(/^/, 'mix(vec3(.14,.11,.08),')},1.-smoothstep(.12,.4,diffuseColor.g))*mix(1.,9.,1.-smoothstep(.12,.4,diffuseColor.g))`, 1); add('back', {}, 'vec3(.3)'); add('mast', { color: 0xe3e4e2, roughness: .5 }, 'vec3(.1)'); add('pave', { map: slabs }, 'vec3(1.,.86,.62)*.22'); add('kerb', {}, 'vec3(1.,.86,.62)*.25'); add('lawn', { map: turf }, 'vec3(1.,.9,.7)*.1'); add('hedge', { roughness: 1 }, 'vec3(1.,.9,.7)*.12', 1); add('wood', {}, 'vec3(.15)');
-  S.many(K.box(.09, 1, .42), S.mat({ vertexColors: false, color: 0xdfe4e5, roughness: .35, metalness: .4 }, 'vec3(.6,.75,1.)*.16'), 'fins', near ? fins : []); S.update({}); return { group: S.g, update: S.update };
+  S.many(K.box(.09, 1, .42), S.mat({ vertexColors: false, color: 0xdfe4e5, roughness: .35, metalness: .4 }, 'vec3(.6,.75,1.)*.16'), 'fins', near ? fins : []); S.update({}); lean(S.g, site); return { group: S.g, update: S.update };
 }

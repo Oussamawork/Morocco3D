@@ -99,10 +99,10 @@ export async function level(url, res) {
 }
 if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load) => add(name, name === 'pack' ? async (q, a) => level(q.url, await load(q, a)) : load); }
 // Plain boxes from the building data that stand where a detailed model now is: fold them away.
-const { build } = City.prototype, BUILT = new Set();
+const { build } = City.prototype, BUILT = new Set(); let layer = null;
 City.prototype.build = async function (t, ...a) { await build.call(this, t, ...a); BUILT.add(t); for (const l of SPOTS) fold(t, l); };
 // for places whose far version keeps the map's own houses: take them away once the detailed version is there
-export function foldAway(l, clear) { DETAIL[l.id].clear = clear; for (const t of BUILT) if (!t.g) BUILT.delete(t); else fold(t, l); }
+export function foldAway(l, clear) { DETAIL[l.id].clear = clear; for (const t of BUILT) if (!t.g) BUILT.delete(t); else fold(t, l); layer?.closeups.push({ update() {} }); }   // a longer list makes roofs.js look at its houses again
 function fold(t, l) { if (!t.pick) return;
   const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
   const D = DETAIL[l.id]; if (!D?.clear) return; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) return;
@@ -144,6 +144,7 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long 
 
 const { landmarks, near } = CityLayer.prototype;
 CityLayer.prototype.landmarks = function () {
+  layer = this;
   const mine = LANDMARKS.filter(l => DETAIL[l.id]); for (const l of mine) { const { z, h } = DETAIL[l.id]; Object.assign(l, { z, h, build: null }); }
   landmarks.call(this); this.closeups = mine.flatMap(l => { const D = DETAIL[l.id]; return [closeUp(this, l, D), ...[D.more || []].flat().map(m => closeUp(this, { id: l.id + '-site', x: l.x + (m.at?.[0] || 0), y: l.y + (m.at?.[1] || 0), gz: m.z }, m))]; });
 };

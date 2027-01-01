@@ -3,7 +3,7 @@
 // Written sources name the swan pond, square basins near it, a play area and a large old rubber fig. No free photograph was found, so these are assumed: the exact places of basins, fig and play area, what grows in the beds, the looks of railing, lamps, benches and pergola.
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms, beam, mix } from './shapes.js';
-import { un, hash, area, ccw, mid, within, toLine, box, boxed, hit, near, laying, pull, speck, furnish, light } from './plots.js';
+import { un, hash, area, ccw, mid, within, toLine, box, boxed, hit, near, laying, pull, speck, furnish, light, lean } from './plots.js';
 import { zooKit } from './animals.js';
 import { toLocal } from './geo.js';
 import { earth, readEarth } from './streets.js';
@@ -58,5 +58,5 @@ export function buildNouzhat(THREE, { site = null, lite = false, up = () => 0 } 
   const add = (k, o, f, cast) => K.bins[k] && S.add(K.done(k), S.mat({ side: two, ...o }, f), k, cast), W = 'vec3(1.,.85,.6)';
   add('sand', { map: canvas(THREE, 512, 512, speck('#f0ebe4', ['rgba(120,90,60,.12)', 'rgba(255,250,240,.25)', 'rgba(90,80,60,.1)'], 2400, 3), [8, 8]), ...pull(2) }, W + '*.16'); add('lawn', { map: canvas(THREE, 512, 512, speck('#e2e8d6', ['rgba(48,74,24,.3)', 'rgba(236,240,190,.2)', 'rgba(90,110,50,.2)'], 3200, 3.4), [7, 7]), ...pull(4) }, W + '*.06');
   add('soil', { map: canvas(THREE, 256, 256, speck('#e6ded6', ['rgba(60,40,26,.2)', 'rgba(255,240,220,.16)'], 900, 4), [5, 5]), ...pull(6) }, W + '*.06'); add('kerb', { roughness: .85, ...pull(7) }, W + '*.2', 1); add('pave', { map: canvas(THREE, 256, 256, speck('#efece6', ['rgba(110,90,70,.13)', 'rgba(255,255,255,.2)'], 900, 3), [5, 5]), ...pull(6) }, W + '*.16'); add('water', { color: 0x4f7a6a, vertexColors: false, roughness: .1, metalness: .2, ...pull(8) }, 'vec3(.5,.8,1.)*.12'); add('spray', { color: 0xeaf6fa, vertexColors: false, transparent: true, opacity: .5, depthWrite: false }, 'vec3(.6,.8,1.)*.5');
-  add('pot', {}, W + '*.1'); add('bark', { color: 0x80705c, vertexColors: false }, W + '*.12', 1); add('toy', { roughness: .55 }, W + '*.16', 1); add('wood', {}, W + '*.12', 1); add('iron', { color: 0x27332c, vertexColors: false }, 'vec3(.08)'); add('mast', {}, 'vec3(.1)'); S.update({}); return { group: S.g, update: S.update };
+  add('pot', {}, W + '*.1'); add('bark', { color: 0x80705c, vertexColors: false }, W + '*.12', 1); add('toy', { roughness: .55 }, W + '*.16', 1); add('wood', {}, W + '*.12', 1); add('iron', { color: 0x27332c, vertexColors: false }, 'vec3(.08)'); add('mast', {}, 'vec3(.1)'); S.update({}); lean(S.g, site); return { group: S.g, update: S.update };
 }

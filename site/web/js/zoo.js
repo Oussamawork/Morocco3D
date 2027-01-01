@@ -3,7 +3,7 @@
 // the pits of pale rock, the red earth of the plains, green pools with stone rims, post fences, log and stone piles at the lions. Assumed: edges of the enclosures between the paths, heights, colours of most houses, the place of the waterfall, and every single animal: how many, where and how they stand is decoration.
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms, beam, mix } from './shapes.js';
-import { un, hash, area, ccw, mid, within, toLine, box, boxed, hit, near, laying, pull, speck, furnish, light } from './plots.js';
+import { un, hash, area, ccw, mid, within, toLine, box, boxed, hit, near, laying, pull, speck, furnish, light, lean } from './plots.js';
 import { zooKit } from './animals.js';
 import { toLocal } from './geo.js';
 import { flags } from './flag.js';
@@ -118,5 +118,5 @@ export function buildZoo(THREE, { site = null, lite = false, up = () => 0 } = {}
   const clear = { transparent: true, depthWrite: false, vertexColors: false }; add('net', { ...clear, map: ink(128, [1, 1], (g, w) => { g.strokeStyle = 'rgba(70,84,66,.62)'; g.lineWidth = 7; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(i * w / 2, 0); g.lineTo((i + 2) * w / 2, w); g.moveTo(i * w / 2, w); g.lineTo((i + 2) * w / 2, 0); g.stroke(); } }) }, 'vec3(.05)');
   add('sign', { ...clear, map: canvas(THREE, 2048, 216, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 100px "Noto Sans Arabic",Arial,sans-serif'; g.fillText('حديقة الحيوانات بالرباط', w / 2, h * .25); g.font = '700 104px Arial,sans-serif'; g.fillText('Jardin Zoologique de Rabat', w / 2, h * .76); }) }, 'vec3(1.,.95,.85)*1.4');
   add('zebra', { vertexColors: false, map: canvas(THREE, 512, 512, (g, w) => { g.fillStyle = '#e9e2d2'; g.fillRect(0, 0, w, w); g.fillStyle = '#4b423a'; for (let i = 0; i < 15; i++) { const x = (i + .5) * w / 15; g.beginPath(); g.moveTo(x - 9, 30); g.quadraticCurveTo(x + 26 * Math.sin(i), w / 2, x - 4, w - 30); g.quadraticCurveTo(x + 18 + 26 * Math.sin(i), w / 2, x - 9, 30); g.fill(); } }, [1, 1]) }, 'vec3(1.,.85,.6)*.2');
-  S.update({}); return { group: S.g, update: o => { if (!shown && site) { shown = true; foldAway({ id: 'zoo', at: AT }, [ZONE]); } S.update(o); } };
+  S.update({}); lean(S.g, site); return { group: S.g, update: o => { if (!shown && site) { shown = true; foldAway({ id: 'zoo', at: AT }, [ZONE]); } S.update(o); } };
 }

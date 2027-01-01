@@ -30,3 +30,7 @@ export function furnish(THREE, K, S, up, PATHS, ok, step = 30) {
 }
 // hands the lamps of a place to night.js, so that they light the ground: outline and lamps [x, n, height] from the point X, Y, Z
 export const light = (id, outline, lamps, X, Y, Z) => window.rabat?.city?.nightly?.setLamps(id, outline.map(p => [p[0] + X, p[1] + Y]), lamps.flatMap(([x, n, h]) => [x + X, n + Y, h + Z, 0, 0, 3, 0]));
+// The map draws its slopes with a coarser net than the real heights. As in streets.js everything here is pulled a little towards the eye, so that no ground of ours sinks below the photo; all parts move alike and keep their order.
+export function lean(group, site) {
+  if (site) group.traverse(o => { const m = o.material; if (!m?.isMeshStandardMaterial || m.userData.lean) return; m.userData.lean = true; const before = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = s => { before.call(m, s); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 q=eye-mvPosition.xyz; float d=length(q); gl_Position=projectionMatrix*vec4(mvPosition.xyz+q/d*min(3.,.02*d+.05),1.); }'); }; m.customProgramCacheKey = () => key.call(m) + 'lean'; });
+}
