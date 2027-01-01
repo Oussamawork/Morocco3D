@@ -23,7 +23,7 @@ import { farParliament, PARLIAMENT } from './parliament-far.js';
 import { farCathedral, CATHEDRAL } from './cathedral-far.js';
 import { farAirport, AIRPORT } from './airport-far.js';
 import { farIbnSina, IBNSINA, farHM6, HM6, olderOnes } from './hospitals-far.js';
-import { farMedersa, MEDERSA } from './sale-far.js';
+import { farMedersa, MEDERSA, farMosque, MOSQUE, inMosque } from './sale-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
@@ -31,6 +31,7 @@ import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
+import { farArcheo, ARCHEO } from './archeo-far.js';
 import { farAssounna, inAssounna, ASSOUNNA } from './assounna-far.js';
 import { ramparts } from './monuments.js';
 
@@ -55,7 +56,7 @@ const DETAIL = {
   parlement: { build: farParliament, ...PARLIAMENT },
   cathedral: { build: farCathedral, ...CATHEDRAL },
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
-  medersa: { build: farMedersa, ...MEDERSA },
+  medersa: { build: farMedersa, ...MEDERSA }, mosqueesale: { build: farMosque, ...MOSQUE },
   theatremv: { build: farTheatreMV, ...THEATREMV },
   bankmaroc: { build: farBank, ...BANK },
   poste: { build: farPoste, ...POSTE },
@@ -63,6 +64,7 @@ const DETAIL = {
   kamra: { build: farKamra, ...KAMRA },
   ...PLACES3,
   mmvi: { build: farMmvi, ...MMVI },
+  archeo: { build: farArcheo, ...ARCHEO },
   assounna: { build: farAssounna, ...ASSOUNNA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
@@ -97,13 +99,13 @@ City.prototype.build = async function (t, ...a) {
     const D = DETAIL[l.id]; if (!D?.clear) continue; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) continue;
     const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
     for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
-    const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (inside(p.getX(i), p.getY(i))) { g.lift.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
+    const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) if (inside((p.getX(i) + p.getX(i + 2)) / 2, (p.getY(i) + p.getY(i + 2)) / 2)) { g.lift.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); }   // a box on a roof has four corners and goes as a whole
   }
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
-const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, airport: 17.3, parlement: 17.6, ibnsina: 16.3, hm6: 16, medersa: 19, theatremv: 17.6, gare: 16.9, kamra: 17.3, mmvi: 18.2 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
-for (const l of LANDMARKS) { const d = DETAIL[l.id]; if (d?.land) LAND[l.id] = d.land; if (d?.face !== undefined) l.face = d.face; if (LAND[l.id]) l.land = LAND[l.id]; }   // a new place gives land and face in its own far module
+const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, airport: 17.3, parlement: 17.6, ibnsina: 16.3, hm6: 16, medersa: 19, theatremv: 17.6, gare: 16.9, kamra: 17.3 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
+for (const l of LANDMARKS) { const d = DETAIL[l.id]; if (d?.land) LAND[l.id] = d.land; if (d?.face !== undefined) l.face = d.face; if (d?.aim) l.aim = d.aim; if (LAND[l.id]) l.land = LAND[l.id]; }   // a new place gives land and face in its own far module; aim: where to look instead of at the place itself
 LANDMARKS.find(l => l.id === 'rabatville').face = 232;   // arrive looking at the entrance
 LANDMARKS.find(l => l.id === 'agdal').face = 118;
 LANDMARKS.find(l => l.id === 'police').face = 168;
@@ -115,7 +117,6 @@ LANDMARKS.find(l => l.id === 'medersa').face = 214;
 LANDMARKS.find(l => l.id === 'theatremv').face = 334;
 LANDMARKS.find(l => l.id === 'gare').face = 78;
 LANDMARKS.find(l => l.id === 'kamra').face = 40;
-LANDMARKS.find(l => l.id === 'mmvi').face = 20;
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
@@ -216,7 +217,7 @@ CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import(
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach(walls), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach(walls), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
