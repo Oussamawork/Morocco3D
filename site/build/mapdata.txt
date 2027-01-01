@@ -4,6 +4,8 @@
 /data/places.json|417367|ed3463f7
 /data/rail.json|357390|0e6b7e75
 /data/roads.json|383447|302412e1
+/data/trees.bin|1750160|8177c433
+/data/trees.json|5765|c853c7b9
 /data/trees/-1_-1.bin|94443|f23546d1
 /data/trees/-1_-2.bin|206486|33cc6938
 /data/trees/-1_-3.bin|220786|0024e89d
@@ -11,7 +13,7 @@
 /data/trees/-1_-5.bin|4890|eede4992
 /data/trees/-1_0.bin|7696|808dbf6f
 /data/trees/-2_-1.bin|9696|6341bbdc
-/data/trees/-2_-2.bin|64222|2d9526e6
+/data/trees/-2_-2.bin|64222|afec0890
 /data/trees/-2_-3.bin|191734|81739a93
 /data/trees/-2_-4.bin|62162|8db87dc8
 /data/trees/-2_-5.bin|126|afdaf6c0
@@ -26,15 +28,15 @@
 /data/trees/0_-3.bin|158699|77de7bc9
 /data/trees/0_-4.bin|90560|ccdf09ca
 /data/trees/0_-5.bin|10169|05df0f23
-/data/trees/0_0.bin|58529|03d959c7
-/data/trees/0_1.bin|10192|fbbeda6f
+/data/trees/0_0.bin|86280|4549ab99
+/data/trees/0_1.bin|18638|6dbddefd
 /data/trees/1_-1.bin|51960|747d9e02
 /data/trees/1_-2.bin|24984|20aee6f4
 /data/trees/1_-3.bin|9974|ad1770c0
 /data/trees/1_-4.bin|5146|b0429554
 /data/trees/1_-5.bin|4453|419bb436
-/data/trees/1_0.bin|123978|6985f976
-/data/trees/1_1.bin|31753|9db382d5
+/data/trees/1_0.bin|142015|0f6de277
+/data/trees/1_1.bin|37688|6f3ab9ce
 /data/trees/2_-1.bin|59964|cc990ae3
 /data/trees/2_-2.bin|66453|0c6c6aa0
 /data/trees/2_-3.bin|31959|013f251b
@@ -99,6 +101,7 @@
 /packs/dem-z12-492-409.bin|596940|105fef23
 /packs/dem-z12-493-408.bin|413691|39dcb42e
 /packs/dem-z12-493-409.bin|581428|d2a6921f
+/packs/heads.json|207922|9e8634e3
 /packs/index.json|132569|4419f712
 /packs/osm-12-1968-1634.bin|2075|9200ae4e
 /packs/osm-12-1968-1635.bin|2774|bce8c971
