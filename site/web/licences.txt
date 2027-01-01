@@ -8,4 +8,5 @@ Satellogic EarthView, 1 m imagery of November and December 2022 (CC BY 4.0), mod
 SEN2SR super-resolution model, ESA OpenSR / tacofoundation (CC0)
 Walking network of the guide (web/guide/walk.bin): derived from OpenStreetMap through Overture Maps, December 2026 (ODbL 1.0)
 City bus lines and stops of the guide (web/guide/bus.json): derived from OpenStreetMap, read on 31 December 2026 (ODbL 1.0)
+Trees (web/data/trees) and berths of the boats (web/js/boats.js): derived from Satellogic EarthView (CC BY 4.0), Copernicus Sentinel data 2026 and OpenStreetMap through Overture Maps, December 2026 (ODbL 1.0)
 Esri World Imagery, shown live through ArcGIS Location Platform and not stored. Powered by Esri. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community
