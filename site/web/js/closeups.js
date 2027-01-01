@@ -146,7 +146,7 @@ LANDMARKS.find(l => l.id === 'medersa').face = 214;
 LANDMARKS.find(l => l.id === 'theatremv').face = 334;
 LANDMARKS.find(l => l.id === 'gare').face = 78;
 LANDMARKS.find(l => l.id === 'kamra').face = 40;
-function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
+function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
   const put = (near, make = build) => { const m = make(THREE, { near, site, lite: city.q.lod < .5 }); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
@@ -155,7 +155,7 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long 
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
   const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = Math.max(from * city.q.lod, landing(l.id, city.q) - long); let near = null, asked = false;
   return { update: () => {
-    const d = Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
+    const d = away ? away(city.eye) : Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
     if (!near && d < reach * 1.25) { if (!load) near = put(true); else if (!asked) { asked = true; load().then(f => { near = put(true, f); city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
     const close = near && d < reach * (near.group.visible ? 1.1 : 1); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
