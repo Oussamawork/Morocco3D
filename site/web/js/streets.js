@@ -41,18 +41,18 @@ const GROUND = () => mat(`attribute vec2 kind; uniform vec3 eye; varying vec3 w;
     else if(kd<4.5){ c=vec3(.76,.655,.505)*(.86+.18*big+.10*(spot-.5)+.36*(grit-.5)); }
     else if(kd<5.5){ vec2 s=slabs(q,vec2(.22,.11),.004); c=mix(vec3(.60,.565,.51),vec3(.50,.475,.44),s.y); c=mix(vec3(.55,.52,.475),c,mid)*(.86+.2*big+.16*(grit-.5)); c*=1.-.5*s.x*(1.-smoothstep(.01,.06,f)); }
     else { vec2 v=vec2(vn(p*2.1),vn(p*2.1+7.))-.5; n=normalize(vec3(v*.25,1.)); vec3 r=reflect(normalize(w-eye),n); c=mix(vec3(.10,.30,.36),skyc*1.1,.25+.6*pow(1.-max(r.z,0.),3.)); }
-    vec3 o=shadeit(c,n,1.); gl_FragColor=vec4(air(o,w),a); }`, FLAT);
+    vec3 o=shadeit(c,n,1.)+c*street(w,n)*(kd<.5||kd>4.5?.30:.10); gl_FragColor=vec4(air(o,w),a); }`, FLAT);   // night.js brightens the ground too, but dark asphalt needs more
 // ground that nobody mapped keeps its photo, sharpened with grain, joints and patches (the picture below times 0 to 2)
 const GRAIN = () => mat(`uniform vec3 eye; varying vec3 w; ${PULL} void main(){ w=position; gl_Position=pull(w,.45); }`,
   LIGHT + NOISE + FADE + `varying vec3 w; void main(){ float d=length(w-eye),a=(1.-smoothstep(70.,190.,d))*smoothstep(.5,1.1,w.z); if(a<.01) discard; vec2 p=w.xy,fw=fwidth(p); float f=max(fw.x,fw.y),fine=1.-smoothstep(.006,.03,f),mid=1.-smoothstep(.05,.35,f);
     float grit=mix(.5,h3(vec3(floor(p*64.),2.)),fine),peb=mix(.5,vn(p*17.),1.-smoothstep(.02,.09,f)),spot=mix(.5,vn(p*3.1),mid),big=vn(p*.23)*.5+vn(p*.9+4.)*.5; vec2 s=slabs(p,vec2(1.6,1.6),.008); float m=.46+.10*(big-.5)+.13*(spot-.5)+.12*(peb-.5)+.17*(grit-.5)-.07*s.x*mid*smoothstep(.4,.6,vn(p*.05+3.)); gl_FragColor=vec4(vec3(mix(.5,m,a)),1.); }`, { ...FLAT, depthWrite: false, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor });
 const KERB = () => mat(`attribute vec3 way; uniform vec3 eye; varying vec3 w,s; ${PULL} void main(){ w=position; s=way; gl_Position=pull(w,1.); }`,
   LIGHT + NOISE + FADE + `varying vec3 w,s; void main(){ float a=gone(w)*(1.-smoothstep(160.,260.,length(w-eye))); if(a<.01) discard; float top=step(.5,s.y),f=fwidth(s.x); vec3 n=top>.5?vec3(0.,0.,1.):normalize(vec3(normalize(cross(dFdx(w),dFdy(w))).xy+1e-4,.12)); if(top<.5&&dot(n.xy,eye.xy-w.xy)<0.) n.xy=-n.xy;
-    vec3 c=vec3(.71,.695,.655)*(.88+.14*h3(vec3(floor(s.x),s.z,3.))+.12*(vn(w.xy*23.)-.5)); c*=1.-.45*ln(fract(s.x+.5)-.5,.008,max(f,.001)); if(top<.5) c*=.62; vec3 o=shadeit(c,n,top>.5?1.:.8); gl_FragColor=vec4(air(o,w),a); }`, FLAT);
+    vec3 c=vec3(.71,.695,.655)*(.88+.14*h3(vec3(floor(s.x),s.z,3.))+.12*(vn(w.xy*23.)-.5)); c*=1.-.45*ln(fract(s.x+.5)-.5,.008,max(f,.001)); if(top<.5) c*=.62; vec3 o=shadeit(c,n,top>.5?1.:.8)+c*street(w,n)*.10; gl_FragColor=vec4(air(o,w),a); }`, FLAT);
 const PAINT = () => mat(`attribute vec4 a4; attribute vec4 h4; attribute vec3 t3; uniform vec3 eye; varying vec3 w; varying vec4 q; ${PULL} void main(){ vec2 a=a4.xy,b=a4.zw,d=b-a; float l=length(d); d/=max(l,.01); vec2 n=vec2(-d.y,d.x); vec2 p=mix(a,b,position.x)+n*t3.y*position.y; float z=mix(mix(h4.x,h4.y,position.x),mix(h4.z,h4.w,position.x),position.y+.5); w=vec3(p,z); q=vec4(t3.z+position.x*l,position.y*t3.y,t3.x,t3.y); gl_Position=pull(w,1.25); }`,
   LIGHT + NOISE + FADE + `varying vec3 w; varying vec4 q; void main(){ float fu=max(fwidth(q.x),.002),fv=max(fwidth(q.y),.002),a=gone(w)*clamp((q.w*.5-abs(q.y))/fv+.5,0.,1.)*min(1.,q.w/fv);
     if(q.z>.5&&q.z<1.5) a*=mix(clamp((1.5-abs(mod(q.x,7.5)-3.75))/fu+.5,0.,1.),.4,smoothstep(2.,5.,fu)); if(q.z>1.5) a*=mix(clamp((.25-abs(mod(q.x,1.)-.5))/fu+.5,0.,1.),.5,smoothstep(.4,1.,fu));
-    a*=.93-.5*smoothstep(.52,.85,vn(w.xy*1.7)*.6+vn(w.xy*11.)*.4); if(a<.01) discard; vec3 o=shadeit(vec3(.88,.88,.85),vec3(0.,0.,1.),1.); gl_FragColor=vec4(air(o,w),a); }`, { ...FLAT, depthWrite: false });
+    a*=.93-.5*smoothstep(.52,.85,vn(w.xy*1.7)*.6+vn(w.xy*11.)*.4); if(a<.01) discard; vec3 o=shadeit(vec3(.88,.88,.85),vec3(0.,0.,1.),1.)+vec3(.12)*street(w,vec3(0.,0.,1.)); gl_FragColor=vec4(air(o,w),a); }`, { ...FLAT, depthWrite: false });
 
 // --- parked cars, x forward, wheels on z = 0
 const BODY = [1, 1, 1], GLASS = [.09, .11, .13], TYRE = [.07, .07, .075], RIM = [.55, .56, .57], TRIM = [.12, .12, .125];
