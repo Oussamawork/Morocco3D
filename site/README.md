@@ -5,10 +5,17 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/` the site. The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is not in this repository.
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/agdal-far.js` and `web/js/agdal.js` Rabat Agdal station, in the same two steps.
+- `web/js/gare-far.js` and `web/js/gare.js` the intercity bus station of 2022, in the same two steps. Its coaches and taxis are decoration.
+- `web/js/kamra-far.js` and `web/js/kamra.js` Al Kamra, the bus station until 2022, as it stands today with its garden, in the same two steps.
 - `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
 - `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers on the forecourt are an illustration. Nothing about how the place is really guarded belongs in it.
+- `web/js/sale-far.js` old Salé from far away; `web/js/medersa.js` the Marinid Medersa in detail. `web/js/sale-kit.js` holds the shapes and painted surfaces they share. Every ornament is drawn in code; no photograph is copied.
+- `web/js/theatremv-far.js` and `web/js/theatremv.js` Théâtre Mohammed V in the same two steps. Its first lines say what was seen and what is a guess.
 - `web/js/police-far.js` and `web/js/police.js` the police headquarters in Hay Riad in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
 - `web/js/mmvi-far.js` and `web/js/mmvi.js` the Mohammed VI Museum of modern art in the same two steps. The pictures behind its arches and the sculptures are invented; the first lines name what else is assumed.
+- `web/js/archeo-far.js` and `web/js/archeo.js` the History and Civilizations Museum in the same two steps. The first lines name what is assumed.
+- `web/js/airport-far.js` and `web/js/airport.js` Rabat-Salé Airport in the same two steps: today's terminal, the new one (built, not yet open when checked in November 2026) and the old one. Civil side only, and its parked planes are decoration. When the new terminal opens, put planes at its bridges and move the landmark, the bus stop in `route.js` and the text in `i18n.js`.
+- `web/js/hospitals-far.js` and `web/js/hospitals.js` the hospitals in the same two steps, outside only, all detailed ones in one file. What is assumed is named at the top of `hospitals.js`. The five older ones have no plain version of their own: the map's buildings stay and `hospitals.js` puts walls in front of them. Emergency entrances and phone numbers go on a card only when they come from the hospital or the ministry.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
 - `web/js/city.js` all ordinary buildings: walls and roofs are drawn in the shaders, one clean colour per roof. `web/js/roofs.js` puts tanks, dishes, washing lines, low walls and courtyards on them; it is fetched only near buildings and everything in it is invented. `web/js/fronts.js` adds balconies, awnings and cornices on the bays that the wall shader draws: `plan()` in `city.js` repeats the shader's sums, so change both together. `AREAS` in `city.js` says which district gets which style. No facade is copied from a real one.
 - `web/js/theatre.js` the Grand Théâtre de Rabat and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
@@ -17,12 +24,6 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
-
-## Outside the city
-
-- `web/js/outside.js` keeps Rabat and Salé in full colour and mutes the rest: one flat layer over photo, roads and drawn map, small grey names, and `quiet()` inside `air()` in `city.js` for everything that stands up. Cars, lamps, trees, motorway bridges and minarets outside are left out.
-- `web/js/outline.js` is the outline, made by `build/outside.py` from the municipal limits in OpenStreetMap (ODbL). The gap along the river between the two cities is closed, so that Mohammed VI Bridge belongs to the city.
-- Aircraft are not muted. A new shader that includes `LIGHT` and ends in `air()` is muted by itself.
 
 ## The city at night
 
@@ -57,6 +58,13 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `web/js/tracks.js` the mapped tracks, made by `build/tracks.py` from Overture data (OpenStreetMap, ODbL) that `build/ovpull.py` downloads. Run it again when a line is extended.
 - The map data gives no running side: trains are drawn on the right-hand track, which is an assumption. Positions are calculated from timetables.
 - `node test/vehicles.cjs URL FOLDER [night] [car ...]` takes a picture of every car.
+
+## Live planes
+
+- `web/js/jets.js`, fetched with the first live plane: shapes by aircraft type (`TYPES`: length, span, cabin, family), paint by the airline code in the call sign (`AIR`), lights, tracks and shadows. The paint is a simple likeness, not a copy, and a real aircraft can look different. `shape(type)` and `paintwork(airline, type)` can be used for parked planes too: metres, nose along +x, wheels on z = 0.
+- `web/js/ride.js`, fetched when a plane is tapped: the six views, the card and the usual route. `web/js/feeds.js` keeps planes moving between two reports and hides one that would have reached the ground.
+- `/api/route/CALLSIGN` in `server/api.js` asks the public Virtual Radar Server schedule data at adsb.lol, by call sign only, and keeps the answer for 12 hours. It is a usual route, never today's: `legOf()` hides it when position and direction do not fit. Keep the words "usual" and "not confirmed".
+- `node test/planes.cjs URL [pictures folder] [phone|desktop]` checks it with made-up planes. Never show made-up planes on the site.
 
 ## Visitor numbers
 

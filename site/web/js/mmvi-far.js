@@ -20,7 +20,7 @@ const pale = [X0 - 12, X1 + 7, Z0 - 2.6, Z1 + 7.6], inner = (x, z, e) => x > X0 
 let at; const place = () => at ||= toLocal(...AT), world = (x, z) => { const [px, py] = place(), [e, n] = out([x, z]); return [e + px, n + py]; };
 export const inMmvi = (x, y) => { const [px, py] = place(), e = x - px, n = y - py; const u = e * C + n * N, z = e * N - n * C; return Math.abs(e) < 60 && Math.abs(n) < 60 && (inner(u, z, 5.5) || u < -36 && u > -47 && z > 10 && z < 20.5); };   // no mapped tree through the arcades or the sculptures
 const g = 1.5, W = MAIN.w + g;
-export const MMVI = { turn: TURN, z: Z, h: 17, ball: [52, 8], reach: 620, sink: 0, load: () => import('./mmvi.js').then(m => m.buildMmvi),
+export const MMVI = { land: 18.2, face: 20, turn: TURN, z: Z, h: 17, ball: [52, 8], reach: 620, sink: 0, load: () => import('./mmvi.js').then(m => m.buildMmvi),
   pad: [{ z: Z - .05, soft: 9, poly: [[pale[0], pale[2]], [pale[1], pale[2]], [pale[1], pale[3]], [pale[0], pale[3]]].map(out) }],
   clear: [[[X0 - 3, Z0 - g], [X1 + 3, Z0 - g], [X1 + 3, Z1 + g], [MAIN.x + W, Z1 + g], [MAIN.x + W, MAIN.z + g], [MAIN.x - W, MAIN.z + g], [MAIN.x - W, Z1 + g], [X0 - 3, Z1 + g]].map(out)] };
 // lanterns on the pavement, heads 4.3 m up, and the garden for trees.js
