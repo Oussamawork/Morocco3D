@@ -2,6 +2,7 @@
 // Frame as in gare-far.js. Outline, lanes, bridges, taxi rank and car park: OpenStreetMap. Look: press pictures of the opening and two visitors' films of 2022 and 2023 (looked at, not copied).
 // Known: 46 bays and the shell's shape. Scaled from the pictures, good to a metre or two: all heights. Assumed: the numbering of the bays, the exact place of each pierced band, the lane side of the offices, most of the inside.
 // The coaches, taxis and cars are decoration: they show no company, no real traffic and no timetable.
+import { flags } from './flag.js';
 import { stage, canvas } from './hassan.js';
 import { sheet, beam } from './shapes.js';
 import { D, F, BRIDGES, DECK, LAMPS, lens, ridge, skin, tools, ground } from './gare-far.js';
@@ -33,7 +34,7 @@ export function buildGare(THREE, { near = true, site = null, lite = false } = {}
     for (let i = 0; i < 15; i++) { const p = P(A[i], r, 0); K.put('steel', K.box(.1, 3.7, .1), { x: p[0], y: D, z: p[2], c: i === 6 || i === 8 ? 0x454d50 : 0xa9b0b2 }); }
     const e = skin(u, 1, 0)[2]; bx('dark', u - 3.6, u + 3.6, e - .8, e + .5, D, D + 3.3, 0x4f6268); bx('trim', u - 4.1, u + 4.1, e - 1.2, e + 1.1, D + 3.3, D + 3.9, WHITE); for (let k = -3; k <= 3; k++) bx('steel', u + k * 1.2 - .05, u + k * 1.2 + .05, e + .5, e + .58, D, D + 3.3, 0xb4babb);
     if (near) for (let k = -2; k < 3; k++) S.lamp(new THREE.BoxGeometry(.5, .05, .5).translate(u + k * 1.7, D + 3.6, w - 1.6), 0xfff0d2, .8); }
-  { const w = lens(3)[0] - 4.2; K.put('steel', beam(THREE, [3, D + 5.6, w], [3, D + 12.4, w], .06, 5), { c: 0xdcdcdc }); K.put('flag', SH([0, 1].map(j => row(8, i => [3 + i * .44, D + 12.3 - j * 2, w + Math.sin(i * 1.05) * .1]))), { c: 0xc1272d }); const star = new THREE.Shape(row(10, i => { const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? .17 : .44; return new THREE.Vector2(Math.cos(a) * k, Math.sin(a) * k); })); for (const s of [1, -1]) K.put('flag', new THREE.ShapeGeometry(star).rotateY(s > 0 ? 0 : Math.PI), { x: 4.5, y: D + 11.3, z: w + s * .13, c: 0x116a3a }); }
+  { const w = lens(3)[0] - 4.2; K.put('steel', beam(THREE, [3, D + 5.6, w], [3, D + 12.4, w], .06, 5), { c: 0xdcdcdc }); flags(THREE, S, [[3, D + 12.4, w, 3, D + 6.6, .06]], { lite }); }
 
   // --- terrace: round white edge, rail, pots with clipped figs; gaps where the bridges arrive
   const ringed = [...DECK, DECK[0]]; for (let i = 0; i + 1 < ringed.length; i++) { const [a, b] = [ringed[i], ringed[i + 1]]; K.put('trim', beam(THREE, [a[0], D - .45, a[1]], [b[0], D - .45, b[1]], .5, 8), { c: WHITE }); if (a[1] === b[1] && Math.abs(b[0] - a[0]) > 100) { const s = [-119, ...BRIDGES.flatMap(u => [u - 6, u + 6]), 119].map((v, j, l) => j ? j === l.length - 1 ? Math.max(a[0], b[0]) : v : Math.min(a[0], b[0])); for (let k = 0; k < s.length; k += 2) rail([[s[k], a[1]], [s[k + 1], a[1]]], D); } else rail([a, b], D); }
@@ -104,7 +105,7 @@ export function buildGare(THREE, { near = true, site = null, lite = false } = {}
   const ways = g => { const p = g.attributes.position, u = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > .6) u.setXY(i, p.getX(i), p.getZ(i)); return g; };   // flat ground: one metre is one unit
   const skins = {
     rib: [{ map: ribs, side: two, roughness: .55 }, 'vec3(1.,.94,.82)*(.1+.3*exp(-max(y-5.5,0.)/4.))', 1], holes: [{ map: holes, side: two, roughness: .5 }, 'vec3(1.,.9,.72)*.5', 1], under: [{ side: two }, 'vec3(1.,.82,.58)*.5'], clear: [{ vertexColors: false, color: 0x39474c, side: two, roughness: .15 }, 'vec3(5.,4.2,3.)*.9'],
-    trim: [{ side: two }, 'vec3(1.,.93,.8)*.26'], steel: [{ roughness: .5 }, 'vec3(1.,.93,.8)*.16'], flag: [{ side: two }, 'vec3(.5)'], deck: [{ map: pave }, 'vec3(1.,.9,.72)*.3', 1], yard: [{ map: tar }, 'vec3(1.,.92,.78)*.26'], yardtop: [{ map: tar, side: two }, 'vec3(1.,.92,.78)*.24'], grass: [{ map: turf, side: two }, 'vec3(1.,.9,.7)*.08'],
+    trim: [{ side: two }, 'vec3(1.,.93,.8)*.26'], steel: [{ roughness: .5 }, 'vec3(1.,.93,.8)*.16'], deck: [{ map: pave }, 'vec3(1.,.9,.72)*.3', 1], yard: [{ map: tar }, 'vec3(1.,.92,.78)*.26'], yardtop: [{ map: tar, side: two }, 'vec3(1.,.92,.78)*.24'], grass: [{ map: turf, side: two }, 'vec3(1.,.9,.7)*.08'],
     post: [{}, 'vec3(1.,.9,.72)*.4', 1], inner: [{}, 'vec3(1.,.9,.72)*.4'], pane: [{ roughness: .2 }, 'vec3(3.,2.6,1.9)*.8'], dark: [{ roughness: .3 }, 'vec3(2.4,2.1,1.6)*.45'], office: [{}, 'vec3(1.,.93,.8)*.2', 1], board: [{}, 'vec3(.7)'], kerb: [{}, 'vec3(1.,.9,.72)*.2'], red: [{ map: pave }, 'vec3(1.,.9,.72)*.15'], paint: [{ side: two, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, 'vec3(.3)'], leaf: [{}, 'vec3(1.,.9,.7)*.1', 1],
     bars: [{ vertexColors: false, map: bars, alphaTest: .35, side: two }, 'vec3(.16)'], number: [{ vertexColors: false, map: numbers, side: two }, 'vec3(.8)'], totem: [{ vertexColors: false, map: totem, side: two }, 'vec3(.8)'],
   };

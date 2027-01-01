@@ -48,7 +48,7 @@ export function corner(THREE, K, { at, panel, tiled, bx }) {
   // two pairs of green gate leaves with a cream pillar between them
   for (const v of [204.15, 206.75, 210.35, 213.35]) panel('leaves', 149.6, v, .12 + f, v < 208 ? 2.55 : 2.95, 3.5, -PI / 2); b('white', 149.2, 150, 208.05, 208.85, -1, 3.7, 0xe9dfc8); b('dark', 149.55, 149.65, 202.9, 214.9, .02, .1, 0x1c2a22);
   for (const [x, v] of [...Array.from({ length: 8 }, (_, i) => [156.5, 187.4 + i * 1.75]), [156.6, 202.6], [157.2, 214.2], [157.9, 216.4], [157.9, 218.4]]) { const y = at(x, v); K.put('steel', K.lathe([[0, 0], [.13, 0], [.13, 1], [0, 1]], 12), { x, y, z: -v, c: 0xb9babb }); K.put('steel', K.lathe([[0, .9], [.137, .9], [.137, 1.02], [0, 1.04]], 12), { x, y, z: -v, c: 0xb5252e }); }
-  return [154.55, 189.475, 20.3 + f];
+  return [154.55, 20.6 + f, -189.475, 5.4, 10 + f, .08];          // the flag on its pole, for flag.js
 }
 
 // basin, tiled blocks, shield and the places of its jets
