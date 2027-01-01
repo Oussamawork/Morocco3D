@@ -1,5 +1,6 @@
 import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
 import { initPacks, grab } from './packs.js';
+import { askFirst } from './first.js';
 import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
 import { CityLayer, state, show, live } from './scene.js';
 import { sharpen } from './photo.js';
@@ -37,9 +38,9 @@ async function start() {
   firstLang(); drawText(); trackLoad();
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
   if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
-  await Promise.all([initPacks(ml), loadGround(), loadTransit()]);
-  pollWeather().then(() => drawNow()); pollFlights();
-  const link = back && readLink(BOUNDS, back.hash) || readLink(BOUNDS); if (link) linkTime(link);
+  const link = back && readLink(BOUNDS, back.hash) || readLink(BOUNDS);
+  await Promise.all([initPacks(ml).then(() => link || askFirst(phone)), loadGround(), loadTransit()]);
+  pollWeather().then(() => drawNow()); pollFlights(); if (link) linkTime(link);
   map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (half === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
   map.touchZoomRotate.enableRotation(); map.keyboard.enable();
@@ -50,7 +51,7 @@ async function start() {
   if (link?.base) { base = link.base; setBase(map, base); }
   city = new CityLayer(quality); map.addLayer(city, LABELS[1]); watchGraphics(map, city); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
   sharpen(map, quality.best).catch(e => { console.warn('photo', e.message); tally('problem', 'photo'); });
-  city.load().catch(e => { console.error('city data', e); tally('problem', 'city'); });
+  (link ? Promise.race([new Promise(r => map.once('render', () => setTimeout(r, 60))), new Promise(r => setTimeout(r, 1000))]) : Promise.resolve()).then(() => city.load()).catch(e => { console.error('city data', e); tally('problem', 'city'); });   // putting the city together keeps the page busy: with a shared place, whose pieces askFirst() does not know, the map asks for its ground first
   requestAnimationFrame(frame);
   await firstView(map, city);
   progress(100); ready = true; tallyReady(); $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);

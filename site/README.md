@@ -61,6 +61,8 @@ When an iPhone runs out of memory it takes the graphics away or closes the page.
 
 On a phone the map draws 30 pictures a second when nobody touches it and nothing moves the camera, and every picture while it moves (`resting` in `web/js/main.js`). Buffers go to the graphics card through `send(attribute, n)` from `prepare.js`, which sends only the part in use.
 
+The first view: `build/preload.mjs` (called by `build/dist.sh`) writes a list of every module and data file the first view needs into `index.html`, so that the browser asks for all of them at once instead of finding them one after the other. Keep it short: what is on it competes for the line. `web/js/first.js` names the map pieces of the usual first view and asks for them before the map is put together; run `node build/firsttiles.cjs URL` again when `HOME` in `main.js` or the zoom levels of the map data change. A piece that is missing there only comes later. `packs.js` keeps what a request brought along for 20 seconds, so that no piece is loaded twice. `web/guide/ground-heights.bin` is `data/dem.bin` packed without loss by `build/heights-pack.py`; run that after `build/dem.py` and raise `EDITION`.
+
 ## Around the city
 
 - `web/js/shade.js` darkens the photo slowly with the distance from Rabat and Salé, in the overview only: from zoom 12.5 it fades out and at 14 it is gone, so it costs nothing close up. It is one sheet drawn by Three.js, not a map layer, because every extra MapLibre source costs 4 to 6 ms a frame on a Mac. Oussama rejected a flat grey tone with a border line: keep the photo visible and the edge soft.

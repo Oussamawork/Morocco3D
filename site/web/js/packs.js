@@ -23,7 +23,7 @@ const bytes = async (url, tries) => (await grab(url, tries)).arrayBuffer(), TIME
 let heads, refused = false;
 async function open(name) {
   if (cache.has(name)) return cache.get(name);
-  const p = (async () => { const h = (await (heads ||= grab('packs/heads.json').then(r => r.json()).catch(e => { heads = null; throw e; })))[name]; if (!h) throw new Error('pack ' + name); return { name, base: h[0], idx: h[1], asked: 0 }; })();
+  const p = (async () => { const h = (await (heads ||= grab('packs/heads.json').then(r => r.json()).catch(e => { heads = null; throw e; })))[name]; if (!h) throw new Error('pack ' + name); return { name, base: h[0], idx: h[1], asked: 0, runs: [] }; })();
   cache.set(name, p);
   p.catch(() => cache.delete(name));
   return p;
@@ -31,13 +31,24 @@ async function open(name) {
 const whole = (k, list) => { if (!k.all) { k.all = bytes('packs/' + k.name); k.all.catch(() => { k.all = null; k.asked = 0; }); } for (const w of list) k.all.then(b => w.ok(b.slice(w.o, w.o + w.n)), w.no); };
 // tiles wanted at the same moment travel together, also over a small gap
 async function send(k) {
+  if (!k.want) return;
   const list = k.want.sort((a, b) => a.o - b.o), runs = []; k.want = null;
   if (++k.asked > TIMES || refused) return whole(k, list);
   for (const w of list) { const r = runs.at(-1); if (r && w.o - r.to < 6e4) { r.to = Math.max(r.to, w.o + w.n); r.l.push(w); } else runs.push({ from: w.o, to: w.o + w.n, l: [w] }); }
-  for (const r of runs) bytes(`packs/${k.name}/${r.from}-${r.to}`, 1).then(b => { for (const w of r.l) w.ok(b.slice(w.o - r.from, w.o - r.from + w.n)); }, e => { net.failed.delete(`packs/${k.name}/${r.from}-${r.to}`); if (e.status) refused = true; whole(k, r.l); });
+  for (const r of runs) {
+    const url = `packs/${k.name}/${r.from}-${r.to}`; r.b = bytes(url, 1); k.runs.push(r);
+    r.b.then(b => { for (const w of r.l) w.ok(b.slice(w.o - r.from, w.o - r.from + w.n)); setTimeout(() => { k.runs = k.runs.filter(q => q !== r); }, KEEP); }, e => { k.runs = k.runs.filter(q => q !== r); net.failed.delete(url); if (e.status) refused = true; whole(k, r.l); });
+  }
 }
-const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
-const inflate = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+// A piece often brings tiles along that lie between the wanted ones. They are usually asked for a moment later, so the piece is kept for a while instead of being loaded again.
+const KEEP = 20000, held = (k, o, n) => { const r = k.runs.find(r => r.from <= o && r.to >= o + n); return r && r.b.then(b => b.slice(o - r.from, o - r.from + n), () => new Promise((ok, no) => whole(k, [{ o, n, ok, no }]))); };
+// Tiles that will surely be needed: asked for right now, without waiting for others to join them. Resolves when the requests are on their way.
+export async function ahead(list) {
+  const packs = new Map(); for (const [src, id] of list) if (hasTile(src, id)) { const f = `${src}-${index[src][id]}.bin`; packs.has(f) ? packs.get(f).push(id) : packs.set(f, [id]); }
+  await Promise.all([...packs].map(async ([f, ids]) => { const k = await open(f), no = () => {}; for (const id of ids) { const [o, n] = k.idx[id]; (k.want ||= []).push({ o: k.base + o, n, ok: no, no }); } send(k); }));
+}
+const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : held(k, o, n) || new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
+export const inflate = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 let flat, blank;
 const canvasTile = async (size, fill) => {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -58,11 +69,11 @@ const encode = async b => { const c = document.createElement('canvas'); c.width 
 
 export async function initPacks(maplibregl) {
   index = await (await grab('packs/index.json')).json(); for (const s in index) { const { k, t } = index[s]; for (const n in t) t[n] = k[t[n]]; index[s] = t; }
-  flat = await canvasTile(256, 'rgb(128,0,0)');        // sea level
-  blank = await canvasTile(256, 'rgb(20,50,76)');      // open sea
+  flat = canvasTile(256, 'rgb(128,0,0)');        // sea level
+  blank = canvasTile(256, 'rgb(20,50,76)');      // open sea; neither is waited for: the browser makes them when it has time
   maplibregl.addProtocol('pack', async ({ url }) => {
     const [, src, id] = url.match(/^pack:\/\/(\w+)\/(.+)$/), b = await tileData(src, id); if (b) return { data: b };
-    if (src === 'sat') { const up = await tileBitmap(src, ...id.split('/').map(Number)); return { data: up ? await encode(up) : blank.slice(0) }; }
-    return { data: src === 'dem' ? flat.slice(0) : new ArrayBuffer(0) };
+    if (src === 'sat') { const up = await tileBitmap(src, ...id.split('/').map(Number)); return { data: up ? await encode(up) : (await blank).slice(0) }; }
+    return { data: src === 'dem' ? (await flat).slice(0) : new ArrayBuffer(0) };
   });
 }

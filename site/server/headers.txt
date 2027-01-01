@@ -12,3 +12,5 @@
   Cache-Control: public, max-age=604800
 /streets/*
   Cache-Control: public, max-age=604800
+/guide/ground-heights.bin
+  Cache-Control: public, max-age=604800
