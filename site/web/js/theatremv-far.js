@@ -7,7 +7,7 @@ const TURN = .4594, X0 = -283.95, Y0 = -218.45, C = Math.cos(TURN), N = Math.sin
 export const M = { W: 22.6, B: -74.2, A: 15.6, F: 16.6, body: 16, hall: 19.4, stage: 24.5, deep: 5.2 };
 // inside the walls and on the forecourt: no mapped tree
 export const inTheatre = (x, y) => { const e = x - X0, n = y - Y0, u = Math.abs(e * C + n * N), z = e * N - n * C; return z > -76 && (z < 6 ? u < 24 : z < 24 ? u < 19 : z < 40 && u < 13); };
-export const THEATREMV = { land: 17.6, face: 334, turn: TURN, z: 22.2, h: 24, ball: [90, 12], reach: 520, long: 30, sink: .35, load: () => import('./theatremv.js').then(m => m.buildTheatreMV), pad: [{ z: 21.85, soft: 12, poly: [[-25, -6], [-25, 24], [25, 24], [25, -6]].map(out) }], clear: [[[-25, -77], [25, -77], [25, 9], [-25, 9]].map(out)] };
+export const THEATREMV = { turn: TURN, z: 22.2, h: 24, ball: [90, 12], reach: 520, long: 30, sink: .35, load: () => import('./theatremv.js').then(m => m.buildTheatreMV), pad: [{ z: 21.85, soft: 12, poly: [[-25, -6], [-25, 24], [25, 24], [25, -6]].map(out) }], clear: [[[-25, -77], [25, -77], [25, 9], [-25, 9]].map(out)] };
 // front wall of the auditorium, seen from above: an arc
 export const bow = x => -6 + 3.4 * (1 - (x / M.A) ** 2);
 export function farTheatreMV(THREE, { site = null } = {}) {
