@@ -160,7 +160,7 @@ export function start(city, level) {
     TIME.value = performance.now() / 1000 % 600; const e = city.eye;
     for (const s of SITES) { const [X, Y] = s.zero ||= toLocal(...s.at), d = Math.hypot(X + s.look[0] - e.x, Y + s.look[1] - e.y, e.z - 20), reach = 950 * Math.max(.55, city.q.lod);
       if (!s.asked && d < reach) { s.asked = true; ready(s).catch(x => { console.warn('square', x); setTimeout(() => { s.asked = false; }, 15000); }); }
-      if (!s.group) continue; s.group.visible = d < reach * 1.15; if (!s.grown && city.woods) { s.grown = true; grove(s); }
+      if (!s.group) continue; s.ball ||= new THREE.Sphere(new THREE.Vector3(X + (s.box[0] + s.box[2]) / 2, Y + (s.box[1] + s.box[3]) / 2, s.group.userData.z ?? 20), Math.hypot(s.box[2] - s.box[0], s.box[3] - s.box[1]) / 2 + 90); s.group.visible = d < reach * 1.15 && city.frustum.intersectsSphere(s.ball); if (!s.grown && city.woods) { s.grown = true; grove(s); }
       if (!s.lit && city.nightly) { s.lit = true; const rows = s.posts ? s.posts.flatMap(([x, y, a]) => [X + x, Y + y, s.high(X + x, Y + y) + 6.8, Math.cos(a), Math.sin(a), 0, 0]) : s.lamps.flatMap(([x, y]) => [X + x, Y + y, s.high(X + x, Y + y) + 4.4, 0, 0, 3, 0]); s.areas.forEach((p, i) => city.nightly.setLamps('square' + s.at[0] + i, p.map(([x, y]) => [X + x, Y + y]), i ? [] : rows)); } }
   } });
 }

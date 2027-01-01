@@ -7,6 +7,7 @@ import { toLocal, toLngLat, ground } from './geo.js';
 import { PLACES, inPlace } from './people-far.js';
 import { grab } from './packs.js';
 import './shade.js';
+import { cull } from './cull.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
@@ -146,10 +147,18 @@ LANDMARKS.find(l => l.id === 'medersa').face = 214;
 LANDMARKS.find(l => l.id === 'theatremv').face = 334;
 LANDMARKS.find(l => l.id === 'gare').face = 78;
 LANDMARKS.find(l => l.id === 'kamra').face = 40;
+// Many models add their lamps one by one. Lamps of one colour in one group become one object: each object drawn costs processor time in every frame.
+function joinLamps(g) {
+  const sets = new Map(); g.updateMatrixWorld(true);
+  g.traverse(o => { const m = o.material, u = m?.userData; if (o.name !== 'lamp' || o.isInstancedMesh || !m.isMeshBasicMaterial || m.map || m.transparent || !u.c || o.children.length || !o.visible) return; const k = [o.parent.id, u.c.getHex(), u.k, m.side].join(); (sets.get(k) || sets.set(k, []).get(k)).push(o); });
+  for (const s of sets.values()) { if (s.length < 3) continue; const P = [], v = new THREE.Vector3();
+    for (const o of s) { const p = o.geometry.attributes.position, i = o.geometry.index, n = (i || p).count; o.updateMatrix(); for (let k = 0; k < n; k++) P.push(...v.fromBufferAttribute(p, i ? i.getX(k) : k).applyMatrix4(o.matrix).toArray()); }
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), s[0].material); m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); m.name = 'lamp'; m.userData = s[0].userData; s[0].parent.add(m); for (const o of s) { o.removeFromParent(); o.geometry.dispose(); } }
+}
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
-  const put = (near, make = build) => { const m = make(THREE, { near, site, lite: city.q.lod < .5 }); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
+  const put = (near, make = build) => { const m = make(THREE, { near, site, lite: city.q.lod < .5 }); joinLamps(m.group); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); if (near) cull(m.group); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
   const far = put(false), sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
@@ -192,14 +201,14 @@ CityLayer.prototype.heritage = function (...a) { const n = this.scene.children.l
 // The Chellah: its stretch of the old rampart is drawn apart, so that it can give way to the detailed version.
 const { heritage: older } = CityLayer.prototype;
 CityLayer.prototype.heritage = function (walls, ...a) {
-  const [x, y] = toLocal(...CHELLAH.at), mine = p => Math.hypot(p[0] - x, p[1] - y - 90) < 260 && (p[0] - x) * .72 - (p[1] - y) * .7 > -210, own = { w: walls.w.filter(l => mine(l[0])), t: walls.t.filter(mine) }, still = o => { o.traverse(q => { q.frustumCulled = false; }); this.scene.add(o); return o; };
+  const [x, y] = toLocal(...CHELLAH.at), mine = p => Math.hypot(p[0] - x, p[1] - y - 90) < 260 && (p[0] - x) * .72 - (p[1] - y) * .7 > -210, own = { w: walls.w.filter(l => mine(l[0])), t: walls.t.filter(mine) }, still = o => { o.traverse(q => { q.frustumCulled = false; }); cull(o); this.scene.add(o); return o; };
   older.call(this, { w: walls.w.filter(l => !mine(l[0])), t: walls.t.filter(t => !mine(t)) }, ...a);
   const E = [], L = []; for (const l of own.w) for (let i = 0; i + 1 < l.length; i++) { E.push(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]); L.push(l[i][2], 7); }
   const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = Math.max(900 * this.q.lod, landing('chellah', this.q) - 200); let near = null, busy = false, casts = null;
   const fetchIt = async () => {
     busy = true; let m; try { m = await import('./chellah.js'); } catch { setTimeout(() => { busy = false; }, 15000); return; }
     const g = new THREE.Group(), n = m.buildChellah(THREE, { near: this.q.lod > .5, site: { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL: U.sun } }); g.position.set(x, y, 0); g.rotation.x = Math.PI / 2; g.add(n.group); g.updateMatrixWorld(true); casts = new THREE.Group();
-    n.group.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.userData.base == null) return; const sh = flatShadow(); sh.uniforms.base.value = o.userData.base; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; casts.add(k); });
+    n.group.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.userData.base == null) return; const sh = flatShadow(); sh.uniforms.base.value = o.userData.base; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; casts.add(k); }); cull(n.group);
     this.scene.add(g, casts); near = { ...n, group: g }; this.map.triggerRepaint();
   };
   this.closeups.push({ update: () => {

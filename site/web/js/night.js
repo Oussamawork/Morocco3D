@@ -94,7 +94,10 @@ export class Night {
     this.sheet = passes.map((m, i) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -.45 + i * .01; o.visible = false; this.c.scene.add(o); return o; });
   }
   // the streets know the ground more exactly (soil, from streets.js): the light must not sink below their paving
-  drape(cx, cy) { const s = this.span, n = s.length, a = this.sheet[0].geometry.attributes.position, p = a.array; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = Math.max(ground(...toLngLat(x, y)), this.c.soil?.(x, y) || 0, gareTop(x, y), marinaTop(x, y), deckTop(x, y, 14)) + .5; } a.needsUpdate = true; }
+  drape(cx, cy) { const g = this.heights(cx, cy); let r; while (!(r = g.next()).done); this.lay(r.value); }
+  lay(p) { const a = this.sheet[0].geometry.attributes.position; a.array.set(p); a.needsUpdate = true; }
+  // the heights under the sheet, a few rows at a time: all of them at once stop the map for a tenth of a second
+  *heights(cx, cy) { const s = this.span, n = s.length, p = new Float32Array(n * n * 3); for (let j = 0, k = 0; j < n; j++) { for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = Math.max(ground(...toLngLat(x, y)), this.c.soil?.(x, y) || 0, gareTop(x, y), marinaTop(x, y), deckTop(x, y, 14)) + .5; } yield; } return p; }
 
   // --- the lamps themselves: a small bright head with a soft halo
   heads() {
@@ -128,11 +131,12 @@ export class Night {
     if (!on || !this.able) return;
     const h = c.map.transform.height * c.map.getPixelRatio(); this.glow.material.uniforms.scale.value = h * 1.5; this.glow.material.uniforms.dpr.value = c.map.getPixelRatio();
     const [mx, my] = c.middle(), d = Math.hypot(mx - e.x, my - e.y) || 1, k = Math.min(1, 750 / d), x = e.x + (mx - e.x) * k, y = e.y + (my - e.y) * k;
-    if (this.dirty || !this.at || Math.hypot(x - this.at[0], y - this.at[1]) > 260) {
-      const px = 2600 / this.near.width, X = Math.round(x / px) * px, Y = Math.round(y / px) * px; c.r.resetState();
-      if (this.dirty) U.lampW.value.copy(this.bake(this.wide, 0, 0, 16000)).setW(c.q.lod < 1 ? 300 : 1100);   // w: how far from the eye walls still tell their lit side from the dark one
-      U.lampN.value.copy(this.bake(this.near, X, Y, 2600)); U.lampNear.value = this.near.texture; U.lampWide.value = this.wide.texture;
-      this.dirty = this.sunk = false; this.at = [X, Y]; this.drape(X, Y);
-    } else if (this.sunk) { this.sunk = false; this.drape(...this.at); }
+    const px = 2600 / this.near.width, to = [x, y].map(v => Math.round(v / px) * px), off = this.at ? Math.hypot(x - this.at[0], y - this.at[1]) : 1e9, far = off > 1200;
+    if (this.dirty || far) { c.r.resetState(); if (this.dirty) U.lampW.value.copy(this.bake(this.wide, 0, 0, 16000)).setW(c.q.lod < 1 ? 300 : 1100);   // w: how far from the eye walls still tell their lit side from the dark one
+      if (far) { this.at = to; this.move = null; this.sunk = false; this.drape(...to); } this.dirty = false; return this.light(); }   // new lamps alone do not change the ground below them
+    if (!this.move && (this.sunk || off > 260)) { const at = this.sunk ? this.at : to; this.sunk = false; this.move = { at, g: this.heights(...at) }; }
+    if (!this.move) return; const t = performance.now(); let r; while (!(r = this.move.g.next()).done && performance.now() - t < 1.5); c.map.triggerRepaint(); if (!r.done) return;
+    this.lay(r.value); const { at } = this.move; this.move = null; if (at !== this.at) { this.at = at; c.r.resetState(); this.light(); }
   }
+  light() { U.lampN.value.copy(this.bake(this.near, ...this.at, 2600)); U.lampNear.value = this.near.texture; U.lampWide.value = this.wide.texture; }
 }
