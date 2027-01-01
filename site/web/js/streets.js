@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { U, LIGHT, flatShadow } from './city.js';
 import { state, show } from './scene.js';
-import { ORIGIN, SHRINK, clamp } from './geo.js';
+import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
+import { AT, TURN } from './parliament-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 
@@ -23,7 +24,8 @@ const px = (i, j) => { const t = relief.get(`12/${i >> 8}/${j >> 8}`); return t?
 export function earth(x, y) { const [a, b] = relief12(x, y), u = a * 256, v = b * 256, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j; return (px(i, j) * (1 - p) + px(i + 1, j) * p) * (1 - q) + (px(i, j + 1) * (1 - p) + px(i + 1, j + 1) * p) * q; }
 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
-const PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', FADE = 'uniform vec2 fade; float gone(vec3 w){ return 1.-smoothstep(fade.x,fade.y,length(w-eye)); }';
+const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
@@ -44,7 +46,7 @@ const GROUND = () => mat(`attribute vec2 kind; uniform vec3 eye; varying vec3 w;
     vec3 o=shadeit(c,n,1.)+c*street(w,n)*(kd<.5||kd>4.5?.30:.10); gl_FragColor=vec4(air(o,w),a); }`, FLAT);   // night.js brightens the ground too, but dark asphalt needs more
 // ground that nobody mapped keeps its photo, sharpened with grain, joints and patches (the picture below times 0 to 2)
 const GRAIN = () => mat(`uniform vec3 eye; varying vec3 w; ${PULL} void main(){ w=position; gl_Position=pull(w,.45); }`,
-  LIGHT + NOISE + FADE + `varying vec3 w; void main(){ float d=length(w-eye),a=(1.-smoothstep(70.,190.,d))*smoothstep(.5,1.1,w.z); if(a<.01) discard; vec2 p=w.xy,fw=fwidth(p); float f=max(fw.x,fw.y),fine=1.-smoothstep(.006,.03,f),mid=1.-smoothstep(.05,.35,f);
+  LIGHT + NOISE + FADE + `varying vec3 w; void main(){ float d=length(w-eye),a=garden(w.xy)?0.:(1.-smoothstep(70.,190.,d))*smoothstep(.5,1.1,w.z); if(a<.01) discard; vec2 p=w.xy,fw=fwidth(p); float f=max(fw.x,fw.y),fine=1.-smoothstep(.006,.03,f),mid=1.-smoothstep(.05,.35,f);
     float grit=mix(.5,h3(vec3(floor(p*64.),2.)),fine),peb=mix(.5,vn(p*17.),1.-smoothstep(.02,.09,f)),spot=mix(.5,vn(p*3.1),mid),big=vn(p*.23)*.5+vn(p*.9+4.)*.5; vec2 s=slabs(p,vec2(1.6,1.6),.008); float m=.46+.10*(big-.5)+.13*(spot-.5)+.12*(peb-.5)+.17*(grit-.5)-.07*s.x*mid*smoothstep(.4,.6,vn(p*.05+3.)); gl_FragColor=vec4(vec3(mix(.5,m,a)),1.); }`, { ...FLAT, depthWrite: false, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor });
 const KERB = () => mat(`attribute vec3 way; uniform vec3 eye; varying vec3 w,s; ${PULL} void main(){ w=position; s=way; gl_Position=pull(w,1.); }`,
   LIGHT + NOISE + FADE + `varying vec3 w,s; void main(){ float a=gone(w)*(1.-smoothstep(160.,260.,length(w-eye))); if(a<.01) discard; float top=step(.5,s.y),f=fwidth(s.x); vec3 n=top>.5?vec3(0.,0.,1.):normalize(vec3(normalize(cross(dFdx(w),dFdy(w))).xy+1e-4,.12)); if(top<.5&&dot(n.xy,eye.xy-w.xy)<0.) n.xy=-n.xy;
