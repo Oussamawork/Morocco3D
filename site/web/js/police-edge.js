@@ -29,9 +29,14 @@ export function edge(THREE, K, S, { up, panel, tiled, bx, lite }) {
 
   // --- ground outside: lawn, pavement, asphalt, markings
   area('oLawn', [[-170, 200], [-133, 198], [-23, 224], [48, 240], [119, 253], [152, 240], [156, 196], [180.4, 196], [180.4, 256], [184, 286], [138, 284], [44, 266], [-26, 250], [-170, 214]], .03, 0x66893f); area('oPave', [[146, 195.8], [157, 195.8], [157, 203.2], [146, 203.2]], .09, 0xd9d2c4); area('oPave', [[141.4, 212.4], [158.6, 212.4], [158.6, 218.6], [141.4, 218.6]], .09, 0xd9d2c4); kerb([[141.4, 212.8], [141.4, 218.6], [158.6, 218.6], [158.6, 213.4]], 0, false);
-  // across the street: pavement with a kerb, a strip of grass with trees (police-far.js), a plain low wall and bare earth behind it
-  { const P = [[181.2, 126], [181.2, 211], [188.8, 240], [193.2, 254]], W = side(P, -8); strip('oPave', P, 3.4, .1, 0xd9d2c4); strip('oLawn', P, 6.2, .09, 0x66893f, -4.7); kerb(P, 1.75, false); kerb(P, -1.75, false); area('oEarth', [...W, [209, 250], [211, 204], [205, 172], [209, 140], [200, 120]], .02, 0xb7a68a);
-    for (let i = 1; i < W.length; i++) { const a = W[i - 1], b = W[i], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7), m = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let k = 0; k < n; k++) { bar('stone', m(k / n), m((k + 1) / n), .28, 2.5, -1, 0xf0e6d2); bar('white', m(k / n), m((k + 1) / n), .42, .12, 1.5, 0xe9dfc9); const q = m(k / n); K.put('stone', K.box(.46, 2.8, .46), { x: q[0], y: at(...q) - 1, z: -q[1], c: 0xf0e6d2 }); } } }
+  // across the street: pavement with a kerb, then on both sides of the side lane (v 171 to 183) a strip of grass with trees (police-far.js), a plain low wall and bare earth behind it
+  { const P = [[181.2, 126], [181.2, 214]], E = .06, N = [[203, 184.6], [189.2, 184], [189.2, 211], [191.5, 218.3], [210, 229.3]], R = [[189.2, 126], [189.2, 171.4], [203, 171.4]], low = (...A) => { for (let i = 1; i < A.length; i++) { const a = A[i - 1], b = A[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5), m = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let k = 0; k < n; k++) bar('vKerb', m(k / n), m((k + 1) / n), .3, .6, -.42, 0xd8d3c8); } };
+    strip('oPave', P, 3.4, .1, 0xd9d2c4); kerb(P, 1.75, false);
+    area('vLawn', [[183, 183.3], [189.2, 183.4], [189.2, 211], [191.5, 218.3], [210, 229.3], [206, 230.8], [192.3, 222.5], [182.8, 216.2], [182.8, 212]], E, 0x66893f); area('vLawn', [[183, 126], [189.2, 126], [189.2, 172.5], [183, 172.5]], E, 0x66893f);
+    area('vEarth', [[189.2, 183.4], [189.2, 211], [191.5, 218.3], [210, 229.3], [206, 183.7]], E, 0xb7a68a); area('vEarth', [[189.2, 126], [189.2, 172.5], [206, 172.5], [206, 126]], E, 0xb7a68a);
+    low([206, 184], [183, 183.2], [183, 212], [182.9, 216.2], [192.3, 222.5], [206, 230.8]); low([183, 126], [183, 172.6], [206, 172.6]);
+    const pier = q => K.put('vWall', K.box(.46, 2.8, .46), { x: q[0], y: at(...q) - 1, z: -q[1], c: 0xf0e6d2 });
+    for (const W of [N, R]) for (let i = 1; i < W.length; i++) { const a = W[i - 1], b = W[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7), m = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let k = 0; k < n; k++) { bar('vWall', m(k / n), m((k + 1) / n), .28, 2.5, -1, 0xf0e6d2); bar('vKerb', m(k / n), m((k + 1) / n), .42, .12, 1.5, 0xe9dfc9); pier(m(k / n)); } pier(b); } }
  strip('oPave', [[172, 200], [172, 178], [173, 90], [172, -7], [169.5, -120], [172, -198]], 3.4, .07, 0xd9d2c4, 9);
   area('oLawn', [[153, 214], [153, 196], [156, 196], [157, 214], [163, 224], [163, 236], [152, 248], [134, 255], [119, 256], [48, 243], [-23, 227], [-133, 201], [-147, 199], [-147, 180], [39, 221]], .07, 0x66893f);
   area('oPave', [[150, 196], [157, 196], [157, -462], [145, -474], [142, -447], [152, -445], [150, -259]], .08, 0xd9d2c4); area('oPave', [[-154, 160], [-147, 178], [-149, -257], [-148, -459], [-142, -465], [-142, -475], [-154, -466]], .08, 0xd9d2c4); area('oPave', [[-142, -465], [120, -466], [142, -447], [148, -474], [-144, -475]], .08, 0xd9d2c4);
@@ -88,6 +93,9 @@ export function edge(THREE, K, S, { up, panel, tiled, bx, lite }) {
   const on = (x, v) => Math.max(0, at(x, v)) + .05; car(158.7, on(158.7, 200.6), -200.6, PI / 2, 1, 0x1b1d21); people.push(...[[156.2, 207.4, .2, 'radio', 0], [151, 205.3, .1, 'ease', 1], [151.2, 211.2, .85, 'talk', 1], [151.9, 212, PI + .85, 'front', 0]].map(([x, v, a, pose, dress]) => ({ x, y: on(x, v), z: -v, a, pose, dress })));
   return { jets, people, flag };
 }
+
+// the map draws its own bare plots and pavements a little nearer to the eye than they are; ground that lies over them has to do the same
+export const nearer = (m, k = 1.15) => { const f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n{ vec3 v = eye - mvPosition.xyz; float d = length(v); gl_Position = projectionMatrix * vec4(mvPosition.xyz + v / d * min(3.4, (.02 * d + .03) * ${k.toFixed(2)}), 1.); }`); }; m.customProgramCacheKey = () => key + 'nearer' + k; return m; };
 
 // pictures for the materials that police.js puts on the shapes above
 export function skins(THREE) {
