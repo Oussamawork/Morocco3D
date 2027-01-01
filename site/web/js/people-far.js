@@ -7,6 +7,7 @@ export const PLACES = [
   { id: 'avenue', kind: 'avenue', crowd: .028, rest: .14, r: 38, line: [[-719, -30], [-498, -620]] },
   { id: 'joulane', kind: 'avenue', crowd: .011, rest: .25, r: 48, line: [[-84, -399], [-64, -399]] },
   { id: 'beach', kind: 'beach', crowd: .008, rest: .3, r: 75, line: [[-850, 1262], [-640, 1268]] },
+  { id: 'phare', kind: 'sight', crowd: .007, rest: .4, r: 20, line: [[-1317, 1030], [-1306, 1002]], look: [-1329, 1054] },
   { id: 'marina', kind: 'marina', crowd: .016, rest: .18, r: 48, line: [[712, 935], [592, 727], [700, 690]] },
 ];
 // is a spot inside a place, or within `more` metres of it?
