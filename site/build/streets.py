@@ -35,7 +35,17 @@ HOUSES = houses(); BT = STRtree(HOUSES); print('houses', len(HOUSES))
 at = lambda x, y, *pts: Polygon([(x + a, y + b) for a, b in pts])
 # the detailed monuments bring their own ground
 hx, hy = loc(-6.82279, 34.02414); sx, sy = loc(-6.88907, 33.95979); tx, ty = loc(-6.81505, 34.02553); cx, cy = loc(-6.8216, 34.0062)
-KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), at(sx, sy, (-450, -310), (-360, -410), (-180, -475), (-100, -440), (180, -60), (250, 60), (292, 165), (262, 200), (262, 310), (165, 356), (110, 330), (60, 240), (40, 200), (-160, 0), (-300, -120)), at(sx, sy, (195, 340), (335, 330), (335, 390), (240, 450), (195, 445)),
+# the stadiums bring only the ground right round them; the roads, lawns and car parks between them come from the map. east and north of each pitch, as in web/js/stades-far.js and stadium-site.js
+def egg(x, y, a, b, n, turn, more=0): return Polygon([(x + (u * math.cos(turn) + v * math.sin(turn)), y + u * math.sin(turn) - v * math.cos(turn)) for k in range(90) for t in [k / 45 * math.pi] for r in [((abs(math.cos(t)) / a) ** n + (abs(math.sin(t)) / b) ** n) ** (-1 / n) + more] for u, v in [(math.cos(t) * r, math.sin(t) * r)]])
+mx, my = loc(-6.823835, 33.975845); ax_, ay_ = loc(-6.84501, 34.005263)
+STADES = [at(mx, my, (-119, 71), (20, 89.5), (97, 100), (124, -54), (80, -71), (50, -79), (0, -93), (-40, -104.5), (-84, -117), (-96, -110), (-99.5, -95), (-103.5, -74), (-111.5, -18), (-115.5, 10)),
+    at(ax_, ay_, (-96, 57), (-74, 74), (-48, 82.5), (-30, 83.5), (-12, 85), (14, 91), (33, 103), (36, 79), (45, 71), (72, 65), (107, 54), (99, 25), (95, 5), (89, -15), (68, -104), (0, -88), (-60, -75), (-92, -67), (-95, -40), (-95, -10), (-98, 8), (-92, 32), (-84, 42)),
+    egg(sx, sy, 154, 133, 2.45, .24 + math.pi / 2, 14), egg(sx - 196, sy - 297, 134, 110, 2, math.pi / 2 + .27), at(sx, sy, (159, 345), (253, 306), (213, 211), (120, 250)), egg(sx + 265, sy + 390, 64, 46, 2, 2.6)]
+# the paved ground of the sports complex round Prince Moulay Abdellah Stadium, inside its fence; its car park and wood
+COMPLEX = at(sx, sy, (45, 262), (100, 390), (128, 452), (215, 462), (300, 475), (345, 470), (368, 400), (358, 330), (322, 228), (280, 130), (249, 60), (234, 26), (206, -42), (188, -79), (159, -125), (143, -148), (83, -232), (62, -261), (34, -303), (13, -333), (-31, -396), (-87, -468), (-120, -484), (-166, -494), (-295, -398), (-422, -297), (-458, -288), (-430, -255), (-391, -205), (-420, -232), (-475, -300), (-527, -314), (-540, -295), (-450, -160), (-380, -75), (-310, 0), (-232, 75), (-131, 160), (-30, 228), (22, 262))
+# the ground between Al Medina Stadium, the Ibn Yassine hall and the streets round them
+MEDINA_ = at(ax_, ay_, (-165, 25), (-135, 50), (-100, 85), (-75, 92), (30, 112), (112, 92), (125, 50), (75, -118), (0, -101), (-100, -73), (-152, -52))
+KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), *STADES,
     Polygon([loc(*p) for p in [(-6.8372, 34.0318), (-6.8352, 34.0293), (-6.8325, 34.0312), (-6.8345, 34.0345), (-6.8375, 34.0340)]]), at(tx, ty, (-216, 32), (-215, 34), (-215, 36), (-220, 41), (-220, 42), (-182, 48), (-135, 51), (-119, 61), (-96, 77), (-81, 84), (-43, 79), (-6, 66), (35, 58), (56, 56), (85, 25), (150, -16), (161, -24), (169, -32), (175, -40), (184, -55), (186, -63), (189, -76), (189, -82), (188, -87), (186, -91), (183, -93), (176, -95), (165, -94), (123, -89), (121, -90), (121, -92), (122, -94), (150, -107), (149, -108), (54, -95), (-25, -73), (-51, -55), (-79, -34), (-82, -31), (-83, -30), (-85, -30), (-89, -35), (-98, -41), (-107, -47), (-113, -51), (-119, -51), (-135, -41), (-147, -29), (-143, -22), (-121, -12), (-120, -10), (-121, -7), (-124, -7), (-147, 16), (-160, 18), (-197, 18), (-207, 28), (-212, 28)), Point(cx, cy + 90).buffer(215)]
 # the central market, the Moulay Slimane Mosque and the Great Mosque of Rabat (OpenStreetMap ways 687030169, 454379475, 454380267)
 OWN = [Polygon([loc(*p) for p in l]) for l in (
@@ -70,11 +80,13 @@ for w in W.values():
         elif medina.contains(L.centroid) and h in ('living_street', 'pedestrian', 'residential', 'footway', 'service', 'unclassified', 'path'): lanes.append((L, 1.25 if h == 'footway' else 2.5 if t.get('name') and h != 'pedestrian' else 2.1, t, w))
         elif h in CAR: cars.append([w, L, t, h])
         elif h in ('footway', 'pedestrian', 'path', 'cycleway'): walks.append((L, 3 if h == 'pedestrian' else 1.75, t))
-    elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden'): green.append(poly(w))
+    elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden') or w['id'] == 1444611007 or t.get('leisure') == 'pitch' and t.get('sport') == 'soccer': green.append(poly(w))
     elif t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey', 'rooftop'): lots.append(poly(w))
     elif t.get('railway') == 'tram' and not t.get('bridge') and t.get('tunnel') != 'yes': tram.append(line(w))
     elif t.get('amenity') == 'fountain': POOLS.append(poly(w))
     elif t.get('place') == 'square': areas.append(poly(w))
+areas += [COMPLEX, MEDINA_, *(poly(W[i]) for i in (279206421, 1105271839) if i in W)];   # with the square over the zoo's car park and the sports club beside Moulay El Hassan Stadium
+lots.append(at(sx, sy, (-412, -286), (-372, -235), (-346, -257), (-385, -310)))
 for r in REL.values():
     t = r.get('tags') or {}
     if t.get('landuse') in ('grass', 'flowerbed') or t.get('leisure') in ('park', 'garden'): green.append(rings(r))
@@ -190,7 +202,7 @@ def square(k_):
 
     # --- kerbs: every edge of the raised ground that is not a house wall
     up = unary_union([stone, lawn, paths, pool]).simplify(.06); near = bld.buffer(.35); kerbs = []
-    for g in getattr(up, 'geoms', [up]):
+    for g in flatten(up):
         for r in [orient(g).exterior, *orient(g).interiors]:
             if r.length < 4: continue
             k = LineString(r.coords).difference(near); k = linemerge(k) if k.geom_type == 'MultiLineString' else k
