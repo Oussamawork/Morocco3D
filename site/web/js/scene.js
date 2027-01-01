@@ -40,6 +40,18 @@ function place3(o, force) {
   if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; }
   for (const c of o.children) if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; } else if (c.updateMatrixWorld !== plain) c.updateMatrixWorld(force); else place3(c, force);
 }
+// Metres from the shore for every 40 m of sea and river within 6 km, up to 510 m: the water near land lets the ground photo through, the water further out covers it.
+function shoreDistance(p, ix) {
+  const N = 300, C = 40, d = new Float32Array(N * N), at = i => [(p[i * 3] + 6000) / C - .5, (p[i * 3 + 1] + 6000) / C - .5];
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = at(ix[i]), b = at(ix[i + 1]), c = at(ix[i + 2]), y0 = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))), y1 = Math.min(N - 1, Math.floor(Math.max(a[1], b[1], c[1])));
+    for (let y = y0; y <= y1; y++) { let l = 1e9, r = -1e9; for (const [q, s] of [[a, b], [b, c], [c, a]]) if ((q[1] <= y) !== (s[1] <= y)) { const x = q[0] + (s[0] - q[0]) * (y - q[1]) / (s[1] - q[1]); l = Math.min(l, x); r = Math.max(r, x); } for (let x = Math.max(0, Math.ceil(l)), e = Math.min(N - 1, r); x <= e; x++) d[y * N + x] = 1e6; }
+  }
+  const near = (i, x, y, e) => { for (const [a, b, l] of [[-1, 0, C], [0, -1, C], [-1, -1, C * 1.414], [1, -1, C * 1.414]]) { const X = x + a * e, Y = y + b * e; if (X >= 0 && Y >= 0 && X < N && Y < N) d[i] = Math.min(d[i], d[Y * N + X] + l); } };
+  for (let i = 0; i < N * N; i++) near(i, i % N, i / N | 0, 1); for (let i = N * N - 1; i >= 0; i--) near(i, i % N, i / N | 0, -1);
+  const t = new THREE.DataTexture(Uint8Array.from(d, v => Math.min(255, v / 2)), N, N, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
 const BALL = new THREE.Sphere(), around = p => { const b = new THREE.Box3(); for (const q of p) b.expandByPoint(V.fromArray(q)); const s = b.getBoundingSphere(new THREE.Sphere()); s.radius += 40; return s; };
 export class CityLayer {
   id = 'city3d'; type = 'custom'; renderingMode = '3d';
@@ -71,11 +83,12 @@ export class CityLayer {
     const [nv, ni] = new Uint32Array(buf, 0, 2), v = new Float32Array(buf, 8, nv * 2), ix = new Uint32Array(buf, 8 + nv * 8, ni), p = new Float32Array(nv * 3);
     for (let i = 0; i < nv; i++) { p[i * 3] = v[i * 2]; p[i * 3 + 1] = v[i * 2 + 1]; p[i * 3 + 2] = .15; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const shore = shoreDistance(p, ix);
     this.water = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { t: { value: 0 }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, amp: { value: 1 }, len: { value: 90 }, night: { value: 0 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6,
+      uniforms: { t: { value: 0 }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, amp: { value: 1 }, len: { value: 90 }, night: { value: 0 }, shore: { value: shore } },
       vertexShader: 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `precision highp float; varying vec3 w; uniform float t,amp,len,night; uniform vec3 eye,sun,tint,skyc,sunc;
+      fragmentShader: `precision highp float; varying vec3 w; uniform float t,amp,len,night; uniform vec3 eye,sun,tint,skyc,sunc; uniform sampler2D shore;
         float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
         float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         vec2 wave(vec2 p,vec2 d,float l,float a,float s){ float k=6.2832/l; return d*cos(dot(p,d)*k - t*s*sqrt(9.8*k))*a*k; }
@@ -84,16 +97,19 @@ export class CityLayer {
           float A=amp*mix(1.,.12,river), fade=pow(clamp(1.-mpp/(len*.16),0.,1.),1.5), fine=clamp(1.-mpp/2.2,0.,1.);
           float wob=n(p/260.)*2.2; vec2 q=p+vec2(wob*34.,-wob*20.);
           vec2 g=(wave(q,normalize(vec2(.80,-.60)),len,A*.55,1.)+wave(q,normalize(vec2(.62,-.78)),len*.57,A*.28,1.)+wave(q,normalize(vec2(.95,-.3)),len*.31,A*.13,1.))*fade;
-          vec2 r=p*.23+t*vec2(.35,-.2); g+=(vec2(n(r),n(r+17.))-.5)*.30*fine+(vec2(n(p*.045-t*.05),n(p*.045+9.+t*.04))-.5)*.10*fade;
+          vec2 r=mat2(.80,.60,-.60,.80)*p*.21+t*vec2(.35,-.2),r2=mat2(.28,.96,-.96,.28)*p*.53-t*vec2(.4,.3),r3=mat2(-.6,.8,-.8,-.6)*p*1.37+t*.7; float tiny=clamp(1.-mpp/.5,0.,1.);              // ripples on three turned grids, so that no squares show
+          g+=((vec2(n(r),n(r+17.))-.5)*.15+(vec2(n(r2),n(r2+31.))-.5)*.13)*fine+(vec2(n(r3),n(r3+11.))-.5)*.10*tiny+(vec2(n(p*.045-t*.05),n(p*.045+9.+t*.04))-.5)*.10*fade;
           vec3 N=normalize(vec3(-g,1.)),E=normalize(eye-w),H=normalize(E+sun);
-          float F=.03+.97*pow(1.-max(dot(E,N),0.),5.); vec3 c=mix(tint,skyc,clamp(F*1.1+.08,0.,1.));
-          float sp=pow(max(dot(N,H),0.),mix(90.,240.,fine))*step(0.,sun.z)*1.4; c+=sunc*sp;
+          float off=texture2D(shore,(w.xy+vec2(6000.))/12000.).r*510.; if(any(greaterThan(abs(w.xy),vec2(5990.)))) off=510.;       // metres from the shore
+          float deep=smoothstep(12.,140.,off+(n(p/55.)-.5)*46.)*(1.-river*.55);                                                 // out there the photo is covered: it is put together from pictures of different blues
+          float F=.03+.97*pow(1.-max(dot(E,N),0.),5.); vec3 body=mix(tint*1.25+vec3(.0,.05,.03)*(1.-night),tint*.72,smoothstep(60.,510.,off)),c=mix(body,skyc,clamp(F*1.1+.05,0.,1.));
+          float sp=pow(max(dot(N,H),0.),mix(70.,210.,fine))*step(0.,sun.z)*1.1; sp=sp/(1.+sp*.9); c+=sunc*sp*.62;
           float crest=smoothstep(.10,.24,length(g))*A*.22*fade*(.4+.6*n(p*.18+t*.2)); c=mix(c,vec3(1.)*mix(.95,.25,night),clamp(crest,0.,.55));
-          float far=1.-smoothstep(9000.,26000.,length(p)); float a=mix(.46,.9,night)*far + (sp+crest+F*.5)*.5*far;
+          float far=1.-smoothstep(9000.,26000.,length(p)); float a=mix(mix(mix(.62,.46,river),.96,deep),mix(.9,.97,deep),night)*far + (sp+crest+F*.5)*.5*far;
           // marina basin: hide the boats of the ground photo, drawn ones lie there
           vec2 m=w.xy; float s=min(min(dot(m-vec2(763.7,1029.5),vec2(-.893,.450))*-1.,dot(m-vec2(826.4,999.9),vec2(.997,-.072))*-1.),min(dot(m-vec2(763.7,1029.5),vec2(.427,.904))*-1.,(m.y-722.)*.25)),b=smoothstep(-6.,2.,s);
           c=mix(c,c*.5+vec3(.075,.195,.18)*(1.-night),b); a=mix(a,1.,b);
-          gl_FragColor=vec4(c,clamp(a,0.,mix(.95,1.,b))); }`,
+          gl_FragColor=vec4(c,clamp(a,0.,mix(.97,1.,b))); }`,
     });
     this.seaMesh = new THREE.Mesh(g, this.water); this.seaMesh.frustumCulled = false; this.seaMesh.renderOrder = -1; this.scene.add(this.seaMesh);
   }
