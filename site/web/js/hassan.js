@@ -82,7 +82,7 @@ export function stage(THREE, site) {
   const add = (geo, mat, name, cast) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.userData.cast = !!cast; g.add(m); return m; };
   const many = (geo, mat, name, list, cast) => { const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); list.forEach(([x, y, z, sx, sy, r, col], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r || 0), new THREE.Vector3(sx, sy, sx))); if (col) m.setColorAt(i, c.setRGB(...col)); }); m.name = name; m.userData.cast = !!cast; g.add(m); return m; };
   // a simpler shape for small things that are many, drawn while the eye is farther than r metres from the middle of the model
-  const plain = []; const afar = (m, geo, r) => { if (m) plain.push({ m, near: m.geometry, far: geo, r }); return m; }, middle = new THREE.Vector3();
+  const plain = []; const afar = (m, geo, r) => { if (m) { plain.push({ m, near: m.geometry, far: geo, r }); m.userData.shapes = [m.geometry, geo]; } return m; }, middle = new THREE.Vector3();
   const simpler = eye => { const d = eye ? middle.setFromMatrixPosition(g.matrixWorld).distanceTo(eye) : 0; for (const q of plain) q.m.geometry = d > q.r * (q.m.geometry === q.far ? .95 : 1) ? q.far : q.near; };
   const lamp = (geo, c, k = 1) => { const m = new THREE.MeshBasicMaterial({ color: c }); m.userData = { c: new THREE.Color(c), k }; lamps.push(m); return add(geo, m, 'lamp'); };
   const update = ({ night: n = 0 }) => { night.value = n; for (const m of lamps) m.color.copy(m.userData.c).multiplyScalar(.62 + m.userData.k * n); };
@@ -165,9 +165,10 @@ export function* buildHassan(THREE, { near = true, site = null } = {}) {
   yield; S.add(K.done('stone'), S.mat({ map: brick }, GLOW.tower), 'tower', near);
   if (K.bins.marble) S.add(K.done('marble'), S.mat({ roughness: .6 }, GLOW.tower), 'shafts'); delete K.bins.marble; if (K.bins.iron) S.add(K.done('iron'), S.mat(), 'rod');
   // columns: drums of different heights, some with a capital
-  const seg = near ? 18 : 7, drum = (n, cap) => { const p = [[0, 0], [.84, 0], [.84, .03]]; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n * (cap ? .9 : 1), r = .74 + .025 * hash(i, n); if (near) p.push([r - .05, a * (cap ? .9 : 1)], [r, a * (cap ? .9 : 1) + .012], [r, b - .012], [r - .05, b]); else p.push([r, b]); } if (cap) p.push([.76, .905], [.98, .965], [.98, 1]); p.push([0, 1]); return K.lathe(p.map(([x, y]) => [x, y]), seg); };
+  // the columns stand up to 180 m from the tower: beyond 480 m they are drawn with half as many sides and simpler joints
+  const drum = (n, cap, seg) => { const p = [[0, 0], [.84, 0], [.84, .03]]; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n * (cap ? .9 : 1), r = .74 + .025 * hash(i, n); if (seg > 7) { p.push([r - .05, a * (cap ? .9 : 1)], [r, a * (cap ? .9 : 1) + .012], [r, b - .012]); if (seg > 9 || i === n - 1) p.push([r - .05, b]); } else p.push([r, b]); } if (cap) p.push([.76, .905], [.98, .965], [.98, 1]); p.push([0, 1]); return K.lathe(p.map(([x, y]) => [x, y]), seg); };
   const rock = canvas(THREE, 256, 256, (g, w, h) => { g.fillStyle = '#e8dccd'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = ['rgba(120,90,70,.16)', 'rgba(255,250,240,.3)', 'rgba(170,110,90,.14)'][i % 3]; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, 1 + hash(i, 3) * 6, 1 + hash(i, 4) * 3); } }, [1, 1]), cm = S.mat({ map: rock, vertexColors: false }, GLOW.field);
-  yield; columnField().forEach((l, i) => S.many(drum([2, 3, 6][i], i === 2), cm, 'columns' + i, l, 1));
+  yield; columnField().forEach((l, i) => { const m = S.many(drum([2, 3, 6][i], i === 2, near ? 18 : 7), cm, 'columns' + i, l, 1); if (near) S.afar(m, drum([2, 3, 6][i], i === 2, 9), 480); });
   // paved esplanade with a pale nave, on its retaining walls
   const pave = canvas(THREE, 512, 512, (g, w) => { const n = 8, s = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = .94 + hash(i, j) * .1; g.fillStyle = rgb([205, 193, 174], k); g.fillRect(i * s, j * s, s, s); g.strokeStyle = 'rgba(90,78,64,.4)'; g.strokeRect(i * s, j * s, s, s); } g.fillStyle = 'rgba(120,122,120,.45)'; g.fillRect(0, 0, w, 12); g.fillRect(0, 0, 12, w); }, [6.35, 6.35]);
   K.put('floor', K.box(142, 11, 190), { y: -11, z: 81 }); K.put('floor', K.box(142, 11, 56), { y: -11, z: 204 }); for (let k = 0; k < 4; k++) K.put('floor', K.box(12, 2, .42 * (k + 1)), { y: -2.29 - .29 * k, z: -14 - .21 * (k + 1) }); K.put('floor', K.box(.6, 1, 12), { x: -71.3, y: -1.25, z: 78 });   // steps at the openings
@@ -186,22 +187,22 @@ export function* buildHassan(THREE, { near = true, site = null } = {}) {
     for (const x of [-21, 21]) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + TAU / 12, r = 4.6; K.put('white', K.box(2.9, .55, .5), { x: x + Math.sin(b) * 2.5, z: 160 + Math.cos(b) * 2.5, ry: b, c: 0xf1ece2 }); for (const y of [.1, 1.05]) K.put('teal', K.box(5.3, .07, .07), { x: x + Math.sin(b) * r, y, z: 160 + Math.cos(b) * r, ry: b }); for (let k = 0; k < 14; k++) { const g = K.box(.045, 1, .045); g.translate(-2.6 + k * .4, .1, 0); K.put('teal', g, { x: x + Math.sin(b) * r, z: 160 + Math.cos(b) * r, ry: b }); } }
     for (const x of [-21, 21]) K.put('pool', new THREE.CylinderGeometry(2.7, 2.7, .05, 6), { x, y: .42, z: 160, ry: 0 }); S.add(K.done('pool'), S.mat({ color: 0x3f8f98, roughness: .15 }), 'water'); S.add(K.done('white'), S.mat({}, GLOW.field), 'white-stone'); S.add(K.done('teal'), S.mat({ color: 0x3f8f83, roughness: .6 }), 'railings');
   }
-  S.update({}); return { group: S.g, update: S.update };
+  S.update({}); return { group: S.g, update: o => { S.update(o); S.simpler(site?.eye?.value); } };
 }
 
 const SX = 10, SZ = 13.2, WALL = 14.2, P = 3.5;   // half width, half length, wall height, podium height
 const merlon = K => K.plate([[-.42, 0], [.42, 0], [.42, .3], [.3, .3], [.3, .6], [.18, .6], [.18, .9], [.07, .9], [0, 1.2], [-.07, .9], [-.18, .9], [-.18, .6], [-.3, .6], [-.3, .3], [-.42, .3]], [], .32).translate(0, 0, .16);
 // one side: a wall with a recessed panel, the net, and lobed arches on paired shafts
-function facade(THREE, K, near, ry, dist, bays, len, { cx = 0, cz = 0, wall: WALL = 14.2 } = {}) {
+function* facade(THREE, K, near, ry, dist, bays, len, { cx = 0, cz = 0, wall: WALL = 14.2 } = {}) {
     const at = d => ({ x: cx + Math.sin(ry) * (dist - d), z: cz + Math.cos(ry) * (dist - d), ry, y: P }), rects = bays.map(b => rect(b.x0, .02, b.x1, b.top)); K.put('marble', K.plate(rect(-len, 0, len, WALL), rects, 1.1), { ...at(0) });
-    for (const b of bays) {
+    for (const b of bays) { yield;
       const holes = b.arches.map(([c, w, sp]) => arch(c, w, .05, sp, .6, near ? 7 : 0, .95)), clear = x => { let m = 4.2; for (const [c, w, sp] of b.arches) if (Math.abs(x - c) < w / 2 + .3) m = Math.max(m, sp + curve(w, .6)(Math.min(Math.abs(x - c), w / 2 - .02)) + .5); return m; };
       K.put('marble', K.plate(rect(b.x0, .02, b.x1, b.top), holes, .8), { ...at(.3), c: near ? 0xd3cabb : 0xe8e1d4 });
-      if (near) K.put('marble', K.plate(over(b.x0, 4, b.x1, b.top, b.arches.map(([c, w, sp]) => arch(c, w + .3, 4, sp + .02, .6, 7, .95))), sebka(b.x0 + .1, b.x1 - .1, 4.2, b.top - .1, .86, .8, clear), .16), { ...at(.12), c: 0xfffdf8 });
-      const xs = new Set(); for (const [c, w] of b.arches) for (const s of [-1, 1]) xs.add((c + s * (w / 2 + .28)).toFixed(2)); for (const x of xs) for (const d of near ? [.45, 1] : [.7]) K.put('marble', K.lathe([[0, 0], [.26, 0], [.26, .22], [.17, .32], [.16, 2.9], [.2, 2.95], [.34, 3.5], [.34, 3.75], [0, 3.75]], near ? 10 : 5).translate(+x, 0, 0), { ...at(d) });
+      yield; if (near) K.put('marble', K.plate(over(b.x0, 4, b.x1, b.top, b.arches.map(([c, w, sp]) => arch(c, w + .3, 4, sp + .02, .6, 7, .95))), sebka(b.x0 + .1, b.x1 - .1, 4.2, b.top - .1, .86, .8, clear), .16), { ...at(.12), c: 0xfffdf8 });
+      yield; const xs = new Set(); for (const [c, w] of b.arches) for (const s of [-1, 1]) xs.add((c + s * (w / 2 + .28)).toFixed(2)); for (const x of xs) for (const d of near ? [.45, 1] : [.7]) K.put('marble', K.lathe([[0, 0], [.26, 0], [.26, .22], [.17, .32], [.16, 2.9], [.2, 2.95], [.34, 3.5], [.34, 3.75], [0, 3.75]], near ? 10 : 5).translate(+x, 0, 0), { ...at(d) });
     }
     // carved band, inscription, cornice and stepped merlons
-    K.put('marble', K.box(len * 2 + .3, .16, .3).translate(0, WALL - .95, 0), { ...at(0), c: 0xe9e0cf }); K.put('marble', K.box(len * 2 + .3, .14, .3).translate(0, WALL - .1, 0), { ...at(0) }); if (near) { K.put('band', new THREE.PlaneGeometry(len * 2, .68).translate(0, WALL - .45, .03), at(0)); if (WALL > 13) K.put('dark', K.box(2.1, 1, .1).translate(0, WALL - 2.2, 0), { ...at(-.02), c: 0xb9b3a8 }); }
+    yield; K.put('marble', K.box(len * 2 + .3, .16, .3).translate(0, WALL - .95, 0), { ...at(0), c: 0xe9e0cf }); K.put('marble', K.box(len * 2 + .3, .14, .3).translate(0, WALL - .1, 0), { ...at(0) }); if (near) { K.put('band', new THREE.PlaneGeometry(len * 2, .68).translate(0, WALL - .45, .03), at(0)); if (WALL > 13) K.put('dark', K.box(2.1, 1, .1).translate(0, WALL - 2.2, 0), { ...at(-.02), c: 0xb9b3a8 }); }
     const n = Math.round(len * 2 / 1.02); for (let i = 0; i < n; i++) K.put('marble', near ? merlon(K).translate(-len + (i + .5) * len * 2 / n, WALL, 0) : K.box(.6, 1.1, .3).translate(-len + (i + .5) * len * 2 / n, WALL, 0), at(.2));
   }
 const BAND = (THREE, S) => S.mat({ map: canvas(THREE, 256, 64, (g, w, h) => { g.fillStyle = '#efe7d6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3a283'; g.lineWidth = 4; for (let k = 0; k < 2; k++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, h / 2 + Math.sin(x / w * TAU * 2 + k * Math.PI) * h * .32); g.stroke(); } }, [.12, 1]) }, GLOW.white);
@@ -211,7 +212,7 @@ const balustrade = (K, y0, x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1
 // South edge of the esplanade: the open pavilion facing the Mausoleum, and between them the lower mosque with its green roofs
 function* southSide(THREE, K, near) {
   const cx = -42, cz = 203, o = { cx, cz, wall: 9.6 }, px = 15.5, pz = 19, short = [{ x0: -7.6, x1: 7.6, top: 8.2, arches: [[-5, 3.7, 4.1], [0, 4.2, 4.1], [5, 3.7, 4.1]] }], long = [{ x0: -11.6, x1: 11.6, top: 8.2, arches: [-9.6, -4.8, 0, 4.8, 9.6].map(c => [c, 3.7, 4.1]) }];
-  for (const r of [0, 2]) { yield; facade(THREE, K, near, r * Math.PI / 2, SZ, short, SX, o); yield; facade(THREE, K, near, (r + 1) * Math.PI / 2, SX, long, SZ, o); }
+  for (const r of [0, 2]) { yield; yield* facade(THREE, K, near, r * Math.PI / 2, SZ, short, SX, o); yield; yield* facade(THREE, K, near, (r + 1) * Math.PI / 2, SX, long, SZ, o); }
   K.put('sand', K.box(px * 2, P - .2, pz * 2), { x: cx, z: cz }); K.put('marble', K.box(px * 2 + .5, .22, pz * 2 + .5), { x: cx, z: cz, y: P - .2, c: 0xf4efe6 });
   for (let i = 0; i < 12; i++) K.put('marble', K.box(.5, P - (i + 1) * P / 13, 16), { x: cx + px + .5 + i * .3, z: cz, c: i % 2 ? 0xf2eee6 : 0xffffff });
   if (near) { balustrade(K, P, cx - px, cz - pz, cx + px, cz - pz); balustrade(K, P, cx - px, cz + pz, cx + px, cz + pz); balustrade(K, P, cx - px, cz - pz, cx - px, cz + pz); for (const s of [-1, 1]) balustrade(K, P, cx + px, cz + s * 8.4, cx + px, cz + s * pz); }
@@ -226,7 +227,7 @@ export function* buildMausoleum(THREE, { near = true, site = null } = {}) {
   yield; const K = kit(THREE), S = stage(THREE, site);
   yield; const marble = MARBLE(THREE), ochre = OCHRE(THREE), side = (ry, dist, bays, len) => facade(THREE, K, near, ry, dist, bays, len);
   yield; const short = [{ x0: -7.6, x1: 7.6, top: 12.2, arches: [[-5, 3.7, 4.1], [0, 4.7, 4.5], [5, 3.7, 4.1]] }], long = [{ x0: -5.7, x1: 5.7, top: 12.2, arches: [[-3.95, 2.7, 4], [0, 3.8, 4.4], [3.95, 2.7, 4]] }, { x0: -11.6, x1: -7.9, top: 12.2, arches: [[-9.75, 2.7, 4]] }, { x0: 7.9, x1: 11.6, top: 12.2, arches: [[9.75, 2.7, 4]] }];
-  yield; side(0, SZ, short, SX); yield; side(Math.PI, SZ, short, SX); yield; side(Math.PI / 2, SX, long, SZ); yield; side(-Math.PI / 2, SX, long, SZ);
+  yield; yield* side(0, SZ, short, SX); yield; yield* side(Math.PI, SZ, short, SX); yield; yield* side(Math.PI / 2, SX, long, SZ); yield; yield* side(-Math.PI / 2, SX, long, SZ);
   // inner chamber with its bronze doors, floor and ceiling
   yield; K.put('marble', K.box(12.6, WALL - .3, 18.6), { y: P, c: 0xe2d8c6 }); yield; K.put('marble', K.box(SX * 2 - .4, .5, SZ * 2 - .4), { y: P + WALL - .55, c: 0xeee7da });
   yield; for (const [x, z, ry] of [[0, 9.32, 0], [0, -9.32, Math.PI], [6.32, 0, Math.PI / 2], [-6.32, 0, -Math.PI / 2]]) { yield; K.put('dark', K.plate(arch(0, 4.1, 0, 4, .58, 0, 1, .1), [], .06), { x, z, ry, y: P, c: 0x6f97a8 }); K.put('gold', K.plate(arch(0, 2.8, 0, 3.3, .58, 0, 1, .15), [], .12), { x: x * 1.012, z: z * 1.008, ry, y: P }); }

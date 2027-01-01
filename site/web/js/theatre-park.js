@@ -66,24 +66,24 @@ export const parkLamps = () => { const [X, Y] = toLocal(...AT); return { rows: L
 // what lies where, painted once from above: red lawn, green path, blue paving
 const BOX = [-322, -800, 602, 122];   // west, south, east, north
 const D = 12;
-function plan(THREE, lite) {
+function* plan(THREE, lite) {
   const W = lite ? 1024 : 2048, k = W / (BOX[2] - BOX[0]), c = document.createElement('canvas'); c.width = W; c.height = Math.ceil((BOX[3] - BOX[1]) * k); const g = c.getContext('2d'), at = ([e, n]) => [(e - BOX[0]) * k, (BOX[3] - n) * k];
   const draw = (l, close) => { g.beginPath(); l.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...at(p))); if (close) g.closePath(); }, disc = ([e, n, r], f) => { g.beginPath(); g.arc(...at([e, n]), r * k, 0, 7); g[f](); };
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.lineJoin = g.lineCap = 'round';
   // the edge of a plot thins out over 2.5 m, so that it does not end in a hard line on the photo of the road
   g.fillStyle = '#f00'; for (const p of PLOTS) { draw(p, true); g.fill(); }
-  g.globalCompositeOperation = 'multiply'; for (const p of PLOTS) for (let i = 5; i > 0; i--) { draw(p, true); g.lineWidth = i * k; g.strokeStyle = `rgb(${i * 50},255,255)`; g.stroke(); }
+  yield; g.globalCompositeOperation = 'multiply'; for (const p of PLOTS) for (let i = 5; i > 0; i--) { draw(p, true); g.lineWidth = i * k; g.strokeStyle = `rgb(${i * 50},255,255)`; g.stroke(); }
   // round the theatre the mapped paths are the middle lines of broad walks: paving fills what the strips of grass leave free
-  g.globalCompositeOperation = 'source-over'; g.fillStyle = g.strokeStyle = '#00f'; draw(APRON, true); g.fill(); g.lineWidth = 12 * k; for (const l of WALKS) if (l[1] > -128 && l[0] > -125) { draw(pairs(l)); g.stroke(); }
+  yield; g.globalCompositeOperation = 'source-over'; g.fillStyle = g.strokeStyle = '#00f'; draw(APRON, true); g.fill(); g.lineWidth = 12 * k; for (const l of WALKS) if (l[1] > -128 && l[0] > -125) { draw(pairs(l)); g.stroke(); }
   g.fillStyle = '#f00'; for (const p of STRIPS) { draw(pairs(p), true); g.fill(); }
   const mix = (l, color, f) => { g.globalCompositeOperation = 'lighten'; g.strokeStyle = g.fillStyle = color; f(l); };
-  for (const [w, l] of WAYS) mix(l, '#0f0', () => { draw(l); g.lineWidth = w * k; g.stroke(); });
+  yield; for (const [w, l] of WAYS) mix(l, '#0f0', () => { draw(l); g.lineWidth = w * k; g.stroke(); });
   for (const l of WALKS) mix(l, '#00f', () => { draw(pairs(l)); g.lineWidth = 2.4 * k; g.stroke(); });
   mix(0, '#00f', () => { for (const y of YARDS) { draw(y, true); g.fill(); } disc(ROUND, 'fill'); disc(PLACE, 'fill'); });
   // theatre.js brings its own forecourt, lawn and turning circle
   g.globalCompositeOperation = 'source-over'; g.fillStyle = g.strokeStyle = '#000'; for (const p of SITE.areas) { draw(p, true); g.fill(); } draw(SITE.walk[1]); g.lineWidth = (SITE.walk[0] - .8) * k; g.stroke(); g.globalCompositeOperation = 'lighten'; g.strokeStyle = '#00f'; g.lineWidth = .8 * k; for (const p of SITE.areas) { draw(p, true); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.NoColorSpace;
-  const s = document.createElement('canvas'); s.width = Math.ceil((BOX[2] - BOX[0]) / D); s.height = Math.ceil((BOX[3] - BOX[1]) / D); const q = s.getContext('2d'); for (const [x, y] of [[0, 0], [-.4, 0], [.4, 0], [0, -.4], [0, .4]]) { q.globalCompositeOperation = 'lighten'; q.drawImage(c, x, y, c.width / k / D, c.height / k / D); } const a = q.getImageData(0, 0, s.width, s.height).data;
+  yield; const s = document.createElement('canvas'); s.width = Math.ceil((BOX[2] - BOX[0]) / D); s.height = Math.ceil((BOX[3] - BOX[1]) / D); const q = s.getContext('2d'); for (const [x, y] of [[0, 0], [-.4, 0], [.4, 0], [0, -.4], [0, .4]]) { q.globalCompositeOperation = 'lighten'; q.drawImage(c, x, y, c.width / k / D, c.height / k / D); } const a = q.getImageData(0, 0, s.width, s.height).data;
   return [t, (i, n) => { const j = Math.floor((BOX[3] - n) / D) * s.width + i; return a[j * 4] + a[j * 4 + 1] + a[j * 4 + 2] > 0; }];
 }
 // lawn and paths in the colours of streets.js, which draws the mapped ones again, a little higher, when the eye comes down to them
@@ -98,7 +98,7 @@ const FRAG = LIGHT + `uniform sampler2D map; varying vec3 w; varying vec2 m;
     vec3 n=vec3(0.,0.,1.); gl_FragColor=vec4(air(shadeit(c,n,1.)+c*street(w,n)*.10,w),a); }`;
 
 export function* buildPark(THREE, { site, lite } = {}) {
-  const [X, Y] = toLocal(...AT), K = kit(THREE), S = stage(THREE, site), P = [], T = [], I = [], id = new Map(), [map, used] = plan(THREE, lite), wide = BOX[2] - BOX[0], deep = BOX[3] - BOX[1], h = (e, n) => height(X + e, Y + n);
+  const [X, Y] = toLocal(...AT), K = kit(THREE), S = stage(THREE, site), P = [], T = [], I = [], id = new Map(), [map, used] = yield* plan(THREE, lite), wide = BOX[2] - BOX[0], deep = BOX[3] - BOX[1], h = (e, n) => height(X + e, Y + n);
   // squares of 12 m that follow the ground, only where something is drawn
   yield; const at = (i, j) => { const k = i + '_' + j; if (!id.has(k)) { const e = Math.min(BOX[2], BOX[0] + i * D), n = Math.min(BOX[3], BOX[1] + j * D); id.set(k, P.length / 3); P.push(e, h(e, n) + .16, -n); T.push((e - BOX[0]) / wide, (n - BOX[1]) / deep); } return id.get(k); };
   for (let i = 0; i * D < wide; i++) for (let j = 0; j * D < deep; j++) { const n = BOX[1] + (j + .5) * D; if (!used(i, n)) continue; const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; I.push(a, b, c, a, c, d); }
@@ -106,7 +106,7 @@ export function* buildPark(THREE, { site, lite } = {}) {
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: map } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.renderOrder = -2; S.g.add(m);
   // the fence towards the road, and the lamps
   const b = (bin, w, t, d, e, n, y, ry, c) => K.put(bin, K.box(w, t, d), { x: e, y, z: -n, ry, c });
-  for (const l of FENCE) for (const [e, n, u, v] of along(l, 3)) { const y = h(e, n), r = Math.atan2(v, u); b('fence', .09, 1.35, .09, e - u * 1.5, n - v * 1.5, y, r, 0x39443d); for (const t of [.25, .7, 1.15]) b('fence', 3, .06, .05, e, n, y + t, r, 0x39443d); }
+  yield; for (const l of FENCE) for (const [e, n, u, v] of along(l, 3)) { const y = h(e, n), r = Math.atan2(v, u); b('fence', .09, 1.35, .09, e - u * 1.5, n - v * 1.5, y, r, 0x39443d); for (const t of [.25, .7, 1.15]) b('fence', 3, .06, .05, e, n, y + t, r, 0x39443d); }
   yield; for (const [e, n] of LAMPS) { const y = h(e, n); K.put('fence', K.lathe([[.09, 0], [.06, 4.2], [.05, 4.3]], 6), { x: e, y, z: -n, c: 0x39443d }); K.put('light', K.lathe([[0, 4.3], [.2, 4.32], [.2, 4.5], [0, 4.56]], 8), { x: e, y, z: -n }); }
   yield; const small = [S.add(K.done('fence'), S.mat({ vertexColors: true, roughness: .7 }), 'fence'), S.lamp(K.done('light'), 0xffe2b4, 1.3)], eye = site.eye.value;
   return { group: S.g, update: o => { S.update(o); const near = Math.hypot(eye.x - X - 200, eye.y - Y + 350, eye.z) < 900; for (const q of small) q.visible = near; } };
