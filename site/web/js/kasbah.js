@@ -13,6 +13,21 @@ export const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length
 export const TOWN = [[72, 177], [28, 135], [-36, 68], [-89, 2], [-53, -41], [-28, -71], [14, -123], [54, -93], [113, -162], [134, -131], [130, -122], [108, -123], [98, -97], [120, -75], [109, -62], [108, -33], [120, -6], [119, 33], [130, 51], [130, 57], [112, 69], [119, 123]];
 export const GARDEN = [[14, -123], [54, -93], [113, -162], [106, -175], [132, -213], [113, -212], [84, -232], [76, -231], [9, -128]];
 export const SEMA = [[72.4, 177.6], [26.5, 134.5], [33, 128], [50.5, 139.5], [85, 97], [93, 106], [105, 119], [119.4, 123.2]];
+// the dig of Ribat Tachfine beside the gate, and the posts of the lanterns along the ramp and on the square
+export const DIG = [[-123, -46], [-104, -28], [-98, -26], [-84, -13], [-78.5, -9], [-54, -42], [-63, -51.5], [-41, -78], [-57, -91], [-64, -97], [-71, -98], [-80, -94.5], [-100, -73], [-118, -58]];
+export const POSTS = [[-32.4, -89], [-25.4, -101.3], [-18.3, -113.5], [-11.2, -125.7], [-7.9, -103.5], [5.1, -121.9], [128, -224], [138, -214], [126, -180], [136, -168], [146, -190], [142, -150]];
+// grounds the model brings itself: streets.js draws no paving there and night.js puts no street lamps
+export const kasbahSites = () => [TOWN, GARDEN, DIG].map(s => s.map(([x, n]) => [x + CX, n + CY]));
+const LAWN = [[-64, -99], [-30, -72], [14, -124], [8, -128], [-4, -152]], world = s => s.map(([x, n]) => [x + CX, n + CY]);
+export const kasbahLamps = () => [...[TOWN, GARDEN, DIG, [[82, -233], [106, -238], [136, -216], [118, -196]]].map(s => ({ outline: world(s), rows: [] })), { outline: world(LAWN), rows: POSTS.flatMap(([x, n]) => [x + CX, n + CY, soil(x, n) + 4.2, 0, 0, 3, 0]) }];
+// height of the model's own ground for a visitor on foot; null outside it
+export const stand = (x, y) => { const e = x - CX, n = y - CY; if (Math.abs(e) > 150 || Math.abs(n) > 250) return null; if (inside(SEMA, e, n)) return TERRACE; if (inside(TOWN, e, n)) return Math.max(soil(e, n), floor(e, n)) + .5; return inside(GARDEN, e, n) ? soil(e, n) + .42 : inside(DIG, e, n) ? soil(e, n) + .42 : null; };
+// The ground the map draws is finer than dem() and up to 3.5 m higher in the west; the model's floors follow the higher of the two. Decimetres on a grid of 16 m, from the south-west corner (-160, -260), rows going north.
+const RISE = '000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000200000000000000000000300000000000000000000621000000000000000000843100000000000000000953200000000000000000a75420000000000000000ca8641000000000000000eca974210000000000000fdba85420000000000000jhgec9852000000000000kkjhgdc95200000000000kllkjgfc7420000000000kmnmkihe9640000000000lopponnkgc92000000000lopqqqqnjfd6000000000knoqrrrokif8100000000jmnqsttromld640000000jmnqsuvvutskdb5000000ilmpruuvvvunge7000000hkmnpstuvvuojga000000ehijloprtuupljd000000bdefhkmoqstplkf430000bdefgjknprspmlg6400008abcdfgikmnkiif63000057789aadfggfeed400000';
+const rise = (i, j) => parseInt(RISE[clamp(j, 0, 29) * 21 + clamp(i, 0, 20)], 36) / 10;
+export const soil = (x, n) => { const a = (x + 160) / 16, b = (n + 260) / 16, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; return dem(x, n) + (rise(i, j) * (1 - u) + rise(i + 1, j) * u) * (1 - v) + (rise(i, j + 1) * (1 - u) + rise(i + 1, j + 1) * u) * v; };
+// too close to a wall or tower to begin a walk there
+export const walled = (x, y) => { const e = x - CX, n = y - CY; return [TOWN, GARDEN].some(l => l.some((a, i) => { const b = l[(i + 1) % l.length], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((e - a[0]) * u + (n - a[1]) * v) / (u * u + v * v), 0, 1); return Math.hypot(e - a[0] - u * t, n - a[1] - v * t) < 3.4; })); };
 export const dem = (x, n) => ground(...toLngLat(x + CX, n + CY));
 // the height data is smoothed at the cliff: the lower town stands on a ledge behind the river walls
 export const floor = (x, n) => inside(SEMA, x, n) ? TERRACE : Math.max(dem(x, n), 11.4 - 3 * clamp((-88 - n) / 35, 0, 1) - 3 * clamp((n - 90) / 60, 0, 1));
