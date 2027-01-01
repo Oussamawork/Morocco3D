@@ -1,9 +1,12 @@
 // Rabat Agdal station from far away: one big roof over the hall and the tracks. The detailed one is agdal.js, fetched when someone comes near.
 // Frame: x runs across the tracks to the forecourt (north-west), v along the tracks to the south-west, y up, z = -v. Zero is the forecourt's pavement, in the middle of the building.
 import { kit, stage } from './hassan.js';
-const TURN = 2.3534, C = Math.cos(TURN), N = Math.sin(TURN), out = ([x, v]) => [x * C - v * N, x * N + v * C];
+const [X0, Y0] = [-2527.39, -2314.94], TURN = 2.3534, C = Math.cos(TURN), N = Math.sin(TURN), out = ([x, v]) => [x * C - v * N, x * N + v * C];
 // on the ground of the station, its platforms and its forecourt: the model brings its own palms
-export const inAgdal = (x, y) => { const e = x + 2527.3, n = y + 2307, u = e * C + n * N, v = n * C - e * N; return u > -98 && u < 214 && Math.abs(v) < (u < 98 ? 40 : 34) || u > -46 && u < 52 && Math.abs(v) < 235; };
+export const inAgdal = (x, y) => { const e = x - X0, n = y - Y0, u = e * C + n * N, v = n * C - e * N; return u > -98 && u < 214 && Math.abs(v) < (u < 98 ? 40 : 34) || u > -46 && u < 52 && Math.abs(v) < 235; };
+// the tall lamps of the forecourt: [x, v]. night.js lets them light the ground, with the glow of the hall in front of the doors
+export const POSTS = [[118, -6], [150, -6], [182, -6], [118, 21.5], [150, 21.5], [182, 21.5]];
+export const agdalLamps = () => ({ rows: [...POSTS.map(p => [p, 10.5]), ...[-16, 6, 28].map(v => [[93, v], 18.8])].flatMap(([p, h]) => { const [x, y] = out(p); return [x + X0, y + Y0, 20.4 + h, 0, 0, 3, 1]; }) });
 export const AGDAL = { turn: TURN, z: 20.4, h: 23, ball: [215, 10], reach: 800, long: 90, sink: 0, load: () => import('./agdal.js').then(m => m.buildAgdal),
   pad: [{ z: 20.3, soft: 12, poly: [[44, -42], [214, -34], [214, 34], [44, 42]].map(out) }], clear: [[[-98.5, -41], [98.5, -41], [98.5, 41], [-98.5, 41]].map(out)] };
 export function farAgdal(THREE, { site = null } = {}) {
