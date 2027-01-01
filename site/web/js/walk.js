@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { toLocal, toLngLat, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { earth } from './streets.js';
+import { show } from './scene.js';
 
 const EYE = 1.68, BODY = .36, WALK = 2.6, RUN = 7.5, STEP = .15, RAD = Math.PI / 180, $ = id => document.getElementById(id);
 const SAY = {
@@ -23,8 +24,8 @@ let W = null;
 export async function enter(app, at, bearing) {
   if (W) return W; const { map, city } = app; if (!$('walkcss')) { const s = document.createElement('style'); s.id = 'walkcss'; s.textContent = CSS; document.head.append(s); }
   const say = SAY[getLang()] || SAY.en, c = at || map.getCenter().toArray(), streets = await city.lowDown(); const [x, y] = toLocal(...c); await streets?.under(x, y);
-  W = { goal: [x, y], x, y, z: 0, b: bearing ?? map.getBearing(), p: 88, keys: new Set(), stick: null, vx: 0, vy: 0, streets, city, map, app, say, grids: new Map(), named: 0, saved: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } };
-  const w = W; for (const h of HANDLERS) { w[h] = map[h].isEnabled(); map[h].disable(); } map.stop(); overlay(w);
+  W = { goal: [x, y], x, y, z: 0, b: bearing ?? map.getBearing(), told: bearing != null, p: 88, keys: new Set(), stick: null, vx: 0, vy: 0, streets, city, map, app, say, grids: new Map(), named: 0, saved: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } };
+  if (streets) streets.first = W; const w = W; for (const h of HANDLERS) { w[h] = map[h].isEnabled(); map[h].disable(); } map.stop(); overlay(w);
   w.fov = map.getVerticalFieldOfView?.() ?? 36.87; w.max = [map.getMaxZoom(), map.getMaxPitch()]; map.setMaxPitch(120); map.setMaxZoom(25); map.setCenterClampedToGround(false); w.labels = LAB.map(l => [l, map.getLayoutProperty(l, 'visibility') || 'visible']); for (const l of LAB) map.setLayoutProperty(l, 'visibility', 'none');
   const e = city.eye; w.from = { x: e.x, y: e.y, z: e.z, b: w.saved.bearing, p: w.saved.pitch, f: w.fov }; app.walking = true; map.triggerRepaint();
   // come down first, then look for free ground: the street arrives while the camera is on its way
@@ -38,7 +39,7 @@ export function leave(now) {
 }
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function done(w) {
-  const { map, saved } = w; map.setVerticalFieldOfView?.(w.fov); map.setCenterClampedToGround(true); map.jumpTo(saved); map.setMaxPitch(w.max[1]); map.setMaxZoom(w.max[0]); for (const [l, v] of w.labels) map.setLayoutProperty(l, 'visibility', v); for (const h of HANDLERS) if (w[h]) map[h].enable(); W = null; w.app.walking = false; map.triggerRepaint();
+  const { map, saved } = w; map.setVerticalFieldOfView?.(w.fov); map.setCenterClampedToGround(true); map.jumpTo(saved); map.setMaxPitch(w.max[1]); map.setMaxZoom(w.max[0]); for (const [l, v] of w.labels) map.setLayoutProperty(l, 'visibility', v); for (const h of HANDLERS) if (w[h]) map[h].enable(); if (w.streets) w.streets.first = null; W = null; w.app.walking = false; map.triggerRepaint();
 }
 
 function overlay(w) {
@@ -104,14 +105,22 @@ function ray(w, x, y, z, dx, dy, dz, far) {
 function floor(w, x, y) { const s = w.streets?.surface(x, y), base = s ? s.z : earth(x, y); w.kind = s?.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
 const free = (w, G, x, y, r = BODY) => { for (const s of around(G, x, y)) if (reach(s, x, y)[0] < r) return false; return true; };
 const reach = ([a, b, c, d], x, y) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1), px = x - a - u * t, py = y - b - v * t; return [Math.hypot(px, py), px, py]; };
-// the closest open spot, on a pavement or lane if there is one
+// are the trees around here already known?
+const wooded = w => { const t = w.city.woods; return !show.trees || !!t && [...t.files.values()].every(f => f.state === 2 || Math.max(Math.abs(f.x - w.x), Math.abs(f.y - w.y)) > 1600); };
+// trees around: x, y and how far to stay away, which is the whole crown where it hangs low
+const trees = (w, far) => { const o = []; for (const c of w.city.woods?.cells || []) { if (Math.hypot(c.x - w.x, c.y - w.y) > far + 400) continue; const { at, kind } = c; for (let i = 0; i < c.n; i++) { const k = i * 4, h = at[k + 3]; if (!h || Math.abs(at[k] - w.x) > far || Math.abs(at[k + 1] - w.y) > far) continue; const palm = kind[i * 2 + 1] === 1, r = kind[i * 2] / 2; o.push([at[k], at[k + 1], palm && h > 4 ? 1.2 : h * .35 > 3.2 ? 1.5 : r + 2]); } } return o; };
+// the closest open spot, on a pavement or lane if there is one, with no tree in the way of the first look
 function settle(w) {
   [w.x, w.y] = w.goal;
-  const G = grids(w), ok = (x, y, any) => { const s = w.streets?.surface(x, y); return (any || s && [2, 4, 5].includes(s.kind)) && free(w, G, x, y, .7) && !inside(w, x, y) && (s || earth(x, y) > .8); };
-  for (const any of [false, true]) for (let r = 0; r < (any ? 140 : 70); r += r < 12 ? 1.5 : 4) for (let i = 0, n = Math.max(1, Math.ceil(r * 1.6)); i < n; i++) { const a = w.b * RAD + i / n * Math.PI * 2, x = w.x + Math.sin(a) * r, y = w.y + Math.cos(a) * r; if (ok(x, y, any)) { w.x = x; w.y = y; return; } }
+  const G = grids(w), T = trees(w, 150), ux = Math.sin(w.b * RAD), uy = Math.cos(w.b * RAD), ok = (x, y, any, open) => { if (T.some(t => { const dx = t[0] - x, dy = t[1] - y, f = dx * ux + dy * uy; return Math.hypot(dx, dy) < t[2] || open && f > 0 && f < 14 && Math.abs(dx * uy - dy * ux) < t[2] - 1; })) return false; const s = w.streets?.surface(x, y); return (any || s && [2, 4, 5].includes(s.kind)) && free(w, G, x, y, open && s?.kind !== 5 ? 2 : .7) && !inside(w, x, y) && (s || earth(x, y) > .8); };
+  for (const [any, open] of [[false, true], [false, false], [true, false]]) for (let r = 0; r < (any ? 140 : open ? 25 : 70); r += r < 12 ? 1.5 : 4) for (let i = 0, n = Math.max(1, Math.ceil(r * 1.6)); i < n; i++) { const a = w.b * RAD + i / n * Math.PI * 2, x = w.x + Math.sin(a) * r, y = w.y + Math.cos(a) * r; if (ok(x, y, any, open)) { w.x = x; w.y = y; return; } }
 }
 // face along the street, on the side the camera already looked to
 function along(w) { const n = nearest(w); if (!n || n[0] > 25) return; const a = (90 - Math.atan2(n[3], n[2]) / RAD + 720) % 360, o = Math.abs(((a - w.b) % 360 + 540) % 360 - 180) < 90 ? a : a + 180; w.b = o; }
+// how far the way is open in a direction
+function ahead(w, G, b, far) { const ux = Math.sin(b * RAD), uy = Math.cos(b * RAD); let m = far; for (let d = 0; d <= m; d += 10) for (const s of around(G, w.x + ux * d, w.y + uy * d)) { const ex = s[2] - s[0], ey = s[3] - s[1], det = ux * ey - uy * ex; if (Math.abs(det) < 1e-9) continue; const px = s[0] - w.x, py = s[1] - w.y, t = (px * ey - py * ex) / det, u = (px * uy - py * ux) / det; if (t > 0 && t < m && u >= 0 && u <= 1) m = t; } return m; }
+// never begin with the nose at a wall or a shop window: turn to the closest open direction
+function faceOpen(w) { const G = grids(w), b = w.b, view = a => Math.min(ahead(w, G, a, 30), ahead(w, G, a - 12, 30) * 1.5, ahead(w, G, a + 12, 30) * 1.5); if (view(b) >= 9) return; let best = [0, b]; for (let i = 15; i <= 180; i += 15) for (const a of [b + i, b - i]) { const v = view(a); if (v >= 14) { w.b = a; return; } if (v > best[0]) best = [v, a]; } w.b = best[1]; }
 function nearest(w) { let best = null; for (const c of w.streets?.cells.values() || []) if (c.names && Math.hypot(c.x - w.x, c.y - w.y) < 260) for (const [n, p] of c.names) for (let i = 1; i < p.length; i++) { const s = [...p[i - 1], ...p[i]], d = reach(s, w.x, w.y)[0]; if (!best || d < best[0]) best = [d, n, s[2] - s[0], s[3] - s[1]]; } return best; }
 
 const ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, bend = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
@@ -122,10 +131,10 @@ function look(w, x, y, z, b, p, f) {                       // the map's own came
 const wide = () => innerWidth < innerHeight ? 68 : 56;
 const there = w => { const T = w.streets?.index?.tile; return !!T && !!w.streets.cells.get(Math.floor(w.x / T) + '_' + Math.floor(w.y / T))?.g; };
 export function step(now) {                                // called every frame by main.js
-  const w = W; if (!w) return; prepare(w); if (w.loose && w.state === 'walk') { if ((w.far || 0) > .5) w.loose = false; else if (there(w)) { w.loose = false; settle(w); along(w); } } if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
+  const w = W; if (!w) return; prepare(w); if (w.loose && w.state === 'walk') { if ((w.far || 0) > .5) w.loose = false; else if (there(w) && wooded(w)) { w.loose = false; settle(w); if (!w.told) along(w); faceOpen(w); } } if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
   if (w.state === 'down' || w.state === 'up') {
-    const down = w.state === 'down', ready = there(w), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
-    if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; w.loose = !ready; settle(w); along(w); w.z = floor(w, w.x, w.y); }
+    const down = w.state === 'down', ready = there(w) && (wooded(w) || performance.now() - w.t0 > 9000), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
+    if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; w.loose = !ready || !wooded(w); settle(w); if (!w.told) along(w); faceOpen(w); w.z = floor(w, w.x, w.y); }
     const t = clamp((performance.now() - w.t0) / (calm ? 1 : 1500), 0, 1), k = ease(down && !w.set ? Math.min(t, .55) : w.since ? clamp((performance.now() - w.since) / 900, 0, 1) * .45 + .55 : t), to = down ? { x: w.x, y: w.y, z: w.z + EYE, b: w.b, p: w.p, f: wide() } : w.to, f = w.from; if (down && w.set && !w.since && t >= .5) w.since = performance.now();
     const kk = down ? (w.since ? ease(clamp((performance.now() - w.since) / 1100, 0, 1)) * .75 + .25 : Math.min(.25, t * .5)) : k, lz = Math.exp(Math.log(Math.max(1, f.z - to.z + 1e-3)) * (1 - kk)), high = down ? Math.max(0, f.z - to.z) : Math.max(0, to.z - f.z), e = down ? (high > 2 ? (Math.exp(Math.log(high + 1) * (1 - kk)) - 1) / high : 1 - kk) : (high > 2 ? 1 - (Math.exp(Math.log(high + 1) * kk) - 1) / high : 1 - kk); void lz;
     look(w, to.x + (f.x - to.x) * e, to.y + (f.y - to.y) * e, to.z + (f.z - to.z) * e, f.b + bend(f.b, to.b) * kk, f.p + (to.p - f.p) * kk, f.f + (to.f - f.f) * kk);
