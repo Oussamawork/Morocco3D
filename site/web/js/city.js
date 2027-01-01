@@ -115,8 +115,8 @@ const ROOFF = LIGHT + NOISE + `varying vec3 w; varying vec2 g; flat varying vec3
     vec3 o=shadeit(c,vec3(0.,0.,1.),1.)+c*street(w,vec3(0.,0.,1.)); gl_FragColor=vec4(air(o,w),1.); }`;
 const MARK = n => ({ stencilWrite: true, stencilRef: n, stencilZPass: THREE.ReplaceStencilOp });   // roofs leave a mark, so that shadows on them stay on them (roofs.js)
 
-// The sun throws every wall and roof flat onto the ground; the stencil keeps overlaps from getting darker.
-const LIFT = `vec4 nearer(vec3 w){ w+=normalize(eye-w)*min(2.4,.02*length(eye-w)+.5); return projectionMatrix*vec4(w,1.); }`;
+// The sun throws every wall and roof flat onto the ground; the stencil keeps overlaps from getting darker. Seen from below (on foot, next to higher ground) such a sheet would hang in the sky, so it is left out.
+const LIFT = `vec4 nearer(vec3 w){ if(w.z>eye.z) return vec4(0.,0.,2.,1.); w+=normalize(eye-w)*min(2.4,.02*length(eye-w)+.5); return projectionMatrix*vec4(w,1.); }`;
 const SHW = `attribute vec4 edge; attribute vec2 lift; uniform vec2 org,slope; uniform vec3 eye; varying float d; ${LIFT} void main(){ vec2 p=mix(edge.xy,edge.zw,position.x)*.1+org; float H=lift.y*.1*position.y; vec3 w=vec3(p+slope*H,lift.x*.1+.25); d=length(w-eye); gl_Position=nearer(w); }`;
 const SHR = `attribute vec4 spot; attribute vec2 low; uniform vec2 org,slope; uniform vec3 eye; varying float d; ${LIFT} void main(){ vec3 p=vec3(spot.xyz)*.1; vec3 w=vec3(p.xy+org+slope*(p.z-low.x*.1),low.x*.1+.25); d=length(w-eye); gl_Position=nearer(w); }`;
 const SHF = `uniform float shade; varying float d; void main(){ gl_FragColor=vec4(.03,.05,.10,shade*(1.-smoothstep(1500.,3200.,d))); }`;

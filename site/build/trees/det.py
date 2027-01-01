@@ -12,7 +12,7 @@ def block(a):
     y,x=a;P=40;h=min(1000,H-y);w=min(1000,W-x);y0=max(0,y-P);x0=max(0,x-P); M=np.load('mos.npy',mmap_mode='r'); m=np.asarray(M[:,y0:y+h+P,x0:x+w+P]).astype('f4'); ok=m.min(0)>0
     if ok.mean()<.02: return np.zeros((0,8))
     ok=nd.binary_erosion(ok,iterations=3); v=np.where(ok,(m[3]-m[0])/(m[3]+m[0]+1),0); vs=nd.gaussian_filter(v,.8); nir=nd.gaussian_filter(m[3],.8); red=nd.gaussian_filter(m[0],.8); grn=nd.gaussian_filter(m[1],.8)
-    L=np.stack([-s*s*nd.gaussian_laplace(v,s) for s in SIG]); pk=(L==nd.maximum_filter(L,size=(3,3,3)))&(L>.085)&(vs>.2)&ok; k,i,j=np.where(pk)
+    L=np.stack([-s*s*nd.gaussian_laplace(v,s) for s in SIG]); pk=(L==nd.maximum_filter(L,size=(3,3,3)))&(L>.055)&(vs>.12)&ok; k,i,j=np.where(pk)
     # canopy: dense green, rough in the infrared (crowns and gaps), not smooth like a lawn or a field
     mu=nd.uniform_filter(nir,9); sd=np.sqrt(np.maximum(nd.uniform_filter(nir*nir,9)-mu*mu,0))/np.maximum(mu,1); den=nd.uniform_filter((v>.3).astype('f4'),9); g=nd.gaussian_filter(m[3],1.3); can=(den>.18)&(sd>CAN)&ok
     top=(g==nd.maximum_filter(g,footprint=np.hypot(*np.mgrid[-3:4,-3:4])<=3.2))&can&(vs>.29); ci,cj=np.where(top)

@@ -1,12 +1,15 @@
 import numpy as np,json,re,math,struct,gzip,os,sys,shapely,pyarrow.parquet as pq,time,glob,io
 from shapely import STRtree,points; from scipy import ndimage as nd; from scipy.spatial import cKDTree; from PIL import Image; from pyproj import Transformer
-from align import geo,T,E0,N0,E1,N1; from det import fit; rng=np.random.default_rng(3); t0=time.time(); H,W=N1-N0,E1-E0
+from rasterio.features import rasterize; from rasterio.transform import from_origin; from align import geo,T,E0,N0,E1,N1; from det import fit; rng=np.random.default_rng(3); t0=time.time(); H,W=N1-N0,E1-E0
 def say(*a): print(round(time.time()-t0),*a,flush=True)
 # 1. trees seen in the 1 m picture
 R=np.load('raw.npy'); i,j,s,l,v,sd,red,c=R.T
-R=R[np.where(c==0,((s<2.5)&(l>.088)&(v>.2))|((s>=2.5)&(s<3.5)&(l>.095)&(v>.28)&(sd>.05))|((s>=3.5)&(l>.10)&(v>.32)&(sd>.085)),True)]
+pa,pc=geo('infrastructure',['class']); pc=pc['class'].to_pylist(); F0=fit(); q_=np.c_[np.ones(len(R)),j/1e4,i/1e4]; s_=(j>=14500).astype(int); ox,oy=[np.choose(s_,[q_@F0[0][k],q_@F0[1][k]]) for k in(0,1)]
+park=np.zeros(len(R),bool); park[STRtree([x for x,y in zip(pa,pc) if y=='parking' and 'olygon' in x.geom_type]).query(points(E0+j+.5-ox,N1-i-.5+oy),predicate='intersects')[0]]=True      # young trees in car parks are faint, and nothing else there is green
+R=R[(park&(c==0)&(s<2.5)&(l>.058)&(v>.13))|np.where(c==0,((s<2.5)&(l>.088)&(v>.2))|((s>=2.5)&(s<3.5)&(l>.095)&(v>.28)&(sd>.05))|((s>=3.5)&(l>.10)&(v>.32)&(sd>.085)),True)]
 A=np.load('s2b.npy').reshape(4,5,2320,2176); g_,r_,n_,e_,w_=[A[:,k] for k in range(5)]; V=(n_-r_)/(n_+r_-2000+1); V=np.clip(V,-1,1); sv=nd.maximum_filter(V[1:3].mean(0),3); say('summer green',np.percentile(sv,[5,50,95]).round(2))
-ci=np.clip((R[:,0]//10).astype(int),0,2319);cj=np.clip((R[:,1]//10).astype(int),0,2175); R=R[sv[ci,cj]>.2]
+ci=np.clip((R[:,0]//10).astype(int),0,2319);cj=np.clip((R[:,1]//10).astype(int),0,2175); bu=np.load('bmask.npy',mmap_mode='r')[5::10,5::10]; town_=nd.uniform_filter(bu.astype('f4'),13)>.05; lot=rasterize([(x,1) for x,y in zip(pa,pc) if y=='parking' and 'olygon' in x.geom_type],(2320,2176),transform=from_origin(E0,N1,10,10),dtype='u1',all_touched=True)>0
+R=R[sv[ci,cj]>np.where(lot[ci,cj],-1,np.where(town_[ci,cj],.11,.2))]      # green after rain but bare in summer: a field or weeds, no tree
 d=np.clip(np.sqrt(np.maximum((R[:,2]*2.83)**2-1.4**2,1)),1.8,11); d=np.where(R[:,7]==1,5.5,d); pr=R[:,3]*np.where(R[:,7]==1,.8,1)*np.where(R[:,2]>4.5,.75,1)*np.where(d>3,1.15,1)
 nb=cKDTree(R[:,:2]).query_ball_point(R[:,:2],d*.42+4.7); dead=np.zeros(len(R),bool);done=dead.copy()
 for a in np.argsort(-pr):
@@ -69,6 +72,9 @@ inside=(allP[:,0]>E0+20)&(allP[:,0]<E1-20)&(allP[:,1]>N0+20)&(allP[:,1]<N1-20); 
 def cut(m,why):
     global allP,alld,src,palm; allP,alld,src,palm=allP[m],alld[m],src[m],palm[m]; say(why,len(allP))
 cut(inside&~drop,'in the area')
+# the stadium was rebuilt after the 1 m picture and after much of the mapping: its site keeps only the mapped wood that is green in the summer of 2026; the detailed model brings its own trees
+sx,sy=T.transform(-6.88907,33.95979); u_,v_=allP[:,0]-sx,allP[:,1]-sy; a,b=np.clip(((N1-allP[:,1])//10).astype(int),0,2319),np.clip(((allP[:,0]-E0)//10).astype(int),0,2175); dry=~fo[a,b]|(np.minimum(sm,V[3])[a,b]<.27)
+cut(~((np.hypot(u_,v_)<215)|((abs(u_)<400)&(abs(v_)<475)&dry)),'the new stadium site')
 def clash(p):
     pt=points(p); b=np.zeros(len(p),bool); b[bt.query(pt,predicate='intersects')[0]]=True; b[wt.query(pt,predicate='intersects')[0]]=True; b[bad.query(pt,predicate='intersects')[0]]=True; b[hull.query(pt,predicate='intersects')[0]]=True; b[walls.query(pt,predicate='dwithin',distance=2.6)[0]]=True; return b|(own.query(p)[0]<5)
 # off the carriageway: a tree up to a few metres onto a street moves to its edge
@@ -86,7 +92,9 @@ r1,r2=rng.random((2,len(allP))); alld=np.where(wood,np.maximum(alld,4.6+3.4*r1*r
 # 6. the closest to the centre stay when there are too many; then files of 3 km with cells of 500 m
 MX=300000; xm,ym=TM.transform(allP[:,0],allP[:,1]); x=(np.array(xm)-OX)*K;y_=(np.array(ym)-OY)*K
 if len(x)>MX:
-    w=np.where(src==0,1.4,1)*(np.exp(-np.minimum(np.hypot(x,y_)/4500,np.hypot(x+5450,y_+6922)/2200))+.02); o=np.argsort(-w**1*rng.random(len(x))**.35)[:MX]; o.sort()
+    w=np.where(src==0,1.4,1)*(np.exp(-np.minimum(np.hypot(x,y_)/4500,np.hypot(x+5450,y_+6922)/2200))+.02); town=np.zeros(len(x),bool); pt=points(allP); town[bt.query(pt,predicate='dwithin',distance=60)[0]]=True; town[STRtree([a for a,b in zip(ig,ic) if b=='parking']+[a for a,b in zip(lg,lc) if b in('park','garden','pedestrian','plaza')]).query(pt,predicate='intersects')[0]]=True; town&=~wood
+    # single trees in town all stay, woods and open country are thinned
+    o=np.argsort(-np.where(town&(src!=2),w*3,w*rng.random(len(x))**.35))[:MX]; say('in town',town.sum()); o.sort()
 else: o=np.arange(len(x))
 x,y_,h,alld,kind,src=[q[o] for q in(x,y_,h,alld,kind,src)]
 hd=json.load(open(SITE+'/web/packs/heads.json')); S_=2*R0/2**12; TL={}

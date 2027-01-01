@@ -26,10 +26,19 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `web/js/guide.js` the Guide tab, the extra lines on cards and the route on the map; `web/js/guide-data.js` places, opening times, prices and all texts in three languages; `web/js/route.js` the route finder, which runs in the browser.
 - `web/guide/walk.bin` the walking network, made by `build/walknet.py` from Overture data that `build/ovpull.py` downloads. Run both again when new streets or stations open. The Worker can serve it from this repository when a release leaves it out: then update the commit and fingerprint in `server/worker.js`.
 - Share and follow me: `web/js/share.js` makes and reads the links (everything after `#`, so it never reaches the server), `web/js/me.js` shows the position (memory only, never sent), `web/js/dock.js` holds the round buttons and their texts. `node test/share.cjs URL [folder] [link|walk|refused]` checks them.
+- Guided tours: `web/js/tour.js`, fetched when a tour starts. Every stop lists its sources; keep that when you add one, and give a new tour a name in `SCENES` (i18n.js) and in `server/stats.js`. Reading aloud uses only voices on the visitor's device. `node test/tour.cjs URL [folder] [phone|desktop|voice|see-old|see-new] [language]` checks them.
+- `web/preview.jpg` is the picture messengers show for a link. It is made from the built-in ground photo, without Esri's.
 - City bus lines: `web/js/bus.js` and `web/guide/bus.json`, made by `build/buslines.py` from OpenStreetMap line relations (ODbL). They have no times and were not compared with ALSA's network. Never add times that nobody published.
 - Tram stops, frequencies and hours are at the top of `web/js/transit.js`; train stations and the airport bus at the top of `web/js/route.js`.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
+
+## Streets and walk mode
+
+- `web/js/streets.js` draws streets, kerbs, crossings, parked cars, medina shop fronts and name signs near the ground. It is fetched only below zoom 15.6 and loads squares of 320 m from `web/streets/` around the eye.
+- `web/streets/` is made by `build/osmpull.py FOLDER` (OpenStreetMap, ODbL; add areas in `AREAS`) and `python3 build/streets.py FOLDER`. It needs the map data. Parked cars, paving, lane lines, shop fronts and the roofs over medina lanes are drawn in, not mapped: keep them under Illustration in the About text.
+- `web/js/walk.js` is walk mode: `rabat.goWalk([lng, lat], bearing)` starts it, `rabat.walk.leave()` ends it, `rabat.walking` says if it is on.
+- `node test/walk.cjs URL [pictures folder] [phone]` checks it: walls, height, thumb stick, coming back.
 
 ## Trams and trains
 
