@@ -54,7 +54,7 @@ guide/sale-ground.txt|49460|8d5d13d8
 guide/sale.txt|10773|f74de3bf
 guide/salesights-ground.txt|109460|a6a9b0af
 guide/walk.bin|1121748|99706903
-index.html|7070|0c99d056
+index.html|7116|942da9eb
 js/agdal-far.js|3949|3293e5f8
 js/agdal.js|11696|742d4b50
 js/airport-far.js|8095|1df0d913
@@ -79,8 +79,8 @@ js/cathedral-far.js|2677|953dd374
 js/cathedral.js|20798|3aff483d
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|35010|c9ccb93d
-js/city.js|35379|f7fa5877
-js/closeups.js|24442|8744e046
+js/city.js|35534|81a52a2e
+js/closeups.js|24675|46d18a60
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|13108|0c5b3278
 js/coast-plots.js|1948|8f2e783d
@@ -94,6 +94,7 @@ js/essais-trees.js|3512|bedbb258
 js/essais.js|22922|066f7fdb
 js/faculties-plan.js|24374|a0b7d496
 js/faculties.js|28885|5b5bb834
+js/fault.js|240|32ec4a07
 js/feeds.js|2452|be73bdee
 js/first.js|3143|c3d5b8bc
 js/flag.js|6414|f78cda43
@@ -121,8 +122,8 @@ js/kasralbahr.js|15512|bbeafd13
 js/library-far.js|4122|6ce76ee5
 js/library.js|19922|dd93dbd7
 js/liveries.js|11953|9310fd4b
-js/loading.js|5376|e197a9a9
-js/main.js|48078|aefccd8b
+js/loading.js|5376|bb107d3e
+js/main.js|48183|2171db0e
 js/malls-plan.js|6718|32fc3bd5
 js/malls.js|34426|8fd09c31
 js/marina-far.js|10943|1aca9760
@@ -146,7 +147,7 @@ js/nouzhat.js|10240|7edc2873
 js/officers.js|5707|1dcb75cb
 js/oudayas.js|41805|318e0e35
 js/outline.js|1090|e5d91080
-js/packs.js|3959|5d52125e
+js/packs.js|4216|731bd990
 js/park-far.js|990|352868fd
 js/park-kit.js|9309|9ce3db04
 js/park-plan.js|88810|77f3f8ca
@@ -183,11 +184,11 @@ js/sale-ground.js|2670|f4354ace
 js/sale-kit.js|6617|bc739800
 js/salesights-far.js|6395|99991f90
 js/salesights.js|23616|a719dfa6
-js/scene.js|23424|88542cde
+js/scene.js|23535|a537b645
 js/shade.js|2111|ec182404
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
-js/slices.js|1100|0473e951
+js/slices.js|1108|59cb5c11
 js/squares.js|23600|1f213e96
 js/stades-far.js|4566|351abcf9
 js/stades-site.js|7659|455fe40d
@@ -197,7 +198,7 @@ js/stadium-site.js|21701|603593b9
 js/stadium.js|14158|6e777b89
 js/station-far.js|2120|3080889b
 js/station.js|15387|6afc1804
-js/streets.js|37154|69801ca6
+js/streets.js|37124|24e5ff36
 js/style.js|6935|dd7896d6
 js/telecom-far.js|2238|3d38ddb7
 js/telecom.js|12468|84fe0d2f
