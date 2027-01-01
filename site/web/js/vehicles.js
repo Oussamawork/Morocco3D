@@ -1,5 +1,6 @@
 // Detailed trams and trains, drawn when you come close: shaped cars, painted sides, lights at night.
 // Further away scene.js draws the simple blocks. Positions come from transit.js and are computed, not live.
+import { send } from './prepare.js';
 import * as THREE from 'three';
 import { U, LIGHT, flatShadow } from './city.js';
 import { CARS, H, W, paint } from './liveries.js';
@@ -104,5 +105,5 @@ export class Fleet {
     });
     return true;
   }
-  end(shadows) { for (const { m, sh, tag, n } of Object.values(this.kinds)) { m.count = sh.count = n; sh.visible = shadows && n > 0; m.visible = n > 0; m.instanceMatrix.needsUpdate = tag.needsUpdate = true; } }
+  end(shadows) { for (const { m, sh, tag, n } of Object.values(this.kinds)) { m.count = sh.count = n; sh.visible = shadows && n > 0; m.visible = n > 0; send(m.instanceMatrix, n); send(tag, n); } }
 }

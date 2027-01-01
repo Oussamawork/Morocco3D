@@ -1,5 +1,6 @@
 // The Three.js layer that lives inside the MapLibre view: sea, landmarks, vehicles, lights.
 import { cull } from './cull.js';
+import { Prepare, send } from './prepare.js';
 import * as THREE from 'three';
 import { ORIGIN, SHRINK, Path, toLocal, ground, clamp, mix, smooth, secOfDay, weekday } from './geo.js';
 import { LANDMARKS, geoms, glow } from './models.js';
@@ -32,8 +33,9 @@ export function bake(g) {
 }
 
 // The places of all objects, once per frame as Three.js does it, but without the hidden ones (most of some 2,000): they are brought up to date when they show again.
-const plain = THREE.Object3D.prototype.updateMatrixWorld;
+const plain = THREE.Object3D.prototype.updateMatrixWorld; let prep = null;
 function place3(o, force) {
+  if (o.material && (!o._ready || o._mask)) prep.gate(o);
   if (o.matrixAutoUpdate) o.updateMatrix();
   if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; }
   for (const c of o.children) if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; } else if (c.updateMatrixWorld !== plain) c.updateMatrixWorld(force); else place3(c, force);
@@ -47,8 +49,9 @@ export class CityLayer {
     this.model = new THREE.Matrix4().makeTranslation(o.x, o.y, 0).scale(new THREE.Vector3(s, -s, s));
     this.camera = new THREE.Camera(); this.scene = new THREE.Scene(); this.scene.updateMatrixWorld = function () { place3(this, false); };
     this.r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false;
+    this.r.debug.checkShaderErrors = /[?&]shaders/.test(location.search);   // reading the error texts makes the processor wait for the graphics card: open the map with ?shaders when you write one
     this.key = new THREE.DirectionalLight(0xffffff, 2); this.sky = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a60, 1.2); this.sky.position.set(0, 0, 1);
-    this.scene.add(this.key, this.key.target, this.sky);
+    this.scene.add(this.key, this.key.target, this.sky); this.prep = prep = new Prepare(this);
     this.city = new City(this.q); this.city.warm = o => this.r.compileAsync(o, this.camera, this.scene); this.city.marks = () => this.closeups?.length + (this.nightly?.lanes ? .5 : 0); this.city.ways = () => this.nightly?.lanes && [...this.nightly.lanes.map(l => [l.p, 2.4]), ...(this.roads || []).map(r => [r.path.p, 6])]; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
     this.vehicles();
     this.landmarks();
@@ -183,7 +186,7 @@ export class CityLayer {
         if (this.fleet.put(v, k0, this.eye)) continue; const N = per(v), len = setOf(v).length / N;
         for (let i = 0; i < N && n < im.instanceMatrix.count; i++) { v.path.at(v.s - (i - (N - 1) / 2) * len * k0 * (k0 > 3 ? .55 : 1), o); place(im, n, o.x, o.y, o.z + .3, o.dx, o.dy, o.dz, k0 * len / size, k0 * 1.12, k0); im.setColorAt(n, COL.set(color(v, i, N))); n++; }
       }
-      im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.count = n; send(im.instanceMatrix, n); send(im.instanceColor, n);
     };
     fill(this.tram, live.trams, show.tram, 6.6, () => 10, (v, i, N) => i === 0 || i === N - 1 ? LINES[v.line].color : 0xcabfae);
     fill(this.train, live.trains, show.train, 24.6, v => v.line === 'Al Boraq' ? 10 : v.line === 'TNR' ? 4 : 8, (v, i, N) => v.line === 'Al Boraq' ? (i % (N - 1) ? 0xe6e9eb : 0xc8102e) : v.line === 'TNR' ? (i % (N - 1) ? 0xe9e6e0 : 0xee6420) : i ? 0xefd9bd : 0xee6420);
@@ -199,7 +202,7 @@ export class CityLayer {
       COL.setHSL(mix(.04, .62, clamp(p.z / 12000, 0, 1)), .85, .6); const c = COL.clone(); if (J) { J.trail(p, c); continue; } if (p.z > 60) seg([p.x, p.y, p.z], [p.x, p.y, p.gz || 0], c.clone().multiplyScalar(.45));
       let q = [p.x, p.y, p.z]; for (let i = p.trail.length - 1; i >= 0; i--) { seg(p.trail[i], q, c); q = p.trail[i]; }
     }
-    J?.end(); this.plane.count = n; this.plane.instanceMatrix.needsUpdate = true; if (n) this.plane.instanceColor.needsUpdate = true; this.lineGeo.setDrawRange(0, li); lp.needsUpdate = lc.needsUpdate = true;
+    J?.end(); this.plane.count = n; send(this.plane.instanceMatrix, n); send(this.plane.instanceColor, n); this.lineGeo.setDrawRange(0, li); send(lp, li); send(lc, li); this.lines.visible = li > 0;
 
     // cars
     if (this.carList) {
@@ -207,7 +210,7 @@ export class CityLayer {
       const on = show.cars && mpp < 6.5, N = on ? Math.floor(this.carList.length * busy) : 0, t = ms / 1000, bp = this.beams.geometry.attributes.position, bc = this.beams.geometry.attributes.color, k = clamp(mpp * .75, 1, 3.4), dark = state.night > .15;
       for (let i = 0; i < N; i++) { const c = this.carList[i], L = c.r.length; let s = (c.s0 + t * c.v * (1.15 - busy * .4)) % L; if (c.back) s = L - s; c.r.at(s, o); const l = Math.hypot(o.dx, o.dy) || 1, g = c.back ? -1 : 1, dx = o.dx / l * g, dy = o.dy / l * g, x = o.x + dy * c.off, y = o.y - dx * c.off; place(this.car, i, x, y, o.z + .3, dx, dy, o.dz * g, k); c.x = x; c.y = y;
         if (dark) { bp.setXYZ(i * 2, x + dx * 2.6 * k, y + dy * 2.6 * k, o.z + 1.4); bp.setXYZ(i * 2 + 1, x - dx * 2.6 * k, y - dy * 2.6 * k, o.z + 1.4); bc.setXYZ(i * 2, .95, .9, .72); bc.setXYZ(i * 2 + 1, .9, .08, .04); } }
-      this.car.count = N; this.car.instanceMatrix.needsUpdate = true; this.beams.visible = dark && N > 0; this.beams.geometry.setDrawRange(0, N * 2); bp.needsUpdate = bc.needsUpdate = true;
+      this.car.count = N; send(this.car.instanceMatrix, N); this.beams.visible = dark && N > 0; this.beams.geometry.setDrawRange(0, N * 2); if (dark) { send(bp, N * 2); send(bc, N * 2); }
     }
   }
 
@@ -245,9 +248,11 @@ export class CityLayer {
     this.near();
     this.update(state.ms);
     if (this.ready && !this.nights && (state.night > .05 || this.map.getZoom() > 16.4 && window.rabat?.ready)) { this.nights = true; import('./night.js').then(m => { this.nightly = new m.Night(this); }).catch(e => { console.warn('night', e.message); setTimeout(() => { this.nights = false; }, 15000); }); }
-    this.nightly?.update(state.night);
+    this.nightly?.update(state.night); this.prep.look(); this.prep.work(); this.prep.sweep(this.parts());
     this.r.resetState(); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); this.r.render(this.scene, this.camera); this.r.resetState();
   }
+  // everything that may leave the graphics memory while it is out of sight: what hangs in the scene, and both versions of each monument
+  *parts() { const own = new Set(this.marks.map(l => l.body)); for (const g of this.scene.children) if (g !== this.city.root && g.isGroup) { if (own.has(g) && g.visible) yield* g.children; else yield g; } }
   middle() { const c = this.map.getCenter(); return toLocal(c.lng, c.lat); }
   ray(px, py) { const c = this.map.getCanvas(), inv = this.camera.projectionMatrixInverse, f = z => { const v = new THREE.Vector4(px / c.clientWidth * 2 - 1, 1 - py / c.clientHeight * 2, z, 1).applyMatrix4(inv); return new THREE.Vector3(v.x / v.w, v.y / v.w, v.z / v.w); }; const a = f(-1), b = f(1); return [a, b.sub(a).normalize()]; }
   project(x, y, z, out) {                                       // local metres -> css pixels

@@ -155,6 +155,8 @@ function joinLamps(g) {
     for (const o of s) { const p = o.geometry.attributes.position, i = o.geometry.index, n = (i || p).count; o.updateMatrix(); for (let k = 0; k < n; k++) P.push(...v.fromBufferAttribute(p, i ? i.getX(k) : k).applyMatrix4(o.matrix).toArray()); }
     const m = new THREE.Mesh(new THREE.BufferGeometry(), s[0].material); m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); m.name = 'lamp'; m.userData = s[0].userData; s[0].parent.add(m); for (const o of s) { o.removeFromParent(); o.geometry.dispose(); } }
 }
+// places whose detailed version also changes trees or paths when it is built: once is enough, so they stay
+const ONCE = new Set(['zoo', 'telecom', 'beach', 'plagesale']);
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
@@ -162,11 +164,12 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long 
   const far = put(false), sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
-  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = Math.max(from * city.q.lod, landing(l.id, city.q) - long); let near = null, asked = false;
+  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = Math.max(from * city.q.lod, landing(l.id, city.q) - long); let near = null, asked = false, recipe = null, seen = 0, set = false; const keep = ONCE.has(l.id), phone = city.q.lod < 1;
+  const leave = d => { if (!near || keep || d < reach * 2 || performance.now() - seen < (phone ? 20000 : 120000)) return; city.prep.free(near.group); near.group.removeFromParent(); near = null; set = false; };   // far away for a while: the detailed version goes, and is built again on the next visit
   return { update: () => {
-    const d = away ? away(city.eye) : Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return;
-    if (!near && d < reach * 1.25) { if (!load) near = put(true); else if (!asked) { asked = true; load().then(f => { near = put(true, f); city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
-    const close = near && d < reach * (near.group.visible ? 1.1 : 1); if (near) near.group.visible = close; far.group.visible = !close;
+    const d = away ? away(city.eye) : Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return leave(d);
+    if (!near && d < reach * 1.25) { if (!load || recipe) { if (city.prep.may()) { near = put(true, recipe || build); near.group.visible = false; } } else if (!asked) { asked = true; load().then(f => { recipe = f; city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
+    const fresh = near && !set; if (fresh) set = city.prep.group(near.group); const close = near && set && d < reach * (near.group.visible || fresh ? 1.1 : 1); if (close) seen = performance.now(); else leave(d); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
   } };
 }
@@ -204,16 +207,16 @@ CityLayer.prototype.heritage = function (walls, ...a) {
   const [x, y] = toLocal(...CHELLAH.at), mine = p => Math.hypot(p[0] - x, p[1] - y - 90) < 260 && (p[0] - x) * .72 - (p[1] - y) * .7 > -210, own = { w: walls.w.filter(l => mine(l[0])), t: walls.t.filter(mine) }, still = o => { o.traverse(q => { q.frustumCulled = false; }); cull(o); this.scene.add(o); return o; };
   older.call(this, { w: walls.w.filter(l => !mine(l[0])), t: walls.t.filter(t => !mine(t)) }, ...a);
   const E = [], L = []; for (const l of own.w) for (let i = 0; i + 1 < l.length; i++) { E.push(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]); L.push(l[i][2], 7); }
-  const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = Math.max(900 * this.q.lod, landing('chellah', this.q) - 200); let near = null, busy = false, casts = null;
+  const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = Math.max(900 * this.q.lod, landing('chellah', this.q) - 200); let near = null, busy = false, casts = null, ready = false;
   const fetchIt = async () => {
-    busy = true; let m; try { m = await import('./chellah.js'); } catch { setTimeout(() => { busy = false; }, 15000); return; }
+    busy = true; let m; try { m = await import('./chellah.js'); await this.prep.rest(); } catch { setTimeout(() => { busy = false; }, 15000); return; }
     const g = new THREE.Group(), n = m.buildChellah(THREE, { near: this.q.lod > .5, site: { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL: U.sun } }); g.position.set(x, y, 0); g.rotation.x = Math.PI / 2; g.add(n.group); g.updateMatrixWorld(true); casts = new THREE.Group();
     n.group.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.userData.base == null) return; const sh = flatShadow(); sh.uniforms.base.value = o.userData.base; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; casts.add(k); }); cull(n.group);
-    this.scene.add(g, casts); near = { ...n, group: g }; this.map.triggerRepaint();
+    this.scene.add(g, casts); near = { ...n, group: g }; g.visible = casts.visible = false; this.map.triggerRepaint();
   };
   this.closeups.push({ update: () => {
     const d = Math.max(0, Math.hypot(x - this.eye.x, y + 90 - this.eye.y, 40 - this.eye.z) - 200), on = this.map.getZoom() > 12.3; if (!near && !busy && on && d < reach * 1.25) fetchIt();
-    const close = !!near && on && d < reach * (near.group.visible ? 1.1 : 1), sun = this.wallShade.visible && d < 3000; if (near) { near.group.visible = close && this.frustum.intersectsSphere(ball); casts.visible = near.group.visible && sun; if (near.group.visible) near.update({ night: state.night, time: performance.now() / 1000 }); }
+    const fresh = near && !ready; if (fresh) ready = this.prep.group(near.group); const close = !!near && ready && on && d < reach * (near.group.visible || fresh ? 1.1 : 1), sun = this.wallShade.visible && d < 3000; if (near) { near.group.visible = close && this.frustum.intersectsSphere(ball); casts.visible = near.group.visible && sun; if (near.group.visible) near.update({ night: state.night, time: performance.now() / 1000 }); }
     for (const o of far) o.visible = on && !close; shade.visible = sun; for (const l of old) { l.body.visible = !close; if (close) l.shadow.visible = false; }
   } });
 };
@@ -224,7 +227,7 @@ apart(CityLayer);   // the aqueduct of Salé leaves the list of ramparts
 const { near: closer } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   closer.call(this); const e = this.eye, w = this.wallData; if (!w || this.gates || Date.now() < (this.gatesNext || 0) || this.map.getZoom() < 14) return;
-  if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
+  if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(async m => { await this.prep.rest(); m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
 
 // Faculties and engineering schools: the plain boxes stand there until someone comes near one; then faculties.js takes over. x, y: metres east and north of the map's zero.
@@ -244,7 +247,7 @@ CityLayer.prototype.near = function () {
 const PARK = toLocal(-6.8325, 33.999), { near: stroll } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   stroll.call(this); const e = this.eye; if (this.park || !this.ready || this.map.getZoom() < 14 || e.z > 2600 || Math.hypot(PARK[0] - e.x, PARK[1] - e.y) > 600 + 2000 * this.q.lod) return;
-  this.park = import('./park.js').then(m => m.takeOver(this)).then(() => this.map.triggerRepaint()).catch(x => { console.warn('park', x); setTimeout(() => { this.park = null; }, 15000); });
+  this.park = import('./park.js').then(async m => { await this.prep.rest(); return m.takeOver(this); }).then(() => this.map.triggerRepaint()).catch(x => { console.warn('park', x); setTimeout(() => { this.park = null; }, 15000); });
 };
 // its kiosks and open-air theatre: no plain boxes there
 const PARKED = { id: 'park-huts', at: [-6.8325, 33.999] }, round = (x, y, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), y + r * Math.sin(i * Math.PI / 5)]); SPOTS.push(PARKED);
@@ -253,7 +256,7 @@ DETAIL[PARKED.id] = { clear: [...[[-255, -485], [-204, -232], [-198, -254], [-19
 const QUAY = toLocal(-6.82, 34.0246), { near: amble } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   amble.call(this); const e = this.eye; if (this.riverside || !this.ready || this.map.getZoom() < 14.5 || Math.hypot(Math.max(0, Math.abs(e.x - QUAY[0]) - 1150), Math.max(0, Math.abs(e.y - QUAY[1]) - 420), e.z) > 400 + 1400 * this.q.lod) return;
-  this.riverside = import('./promenade.js').then(m => m.takeOver(this)).then(() => this.map.triggerRepaint()).catch(x => { console.warn('promenade', x); setTimeout(() => { this.riverside = null; }, 15000); });
+  this.riverside = import('./promenade.js').then(async m => { await this.prep.rest(); return m.takeOver(this); }).then(() => this.map.triggerRepaint()).catch(x => { console.warn('promenade', x); setTimeout(() => { this.riverside = null; }, 15000); });
 };
 
 // Streets with kerbs, crossings and parked cars: fetched when the eye comes down to them, so that the first view stays light.
@@ -262,13 +265,13 @@ CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && 
 CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import('./streets.js').then(m => { const s = m.start(this, level); this.map.triggerRepaint(); return s; }).catch(e => { console.warn('streets', e); setTimeout(() => { this.streetsAsked = null; }, 15000); return null; }); };
 // The squares before Bab El Had and the cathedral, once the streets are there.
 const { near: strolling } = CityLayer.prototype;
-CityLayer.prototype.near = function () { strolling.call(this); const e = this.eye; if (this.streets && !this.squares && [[-990, 20], [-74, -410]].some(p => Math.hypot(p[0] - e.x, p[1] - e.y, e.z) < 1100)) this.squares = import('./squares.js').then(m => { m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('squares', x); setTimeout(() => { this.squares = null; }, 15000); }); };
+CityLayer.prototype.near = function () { strolling.call(this); const e = this.eye; if (this.streets && !this.squares && [[-990, 20], [-74, -410]].some(p => Math.hypot(p[0] - e.x, p[1] - e.y, e.z) < 1100)) this.squares = import('./squares.js').then(async m => { await this.prep.rest(); m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('squares', x); setTimeout(() => { this.squares = null; }, 15000); }); };
 
 // The ground round the hospitals: painted over the old photo from afar, furnished with trees, lamps and railings near by.
 const WARDS = [[-2212, -4470], [-3646, -4952], [-3035, -1190]], { near: tend } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   tend.call(this); const e = this.eye; if (this.grounds) return this.grounds.update?.(); if (!this.ready || document.getElementById('load') || this.map.getZoom() < 13.8 || !WARDS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400)) return;
-  this.grounds = {}; import('./grounds.js').then(m => { this.grounds = m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('grounds', x); setTimeout(() => { this.grounds = null; }, 15000); });
+  this.grounds = {}; import('./grounds.js').then(async m => { await this.prep.rest(); this.grounds = m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('grounds', x); setTimeout(() => { this.grounds = null; }, 15000); });
 };
 const PRAYER = [[-87, -6035], [-5858, -4480]];   // prayer rooms inside the two malls, which have no minaret
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
@@ -289,5 +292,5 @@ const { near: among } = CityLayer.prototype, FAR = 620;
 CityLayer.prototype.near = function () {
   among.call(this); if (this.people) this.people.hide(); if (!show.people || this.q.light || this.q.lod < .5 || !this.streets?.index || !this.city.visible) return;
   const e = this.eye, me = this.streets.first, c = me || this.map.getCenter(), [x, y] = me ? [me.x, me.y] : toLocal(c.lng, c.lat), far = Math.hypot(e.x - x, e.y - y, e.z - ground(...toLngLat(x, y))); if (far > FAR || !PLACES.some(p => inPlace(p, x, y, 110))) return;
-  if (this.people) { try { this.people.update(x, y, far, !!me?.goal); } catch (x) { console.warn('people', x); this.people.hide(); show.people = false; } } else if (Date.now() > (this.peopleNext || 0)) { this.peopleNext = Date.now() + 15000; import('./people.js').then(m => { this.people ||= new m.People(this); this.map.triggerRepaint(); }).catch(x => console.warn('people', x)); }
+  if (this.people) { try { this.people.update(x, y, far, !!me?.goal); } catch (x) { console.warn('people', x); this.people.hide(); show.people = false; } } else if (Date.now() > (this.peopleNext || 0)) { this.peopleNext = Date.now() + 15000; import('./people.js').then(async m => { await this.prep.rest(); this.people ||= new m.People(this); this.map.triggerRepaint(); }).catch(x => console.warn('people', x)); }
 };

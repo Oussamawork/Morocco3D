@@ -41,6 +41,7 @@ async function start() {
   pollWeather().then(() => drawNow()); pollFlights();
   const link = readLink(BOUNDS); if (link) linkTime(link);
   map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
+  const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (half === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
   map.touchZoomRotate.enableRotation(); map.keyboard.enable();
   map.on('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
@@ -74,12 +75,16 @@ function openLink(l, first) {
 }
 
 // --- every frame
-let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null;
+let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null, touched = 0, half = 1, skip = false, paint = null;
+// A phone that draws 60 pictures a second all the time gets hot, and a hot phone slows itself down. While nobody moves the map, every second picture is enough for the sea and the traffic.
+for (const e of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, () => { touched = performance.now(); }, { passive: true, capture: true });
+const resting = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && !city.prep.waiting && now - touched > 2000 && now - city.prep.moved > 2000;
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
+  half = resting(now) ? 2 : 1; if (half === 2 && (skip = !skip)) return;
   // step down on slower devices. One long frame, such as a building being put together, counts for little, and when the map runs easily again it gets its quality back
   if (ready && prev && city.ready) {
-    const d = now - prev; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
+    const d = (now - prev) / half; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
     const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
     if (by) { steps += by; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
   } prev = now;
@@ -91,7 +96,7 @@ function frame(now) {
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
   if (now - lastUi > 500) { lastUi = now; airNews(); drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
-  if (app.walking) app.walk.step(now); else camera(now); if (ready) meFrame(now); tags(); rain(now); map.triggerRepaint();
+  if (app.walking) app.walk.step(now); else camera(now); if (ready) meFrame(now); tags(); rain(now); paint();
 }
 // once per outage: an empty sky must not look like a quiet one
 let airTold = false;

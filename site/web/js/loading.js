@@ -41,7 +41,7 @@ export function trackLoad() {
     s.textContent = (net.got > 2e5 ? say('got').replace('{n}', (net.got / 1e6).toFixed(1)) : '') + (performance.now() - t0 > 12000 ? ' · ' + say('slow') : ''); }, 300);
 }
 // the first view stands when its ground photo and the city's own data are there; after a minute it opens anyway and says what is missing
-export const firstView = (map, city) => new Promise(done => { const t0 = performance.now(), i = setInterval(() => { const t = performance.now() - t0, ground = map.isSourceLoaded('sat') && map.isSourceLoaded('dem'); if (t > 600 && city.ready && ground && (map.areTilesLoaded() || map.isSourceLoaded('osm') || t > 12000) || t > 60000) { clearInterval(i); done(); } }, 200); });
+export const firstView = (map, city) => new Promise(done => { const t0 = performance.now(), i = setInterval(() => { const t = performance.now() - t0, ground = map.isSourceLoaded('sat') && map.isSourceLoaded('dem'); if (t > 600 && city.ready && (!city.prep.waiting || t > 12000) && ground && (map.areTilesLoaded() || map.isSourceLoaded('osm') || t > 12000) || t > 60000) { clearInterval(i); done(); } }, 200); });
 // afterwards a small line says when something is still on its way, and offers a new try when it failed
 export function keepTelling(map, city) {
   let since = 0, first = true, speed = net.got / performance.now(); const again = () => { net.failed.clear(); for (const s of ['sat', 'osm', 'dem', 'sathi']) map.getSource(s)?.setTiles([`pack://${s === 'sathi' ? 'sat' : s}/{z}/{x}/{y}`]); if (!city.ready || !city.groves) city.load().catch(() => {}); };

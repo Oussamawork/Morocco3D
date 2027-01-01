@@ -220,6 +220,7 @@ export const builders = Object.fromEntries(Object.keys(PLACE).map(id => [id, mak
 // puts the four places on the map and folds away the plain boxes they replace, as faculties.js does
 export function takeOver(city, closeUp) {
   const C = city.city, spots = []; let seen = new WeakSet(), left = Object.keys(PLACE).map(id => [id, ...toLocal(...PLAN[id].at)]);
+  let tick = 0; const near = () => left.some(([, x, y]) => Math.hypot(x - city.eye.x, y - city.eye.y) < 2600 * city.q.lod);
   const settle = () => { const e = city.eye, i = left.findIndex(([, x, y]) => Math.hypot(x - e.x, y - e.y) < 2600 * city.q.lod); if (i < 0) return; const [[id, x, y]] = left.splice(i, 1), P = PLAN[id], D = PLACE[id], [mx, my] = MID[id], r = D.ball[0] + 60; for (const [a, b] of two(P.gone)) spots.push([x + a, y + b]); seen = new WeakSet();
     const high = (a, b) => earth(x + a, y + b), load = async () => { if (!await readEarth(level, x + mx - r, y + my - r, x + mx + r, y + my + r)) throw new Error('no heights'); green(id, x, y, high); shine(id, x, y, high); return make(id, (a, b) => high(a, b) - P.z); };
     city.closeups.push(closeUp(city, { id: 'mall-' + id, x, y, gz: P.z }, { build: make(id), load, turn: 0, ball: D.ball, reach: D.reach, long: 160, sink: 0 })); city.map.triggerRepaint(); };
@@ -232,5 +233,5 @@ export function takeOver(city, closeUp) {
     if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) { const x = (p.getX(i) + p.getX(i + 2)) / 20 + X, y = (p.getY(i) + p.getY(i + 2)) / 20 + Y; if (hit.some(P => within(P, x, y))) { lb.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); } }   // the stair houses on their roofs
     for (const a of [li, ix, sx, lb, p]) a.needsUpdate = true;
   };
-  city.closeups.push({ update: () => { if (left.length) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
+  city.closeups.push({ update: () => { if (left.length && !(tick++ % 20) && near() && city.prep.may()) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
 }

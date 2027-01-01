@@ -7,41 +7,21 @@ import { ORIGIN, SHRINK } from './geo.js';
 import { grab } from './packs.js';
 import { Shape } from './vehicles.js';
 import { readEarth, earth } from './streets.js';
-import { SITES, LAWN, IBNSINA } from './hospitals-far.js';
+import { IBNSINA } from './hospitals-far.js';
 import { THINGS } from './hospitals-things.js';
 
 const PI = Math.PI, M0 = 6378137, hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 const lonlat = (x, y) => { const X = x / SHRINK + ORIGIN[0] / 180 * PI * M0, Y = y / SHRINK + Math.log(Math.tan(PI / 4 + ORIGIN[1] * PI / 360)) * M0; return [X / M0 * 180 / PI, (2 * Math.atan(Math.exp(Y / M0)) - PI / 2) * 180 / PI]; };
 
 // --- from afar. squares: x0, y0, x1, y1 of web/streets
-const PICTURES = [{ id: 'univ', sq: [-9, -16, -6, -13] }, { id: 'zaid', sq: [-13, -17, -11, -15] }, { id: 'moulay', sq: [-11, -5, -9, -3] }];
-const KIND = ['#5c6064', '#8f8c84', '#a9a399', '#5f7a3a', '#b7a37f', '#8a8378', '#3f7484', '#a98d66'];
-async function picture(map, { id, sq: [x0, y0, x1, y1] }, light) {
-  const ix = await (await grab('streets/index.json')).json(), has = new Set(ix.has.map(h => h.join('_'))), T = ix.tile, k = light ? 1.1 : 1.9, W = (x1 - x0 + 1) * T, H = (y1 - y0 + 1) * T, want = []; for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) if (has.has(i + '_' + j)) want.push([i, j]); if (!want.length) return;
-  const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d'), P = KIND.map(() => new Path2D()), px = (x, y) => [(x - x0 * T) * k, (H - y + y0 * T) * k], zebra = [], cars = [], files = await Promise.all(want.map(async ([i, j]) => (await grab(`streets/${i}_${j}.json?e=${ix.v || 0}`)).json()));
-  for (const [n_, [i, j]] of want.entries()) {
-    const D = files[n_], at = (x, y) => px(x * ix.unit + i * T, y * ix.unit + j * T);
-    for (const [kind, , dx, dy, di] of D.g) { let x = 0, y = 0, q = 0; const V = dx.map((v, n) => at(x += v, y += dy[n])), p = P[kind]; for (let n = 0; n < di.length; n += 3) { const a = V[q += di[n]], b = V[q += di[n + 1]], d = V[q += di[n + 2]]; p.moveTo(...a); p.lineTo(...b); p.lineTo(...d); p.closePath(); } }
-    for (const m of D.m) zebra.push([m[0], at(m[1], m[2]), at(m[3], m[4]), m[5] / 100]); for (const [x, y, a] of D.c) cars.push([...at(x, y), a]); if (n_ % 4 === 3) await new Promise(r => setTimeout(r));
-  }
-  // the hospital models bring their own ground when you are near: until then, lawn and paving stand in for it
-  const base = (poly, at, col) => { g.globalCompositeOperation = 'source-over'; const p = new Path2D(), [X, Y] = local(at); poly.forEach((q, n) => { const v = px(X + q[0], Y + q[1]); n ? p.lineTo(...v) : p.moveTo(...v); }); p.closePath(); g.fillStyle = g.strokeStyle = col; g.fill(p); g.lineWidth = 3 * k; g.stroke(p); }, C = Math.cos(IBNSINA.turn), S = Math.sin(IBNSINA.turn);
-  if (id === 'univ') base(LAWN.map(([x, v]) => [x * C - v * S, x * S + v * C]), SITES[0].at, KIND[3]);
-  const fill = L => { g.globalCompositeOperation = 'source-over'; for (const n of L) { g.fillStyle = KIND[n]; g.fill(P[n]); } g.globalCompositeOperation = 'source-atop'; };
-  fill([7, 3]);
-  for (let n = 0; n < W * H / 2600; n++) { const x = hash(n + .11) * c.width, y = hash(n + .37) * c.height, r = (9 + 22 * hash(n + .53)) * k, q = g.createRadialGradient(x, y, 0, x, y, r), a = n % 2 ? '150,140,70' : '40,70,20'; q.addColorStop(0, `rgba(${a},.17)`); q.addColorStop(1, `rgba(${a},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  if (id === 'univ') base(SITES[1].poly, SITES[1].at, KIND[2]); fill([4, 2, 5, 1, 0, 6]);
-  for (let n = 0; n < W * H / 90; n++) { const r = hash(n), s = (1 + 5 * hash(n + .3)) * k; g.fillStyle = n % 2 ? `rgba(20,24,10,${.03 + r * .05})` : `rgba(255,250,225,${.02 + r * .05})`; g.beginPath(); g.arc(hash(n + .7) * c.width, hash(n + .9) * c.height, s, 0, 7); g.fill(); }
-  g.strokeStyle = 'rgba(236,236,230,.75)'; for (const [t, a, b, w] of zebra) { g.lineWidth = Math.max(.7, w * k * (t === 2 ? .55 : 1)); g.setLineDash(t === 1 ? [3 * k, 4.5 * k] : t === 2 ? [] : []); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
-  cars.forEach(([x, y, a], n) => { g.save(); g.translate(x, y); g.rotate(-a * PI / 180); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-2 * k, -.7 * k, 4.6 * k, 2.1 * k); g.fillStyle = ['#e9e9e4', '#b9bdc0', '#3b4147', '#7c2222', '#f0f0ec', '#2d4a72'][n * 7 % 6]; g.fillRect(-2.1 * k, -.9 * k, 4.2 * k, 1.8 * k); g.fillStyle = '#20262b'; g.fillRect(-1.1 * k, -.7 * k, 2 * k, 1.4 * k); g.restore(); });
-  // its outer edge melts into the photo
-  g.globalCompositeOperation = 'destination-out'; const e = 26 * k; for (const [a, b, d, f] of [[0, 0, e, 0], [c.width, 0, c.width - e, 0], [0, 0, 0, e], [0, c.height, 0, c.height - e]]) { const q = g.createLinearGradient(a, b, d, f); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); }
-  const B = [x0 * T, y0 * T, x0 * T + W, y0 * T + H], name = 'ground-' + id; map.addSource(name, { type: 'canvas', canvas: c, animate: false, coordinates: [lonlat(B[0], B[3]), lonlat(B[2], B[3]), lonlat(B[2], B[1]), lonlat(B[0], B[1])] });
+export const PICTURES = [{ id: 'univ', sq: [-9, -16, -6, -13] }, { id: 'zaid', sq: [-13, -17, -11, -15] }, { id: 'moulay', sq: [-11, -5, -9, -3] }];
+// The pictures are painted beforehand by build/groundpics.cjs from those squares: painting them here stopped phones for seconds.
+async function picture(map, { id, sq: [x0, y0, x1, y1] }) {
+  const T = 320, url = URL.createObjectURL(new Blob([await (await grab(`guide/ground-${id}.bin`)).arrayBuffer()], { type: 'image/webp' })), B = [x0 * T, y0 * T, (x1 + 1) * T, (y1 + 1) * T], name = 'ground-' + id; map.addSource(name, { type: 'image', url, coordinates: [lonlat(B[0], B[3]), lonlat(B[2], B[3]), lonlat(B[2], B[1]), lonlat(B[0], B[1])] });
   const L = map.getStyle().layers, next = L[L.findLastIndex(l => l.type === 'raster') + 1]?.id; map.addLayer({ id: name, type: 'raster', source: name, minzoom: 14, layout: { visibility: map.getLayoutProperty('sat', 'visibility') || 'visible' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.5, 1] } }, next);
   for (const p of ['raster-brightness-max', 'raster-saturation', 'raster-contrast']) { const v = map.getPaintProperty('sat', p); if (v !== undefined) map.setPaintProperty(name, p, v); }
   for (const f of ['setPaintProperty', 'setLayoutProperty']) { const set = map[f].bind(map); map[f] = (l, q, v, ...o) => { if (l === 'sat' && q !== 'raster-opacity') set(name, q, v, ...o); return set(l, q, v, ...o); }; }
 }
-const local = ([lo, la]) => [(lo - ORIGIN[0]) / 180 * PI * M0 * SHRINK, (Math.log(Math.tan(PI / 4 + la * PI / 360)) - Math.log(Math.tan(PI / 4 + ORIGIN[1] * PI / 360))) * M0 * SHRINK];
 
 // --- up close. x along the thing, z up; a tint's fourth number: 1 plain, 2 takes the colour of each piece, 3 shines at night, 4 blue light
 const c = (h, a = 1) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255].slice(0, 3).concat(a), tinted = (s, n, a) => { for (let i = n + 3; i < s.t.length; i += 4) s.t[i] = a; };
@@ -73,7 +53,7 @@ export function start(city, level) {
   const geo = () => shapes ||= Object.fromEntries(Object.entries(MAKE).map(([k, f]) => { const s = new Shape(); f(s); return [k, s.done()]; }));
   async function furnish(id) {
     const D = THINGS[id], all = [...D.lamps.filter((_, i) => i % 3 < 2)], X = [], Y = []; for (let i = 0; i < D.trees.length; i += 4) { X.push(D.trees[i]); Y.push(D.trees[i + 1]); } for (const r of D.rails) for (let i = 0; i < r.length; i += 2) { X.push(r[i]); Y.push(r[i + 1]); } for (let i = 0; i < D.lamps.length; i += 3) { X.push(D.lamps[i]); Y.push(D.lamps[i + 1]); }
-    const lo = L => L.reduce((a, b) => Math.min(a, b)) / 10, hi = L => L.reduce((a, b) => Math.max(a, b)) / 10, b = [lo(X) - 30, lo(Y) - 30, hi(X) + 30, hi(Y) + 30]; if (!await readEarth(level, ...b)) throw new Error('no relief');
+    const lo = L => L.reduce((a, b) => Math.min(a, b)) / 10, hi = L => L.reduce((a, b) => Math.max(a, b)) / 10, b = [lo(X) - 30, lo(Y) - 30, hi(X) + 30, hi(Y) + 30]; if (!await readEarth(level, ...b)) throw new Error('no relief'); await city.prep.rest();
     const S = geo(), g = new THREE.Group(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), O = new THREE.Vector3(), M = new THREE.Matrix4(), rows = (L, n) => { const o = []; for (let i = 0; i < L.length; i += n) o.push(L.slice(i, i + n)); return o; };
     const put = (kind, list, cast, paint) => { if (!list.length) return; const m = new THREE.InstancedMesh(S[kind], mats.solid ||= MAT(), list.length); list.forEach(([x, y, a, sx = 1, sz = sx, tilt = 0, up = .19], i) => { m.setMatrixAt(i, M.compose(V.set(x, y, earth(x, y) + up), Q.setFromEuler(E.set(0, tilt, a, 'ZYX')), O.set(sx, sz === sx ? sx : 1, sz))); if (paint) m.setColorAt(i, paint(i)); }); m.frustumCulled = false; m.matrixAutoUpdate = false; m.userData.kind = kind; g.add(m); if (cast) { const s = new THREE.InstancedMesh(S[kind], mats.cast ||= CAST(), list.length); s.instanceMatrix = m.instanceMatrix; s.frustumCulled = false; s.matrixAutoUpdate = false; s.renderOrder = -.5; s.userData.shadow = true; g.add(s); } return m; };
     const at3 = L => rows(L, 3).map(([x, y, a]) => [x / 10, y / 10, a / 100]), lamps = at3(D.lamps), C = new THREE.Color();
@@ -91,7 +71,7 @@ export function start(city, level) {
   const spots = Object.entries(THINGS).map(([id, D]) => [id, D.lamps[0] / 10, D.lamps[1] / 10]);
   return { update() {
     const e = city.eye, z = map.getZoom(), shade = city.city.shadows && U.shade.value > .03; if (z < 13.8) { for (const s of sets) s.g.visible = false; return; }
-    for (const p of PICTURES) { const [a, b, c_, d] = p.sq; if (Math.hypot(Math.max(0, a * 320 - e.x, e.x - c_ * 320 - 320), Math.max(0, b * 320 - e.y, e.y - d * 320 - 320)) < 1500) once('p' + p.id, () => picture(map, p, light)); }
+    for (const p of PICTURES) { const [a, b, c_, d] = p.sq; if (Math.hypot(Math.max(0, a * 320 - e.x, e.x - c_ * 320 - 320), Math.max(0, b * 320 - e.y, e.y - d * 320 - 320)) < 1500) once('p' + p.id, () => picture(map, p)); }
     for (const [id, x, y] of spots) if (Math.hypot(x - e.x, y - e.y) < 1300) once(id, () => furnish(id));
     for (const s of sets) { const d = Math.max(0, Math.hypot(s.x - e.x, s.y - e.y, e.z - s.ball.center.z) - s.r), on = d < (light ? 420 : 900) && city.frustum.intersectsSphere(s.ball); s.g.visible = on; if (on) for (const o of s.g.children) o.visible = o.userData.shadow ? shade && d < 350 : o.userData.pool ? state.night > .05 : d < ({ bench: 350, shrub: 450, post: 600, rail: 600 }[o.userData.kind] || 900); }
   } };

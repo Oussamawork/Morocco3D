@@ -198,6 +198,7 @@ export const builders = Object.fromEntries(Object.keys(CAMPUS).map(id => [id, ma
 export function takeOver(city, closeUp) {
   const C = city.city, spots = []; let seen = new WeakSet(), left = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]);
   // one campus per picture, and only those close by, so that nothing stalls
+  let tick = 0; const near = () => left.some(([, x, y]) => Math.hypot(x - city.eye.x, y - city.eye.y) < 2400 * city.q.lod);
   const settle = () => { const e = city.eye, i = left.findIndex(([, x, y]) => Math.hypot(x - e.x, y - e.y) < 2400 * city.q.lod); if (i < 0) return; const [[id, x, y]] = left.splice(i, 1), P = PLAN[id];
     for (const v of Object.values(P.b)) { const { p } = pairs(v); spots.push([x + p.reduce((s, q) => s + q[0], 0) / p.length, y + p.reduce((s, q) => s + q[1], 0) / p.length]); } seen = new WeakSet();
     city.closeups.push(closeUp(city, { id: 'faculty-' + id, x, y, gz: P.z }, { build: make(id), turn: 0, ball: CAMPUS[id].ball, reach: 700, long: 150, sink: 0 })); city.map.triggerRepaint(); };
@@ -211,6 +212,6 @@ export function takeOver(city, closeUp) {
   // the grounds: their module comes when someone is near enough to see paths
   const sites = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]), laid = new Map(); let busy = false, next = 0;
   const grounds = () => { const e = city.eye, z = city.map.getZoom(), far = ([id, x, y]) => Math.max(0, Math.hypot(x - e.x, y - e.y, PLAN[id].z - e.z) - CAMPUS[id].ball[0]), reach = 1100 * city.q.lod; for (const s of sites) { const o = laid.get(s[0]); if (o) { const d = far(s); o.G.visible = z > 13.5 && d < reach * 1.5; if (o.cars) o.cars.visible = d < 520; } }
-    if (busy || z < 14.5 || Date.now() < next) return; const s = sites.filter(q => !laid.has(q[0]) && far(q) < reach).sort((a, b) => far(a) - far(b))[0]; if (!s) return; busy = true; import('./campus-ground.js').then(m => m.lay(city, ...s)).then(o => { laid.set(s[0], o); }).catch(x => { console.warn('campus', s[0], x); next = Date.now() + 12000; }).finally(() => { busy = false; city.map.triggerRepaint(); }); };
-  city.closeups.push({ update: () => { grounds(); if (left.length) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
+    if (busy || z < 14.5 || Date.now() < next) return; const s = sites.filter(q => !laid.has(q[0]) && far(q) < reach).sort((a, b) => far(a) - far(b))[0]; if (!s || !city.prep.may()) return; busy = true; import('./campus-ground.js').then(m => m.lay(city, ...s)).then(o => { laid.set(s[0], o); }).catch(x => { console.warn('campus', s[0], x); next = Date.now() + 12000; }).finally(() => { busy = false; city.map.triggerRepaint(); }); };
+  city.closeups.push({ update: () => { grounds(); if (left.length && !(tick++ % 20) && near() && city.prep.may()) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
 }
