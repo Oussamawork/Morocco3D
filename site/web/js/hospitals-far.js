@@ -18,6 +18,9 @@ export const inHospital = (x, y) => SITES.some(s => { s.o ||= toLocal(...s.at); 
 const pad = (z, i, poly = SITES[i].poly) => ({ pad: [{ z, soft: 18, poly }], clear: [SITES[i].poly], sink: 0 });
 export const IBNSINA = { turn: SINA, z: 64, h: 150, ball: [190, 75], reach: 900, long: 110, load: load('buildIbnSina'), ...pad(63.9, 0, LAWN.map(sina)) };
 export const HM6 = { ...pad(0, 1), turn: HMVI, z: 55.5, h: 120, ball: [170, 50], reach: 900, long: 250, load: load('buildHM6'), pad: [[63, rect(-92, 33, -62, 3)], [59, rect(144, 206, -60, 56)]].map(([z, p]) => ({ z, soft: 18, poly: p.map(hmvi) })) };
+// The older hospitals: the map's own buildings stay, and the detailed module adds their walls in front. [ground, height, radius, zoom on arrival, bearing on arrival]
+export const OLDER = { zaid: [42.9, 15, 170, 17, 300], enfants: [49, 15, 130, 17, 330], maternite: [47, 20, 70, 17.2, 330], specialites: [53, 15, 110, 17.2, 150], moulayyoussef: [27.5, 19, 120, 17.2, 307] };
+export const olderOnes = Object.entries(OLDER).map(([id, [z, h, r, land, face]]) => ({ id, z, h, land, face, turn: 0, sink: 0, ball: [r, 12], reach: 700, long: r * .6, load: load(id), build: THREE => ({ group: new THREE.Group(), update() {} }) }));
 // the roof that flows out of the tower's front, turns and climbs the heart centre: u across it (0 inside, 1 outside), t along it
 const bend = q => q >= 1 ? 0 : 1 - Math.sqrt(1 - (1 - q) ** 2);
 export function flow(u, t, lift = 1) { const b = 33.6 + 59.2 * u, a = 56 + 39 * u, th = t * Math.PI / 2, L = 1.57 * Math.sqrt((a * a + b * b) / 2); return [21.9 + a * Math.sin(th), DECK + lift * 34 * bend(L * t / 30) + 24.5 * bend(L * (1 - t) / 24), 70 - b * Math.cos(th)]; }

@@ -20,7 +20,7 @@ import { farAgdal, inAgdal, AGDAL } from './agdal-far.js';
 import { farPolice, POLICE } from './police-far.js';
 import { farParliament, PARLIAMENT } from './parliament-far.js';
 import { farAirport, AIRPORT } from './airport-far.js';
-import { farIbnSina, IBNSINA, farHM6, HM6 } from './hospitals-far.js';
+import { farIbnSina, IBNSINA, farHM6, HM6, olderOnes } from './hospitals-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -89,6 +89,7 @@ LANDMARKS.find(l => l.id === 'police').face = 168;
 LANDMARKS.find(l => l.id === 'airport').face = 335;
 LANDMARKS.find(l => l.id === 'parlement').face = 248;
 LANDMARKS.find(l => l.id === 'ibnsina').face = 160; LANDMARKS.find(l => l.id === 'hm6').face = 100;
+for (const o of olderOnes) { DETAIL[o.id] = o; LAND[o.id] = o.land; Object.assign(LANDMARKS.find(l => l.id === o.id), { land: o.land, face: o.face }); }
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
