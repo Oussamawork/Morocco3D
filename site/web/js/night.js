@@ -7,12 +7,15 @@ import { U, LIGHT } from './city.js';
 import { grab, net } from './packs.js';
 import { policeLamps } from './police-far.js';
 import { mmviLamps } from './mmvi-far.js';
+import { parkLamps } from './theatre-park.js';
 import { mosqueLamps } from './assounna-far.js';
+import { chellahLamps } from './chellah-far.js';
 import { agdalLamps } from './agdal-far.js';
 import { airportLamps } from './airport-far.js';
 import { gareLamps, gareTop } from './gare-far.js';
 import { kamraLamps } from './kamra-far.js';
 import { marinaLamps, marinaTop } from './marina-far.js';
+import { kasbahLamps } from './kasbah.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
 const N = 7;                                                         // numbers per lamp: x, y, z of the head, direction from the pole to the road, kind, white or warm
@@ -24,7 +27,7 @@ const able = gl => gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 
 export class Night {
   constructor(city) {
-    this.c = city; this.own = new Map([['police', policeLamps()], ['agdal', agdalLamps()], ['airport', airportLamps()], ['gare', gareLamps()], ['kamra', kamraLamps()], ['marina', marinaLamps()], ['mmvi', mmviLamps()], ['assounna', mosqueLamps()]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
+    this.c = city; this.own = new Map([['police', policeLamps()], ['agdal', agdalLamps()], ['airport', airportLamps()], ['gare', gareLamps()], ['kamra', kamraLamps()], ['marina', marinaLamps()], ['mmvi', mmviLamps()], ['assounna', mosqueLamps()], ...kasbahLamps().map((l, i) => ['kasbah' + i, l]), ['chellah', chellahLamps()], ['park', parkLamps()]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
     this.weak = city.q.light || city.q.lod < .5; this.able = !!able(city.r.getContext());
     this.heads(); this.poles(); this.maps(); this.floor(); this.build(); this.small();
   }

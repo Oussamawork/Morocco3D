@@ -2,15 +2,11 @@
 // Metres, x = east, y = height above the sea, z = south, from -6.8216, 34.0062. Walls, towers and tombs stand on their mapped outlines (OpenStreetMap, ODbL).
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms, mix, clamp } from './shapes.js';
+import { ground, WALL, WALK, PATHS, TOMBS, YARDS, WOODS, LAMPS, within, off } from './chellah-far.js';
+export { ground, WALL };
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-// ground height every 20 m, from the map's own height tiles: 25 columns from 240 m west, 20 rows from 100 m south, two letters each, in 5 cm
-const HIGH = 'JTJTJSJPJEIzIcI5HQGRFIE2CpBnAxARA49zA7ALAbApB2B5B1JPJQJQJQJIJ6IoIMHlGpFgEPD7BxAxAJ9o9a9c9nA2AIAZAgAiJJJMJNJNJGJ7ItIUHwH6FzEiDMC7B1AF9d9J9E9H9V9lA3ACAHJ8JBJEJFJCJ6IuIXI2HFGAEuDWCFB7AG9Y968u8q909D9T9d9jIvIyJ2J5J5J2ItIXI4HJGGF2DcCKBDAJ9W8x8d8S8X8f8r9198IcIiInIsItIqIjIPHyHFGEF2DeCNBDAJ9V8s8S8B888A8G8N8TIGINIUIbIcIbIVIDHnH6G8EzDdCNBEAK9W8r8N7z7q7l7k7l7nHrI0I8IEIIIJIFHxHXGsFyEtDZCMBHAO9Z8u8M7t7d7R7I7B76HSHZHhHpHtHuHqHbHFGcFjEhDSCJBHAP9d908R7v7Z7G6z6m6bH2H8HFHOHSHTHQHDGtGJFTETDLCGBIAT9j978Y807Z7A6m6T6CGdGgGlGsGyH1GxGkGRFvF9EDDBCDBKAa9t9H8h897e7B6j6I5uGKGJGKGNGRGUGSGHFzFVEpE0D4CBBMAgA29S8t8L7p7J6l6E5kG7FzFuFtFuFvFvFlFWF5EUDmCwC9BPAmAC9e958X817S6q6D5dG6FnFbFUFPFMFKFBEzEeE7DUCmC5BRArAJ9m9G8k8C7a6w6F5bGFFoFSFBEzEqEjEaEPE7DgD9CYByBQAtAO9t9O8s8J7h706H5aGUFvFQExEdEME9DyDnDYDCCnCIBoBLAtAR9z9U8y8P7m746I5YGwGJFgF4EYE6DlDUDFCzCgCLBvBWB8AkAL9v9R8v8M7k736G5UHTGoG5FLEfE3DYD9CnCUCBBrBWBBArAWAB9n9J8n8G7e6z6B5OI5HQGeFnF0EEDYCyCSC4BhBLB2AkAUAE9w9Z978b857V6q625EIhI3HJGTFaEiDtDBCWBxBSB1AgANA59o9V9B8k8G7l7B6Y5l50';
-const digit = c => c < 58 ? c - 48 : c < 91 ? c - 55 : c - 61, foot = (i, j) => { const k = (clamp(j, 0, 19) * 25 + clamp(i, 0, 24)) * 2; return (digit(HIGH.charCodeAt(k)) * 62 + digit(HIGH.charCodeAt(k + 1))) / 20; };
-export const ground = (e, n) => { const a = (e + 240) / 20, b = (n + 100) / 20, i = Math.floor(a), j = Math.floor(b); return mix(mix(foot(i, j), foot(i + 1, j), a - i), mix(foot(i, j + 1), foot(i + 1, j + 1), a - i), b - j); };
-
-// enclosure, clockwise from the west corner, and its towers as [east, north, width, depth, angle of the wall]
-export const WALL = [[-184, 92.5], [-154, 117], [-76.8, 165.2], [45.4, 229.8], [85, 244.2], [209, 119.9], [96.4, -35.2], [11, -57.5]];
+// towers as [east, north, width, depth, angle of the wall]
 const TOWERS = [[10.5, -59.5, 5.2, 4.4, 14], [55.4, -47.9, 5.2, 3.4, 14], [97.4, -37, 5.1, 4.8, 35], [155.9, 42.9, 4.7, 4.2, 54], [184.1, 81.7, 5.2, 4.2, 54], [211, 119.8, 5.1, 4.8, 53], [180.1, 151.5, 4.5, 4.2, 135], [149.2, 182.8, 5.7, 5.6, 135], [116.9, 214.3, 4.5, 3.6, 135], [85, 245.2, 5, 4.6, 170], [42.5, 230.3, 4.8, 3.4, 27], [2.6, 209.5, 4.9, 3.6, 28], [-36.5, 188.7, 4.3, 3.6, 28], [-75.8, 168.1, 4.6, 3.8, 33], [-115.4, 143.8, 4.5, 3.6, 31], [-153, 121, 4.8, 4.4, 38], [-185.4, 92.3, 5.8, 5.3, 39], [-108.2, 32.6, 4.2, 3.4, 141], [-79, 9.4, 4.1, 4.1, 142], [-49.9, -13.2, 4.2, 4.1, 142], [-20.4, -35.8, 4.2, 3.8, 142]];
 const GATE = { at: [-147, 64.6], face: 218 };   // middle of the front, and the compass direction it faces
 
@@ -187,31 +183,69 @@ function tomb(THREE, K, near) {
 
 // --- Sala, the Roman town. a runs along the paved main street to the north-east, b to its left; the parts are placed from photographs and the satellite picture.
 const TOWN = (a, b) => [75 + a * .79 - b * .613, 85 + a * .613 + b * .79], STREET = Math.atan2(.613, .79);
+const FLOORS = [], FEET = [];   // feet of the Roman walls, for the shade painted on the ground
 function town(THREE, K, S, near, tex) {
-  const M = [], ruin = (a0, b0, a1, b1, h, t = .6, k = 0) => { const L = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(L / (near ? 1.3 : 6))), r = STREET + Math.atan2(b1 - b0, a1 - a0); for (let i = 0; i < n; i++) { if (h < 2 && hash(i * 7 + a0, b0 * 3) < .06) continue; const f = (i + .5) / n, [e, m] = TOWN(mix(a0, a1, f), mix(b0, b1, f)), q = hash(i + a0 * 3, b0 + k), y = h * (.86 + .22 * Math.sin((i + a0) * .55 + b0) + .14 * q) * (q < .07 ? .5 : 1), g = hash(i, b0 + a1), c = (.84 + hash(i, a0) * .2) * (1 - g * .12); K.put('stone', K.box(L / n + .03, y + 1, t * (.92 + q * .2)), { x: e, y: ground(e, m) - 1, z: -m, ry: r, c: new THREE.Color(c, c * (.98 + g * .05), c * (.94 + g * .2)) }); } };
-  const room = (a0, b0, a1, b1, h) => { ruin(a0, b0, a1, b0, h); ruin(a0, b1, a1, b1, h); ruin(a0, b0, a0, b1, h); ruin(a1, b0, a1, b1, h); };
+  FEET.length = FLOORS.length = 0;
+  const M = [], ruin = (a0, b0, a1, b1, h, t = .6, k = 0) => { h *= h < 1.2 ? 1.4 : 1.12; FEET.push([TOWN(a0, b0), TOWN(a1, b1), t]); const L = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(L / (near ? 1.3 : 6))), r = STREET + Math.atan2(b1 - b0, a1 - a0); for (let i = 0; i < n; i++) { if (h < 2 && hash(i * 7 + a0, b0 * 3) < .06) continue; const f = (i + .5) / n, [e, m] = TOWN(mix(a0, a1, f), mix(b0, b1, f)), q = hash(i + a0 * 3, b0 + k), y = h * (.86 + .22 * Math.sin((i + a0) * .55 + b0) + .14 * q) * (q < .07 ? .5 : 1), g = hash(i, b0 + a1), c = (.84 + hash(i, a0) * .2) * (1 - g * .12); K.put('stone', K.box(L / n + .03, y + 1, t * (.92 + q * .2)), { x: e, y: ground(e, m) - 1, z: -m, ry: r, c: new THREE.Color(c, c * (.98 + g * .05), c * (.94 + g * .2)) }); } };
+  const room = (a0, b0, a1, b1, h) => { FLOORS.push([[a0, b0], [a1, b0], [a1, b1], [a0, b1]].flatMap(p => TOWN(...p))); ruin(a0, b0, a1, b0, h); ruin(a0, b1, a1, b1, h); ruin(a0, b0, a0, b1, h); ruin(a1, b0, a1, b1, h); };
   const pave = (a0, a1, w) => { const n = Math.ceil((a1 - a0) / 5), rows = []; for (let i = 0; i <= n; i++) { const a = mix(a0, a1, i / n), v = w(a); rows.push(Array.from({ length: 5 }, (_, j) => { const b = mix(v[0], v[1], j / 4), [e, m] = TOWN(a, b); return [e, ground(e, m) + .14, -m, a, b]; })); } K.put('slabs', sheet(THREE, rows, true)); };
   const column = (a, b, h) => { const [e, m] = TOWN(a, b); M.push([e, ground(e, m) - .1, -m, 1, h, hash(a, b) * 6, [1, .97 - hash(a) * .06, .9]]); };
   pave(0, 84, () => [-2.4, 2.4]); pave(84, 111, a => [-6 - (a - 84) * .1, 9 + (a - 84) * .16]);                                        // street and forum
   ruin(28, 5.6, 74, 5.6, 2.6, 1.1); ruin(28, 31, 74, 31, 1.3, .9); ruin(28, 5.6, 28, 31, 1.7, .9); ruin(74, 5.6, 74, 31, 1.5, .9); ruin(28, 18, 74, 18, 1, .8); for (const a of [40, 47.5, 55, 62]) ruin(a, 20, a, 31, 1, .7);   // capitol, 46 x 26 m, on two terraces
   for (let i = 0; i <= 9; i++) ruin(28.4 + i * 5.05, 2.9, 28.4 + i * 5.05, 5.4, 1.9, .7);                                             // nine vaulted shops under it
   if (near) for (const i of [1, 2, 5]) { const [e, m] = TOWN(30.9 + i * 5.05, 4.4), g = K.plate(ring([[2.2, 0], ...Array.from({ length: 9 }, (_, j) => [2.2 * Math.cos(j * Math.PI / 8), 2.2 * Math.sin(j * Math.PI / 8)]), [-2.2, 0]], [[1.75, 0], ...Array.from({ length: 9 }, (_, j) => [1.75 * Math.cos(j * Math.PI / 8), 1.75 * Math.sin(j * Math.PI / 8)]), [-1.75, 0]]), [], 2.4); K.put('stone', g, { x: e, y: ground(e, m) + .7, z: -m + .4, ry: STREET, c: 0xe8c8ae }); }
-  for (let i = 0; i < 12; i++) if (hash(i, 71) > .2) column(29 + i * 4, 9.2, i === 8 ? 3.4 : .5 + hash(i, 5) * .9);
+  for (let i = 0; i < 12; i++) if (hash(i, 71) > .2) column(29 + i * 4, 9.2, i === 8 ? 3.4 : .8 + hash(i, 5) * 1.3);
   for (const [a, b] of [[79, -4], [79, 4], [82.4, -4], [82.4, 4]]) { ruin(a - 1, b, a + 1, b, 1.5, 2); }                                 // footings of the triumphal arch
   ruin(86, 11.4, 110, 14.2, 2.2, .9); for (let i = 0; i < 8; i++) { const [e, m] = TOWN(87 + i * 2.8, 9 + i * .42); if (hash(i, 3) > .15) K.put('stone', K.box(.75, 1 + hash(i, 6) * .6, .75), { x: e, y: ground(e, m), z: -m, ry: STREET, c: i % 3 ? 0xf2d0b4 : 0xf4efe6 }); }   // forum wall with statue bases
-  room(40, -22, 72, -4, 1.1); ruin(61, -22, 61, -4, 1); for (let i = 0; i < 6; i++) for (const b of [-9.5, -16.5]) column(43 + i * 3.2, b, .4 + hash(i, b) * 1.1);   // curia and basilica, 32 x 19 m
+  const steps = (a, b, w, n, along, up = .2) => { for (let i = 0; i < n; i++) { const [e, m] = TOWN(a + (along ? 0 : i * .42), b + (along ? i * .42 : 0)); K.put('stone', K.box(along ? w : .44, 1 + (i + 1) * up, along ? .44 : w), { x: e, y: ground(e, m) - 1, z: -m, ry: STREET, c: i % 2 ? 0xe9dcc8 : 0xfff4e2 }); } };
+  steps(76.4, 3.2, 3.6, 7, 1); steps(25.6, 3.2, 2.6, 6, 1); steps(84, 0, 4.8, 3, 0, .13); steps(36, -3.6, 3, 4, 1, .16); for (let i = 0; i < 9; i++) if (i !== 4) column(86.5 + i * 2.7, -6.6, .5 + hash(i, 44) * 1.5);   // flights up to the temple terrace; the forum's porch
+  room(40, -22, 72, -4, 1.1); ruin(61, -22, 61, -4, 1); for (let i = 0; i < 6; i++) for (const b of [-9.5, -16.5]) column(43 + i * 3.2, b, .7 + hash(i, b) * 1.5);   // curia and basilica, 32 x 19 m
   room(85, -16, 109, -9, 1.3); for (let i = 1; i < 6; i++) ruin(85 + i * 4, -16, 85 + i * 4, -9, 1.1);                                // six lower shops
   room(4, -21, 24, -5, 1.4); ruin(4, -13, 24, -13, 1.2); ruin(11, -21, 11, -5, 1.2); ruin(18, -13, 18, -5, 1.2);                     // baths
   for (const [a0, b0, a1, b1] of [[-4, 6, 8, 15], [8, 6, 20, 15], [-2, 17, 9, 28], [11, 17, 24, 30], [30, 34, 44, 44], [48, 34, 66, 45], [80, 18, 94, 27]]) { room(a0, b0, a1, b1, .75); if (near) { ruin((a0 + a1) / 2, b0, (a0 + a1) / 2, b1, .6); ruin(a0, (b0 + b1) / 2, (a0 + a1) / 2, (b0 + b1) / 2, .55); } }
   { const [e, m] = TOWN(25, 8.5); K.put('stone', K.lathe([[1.9, -.6], [2.6, -.6], [2.6, .8], [1.9, .8], [1.9, -.6]], 8), { x: e, y: ground(e, m), z: -m }); }   // eight-sided fountain
   if (near) for (let i = 0; i < 90; i++) { const [e, m] = TOWN(-6 + hash(i, 1) * 116, -22 + hash(i, 2) * 56), k = .2 + hash(i, 3) ** 2 * .5; K.put('stone', K.box(k * 1.5, k, k), { x: e, y: ground(e, m) - .1, z: -m, ry: hash(i, 4) * 6 }); }   // fallen blocks
-  S.add(K.done('stone'), S.mat({ map: tex.blocks }, 'vec3(1.,.72,.44)*.22'), 'town'); S.many(K.lathe([[0, 0], [.62, 0], [.62, .06], [.46, .1], [.42, 1], [0, 1]], near ? 14 : 7), S.mat({ map: tex.blocks, vertexColors: false }, 'vec3(1.,.72,.44)*.3'), 'town-columns', M);
+  S.add(K.done('stone'), S.mat({ map: tex.blocks }, 'vec3(1.,.72,.44)*.22'), 'town'); S.many(K.lathe([[0, 0], [.78, 0], [.78, .06], [.58, .1], [.53, 1], [0, 1]], near ? 14 : 7), S.mat({ map: tex.blocks, vertexColors: false }, 'vec3(1.,.72,.44)*.3'), 'town-columns', M);
   const slabs = canvas(THREE, 256, 256, (g, W) => { g.fillStyle = '#7f8a5c'; g.fillRect(0, 0, W, W); for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) { const k = .86 + hash(i, j) * .24, x = i * 42.7 + (j % 2) * 20, y = j * 36.6, t = hash(j, i + 5); for (const o of [0, -W]) { g.fillStyle = rgb(t > .75 ? [186, 160, 134] : [158, 154, 144], k); g.beginPath(); g.moveTo(x + o + 3 + t * 5, y + 2); g.lineTo(x + o + 39 - t * 4, y + 3 + t * 3); g.lineTo(x + o + 40, y + 31 - t * 4); g.lineTo(x + o + 20, y + 35); g.lineTo(x + o + 2, y + 32 - t * 3); g.fill(); } } }, [5, 5]);
-  S.add(K.done('slabs'), S.mat({ map: slabs, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,.76,.5)*.14'), 'paving').renderOrder = -1.9;
+  S.add(K.done('slabs'), S.lay({ map: slabs }, 'vec3(1.,.76,.5)*.14'), 'paving').renderOrder = -1.9;
 }
 
-// --- the white tombs in the garden, at their mapped places: [east, north, width, depth, angle, dome]
-const TOMBS = [[49.4, 29.2, 5, 4.7, 45, 1], [57.5, 19.8, 3.7, 3.9, 45, 1], [74.8, 11.9, 10, 7.4, -28, 2], [69.3, 45, 4.5, 4.2, 25, 1], [81.2, -9.8, 5.6, 4.5, 36, 1]];
+// --- the ground inside the walls and round them: painted from the mapped paths and yards, soft at its edge, so that it runs into the satellite picture
+const CARS = [-360, 33, -360, 26, -318, 28, -297, 30, -260, 36, -238, 42, -262, 62, -283, 77, -326, 66], FIELD = [[-10, -26], [70, -27], [114, -20], [118, 26], [96, 46], [20, 48], [-8, 32]].map(p => TOWN(...p)), LOOP = [-264, 20, -243, 24, -204, 39, -172, 53, -166, 53, -160, 49, -158, 44, -161, 35, -167, 32, -212, 29, -243, 23.4];
+const ROWS = [[34.5, -352, -262], [44.5, -345, -250], [50, -340, -250], [60, -328, -264]];   // car park: [north, from, to]
+function land(THREE, K, S, near) {
+  const draw = (e0, n0, W, H, s) => (g, w, h) => {
+    const line = (q, d, c, a = 1) => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = d; g.beginPath(); for (let i = 0; i < q.length; i += 2) g[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); g.stroke(); g.globalAlpha = 1; }, area = (q, c, soft = 0, a = 1) => { g.fillStyle = c; g.globalAlpha = a; g.beginPath(); for (let i = 0; i < q.length; i += 2) g[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); g.closePath(); g.fill(); g.globalAlpha = 1; for (let i = 1; i <= soft; i++) line([...q, q[0], q[1]], i * 2.2, c, a * .35); };
+    const blots = (n, from, to, cols, a, k = 0, ok) => { g.globalAlpha = a; for (let i = 0; i < n; i++) { const e = e0 + hash(i, k + 1) * W, m = n0 + hash(i, k + 2) * H; if (ok && !ok(e, m)) continue; g.fillStyle = cols[i % cols.length]; const q = mix(from, to, hash(i, k + 3)); g.beginPath(); g.ellipse(e, m, q, q * (.4 + hash(i, k + 4) * .5), hash(i, k + 5) * 3, 0, TAU); g.fill(); } g.globalAlpha = 1; };
+    const ring = [...WALL.flat(), ...WALL[0]], M = W * H / 182400, field = FIELD.flat(), P = PATHS.length; g.setTransform(s, 0, 0, -s, -e0 * s, (n0 + H) * s); g.lineJoin = g.lineCap = 'round';
+    g.fillStyle = '#62773f'; g.fillRect(e0, n0, W, H); blots(1500 * M, 2, 8, ['#5b7038', '#84884a', '#627a3c', '#978f58'], .22);
+    for (const q of WOODS) area(q, '#49522c', 3, .75); area(field, '#a59a68', 5, .8); blots(900 * M, 1, 4.5, ['#8b8c4e', '#c0ad80', '#a08a5e', '#748044'], .35, 10, (e, m) => within(field, e, m));
+    line(ring, 15, '#98865c', .28); line(ring, 9, '#b39a70', .55); area([84, 50, 124, 112, 172, 76, 130, 12, 90, 22], '#b8a078', 3, .6);
+    YARDS.forEach((q, i) => area(q, i === 5 ? '#d2c3a6' : '#d9cdb5', 1)); g.save(); g.beginPath(); for (const k of [0, 5]) YARDS[k].forEach((v, i, q) => i % 2 || g[i ? 'lineTo' : 'moveTo'](v, q[i + 1])); g.clip(); for (let i = -80; i < 130; i += 2.4) { line([-270, i - 78, -130, i + 32], .14, '#9a876a', .55); line([-270 + i * 1.3, 120, -170 + i * 1.3, -7], .14, '#9a876a', .55); } g.restore();
+    line(LOOP, 8.4, '#e4dccb'); line(LOOP, 7.4, '#8a867e');
+    for (const q of FLOORS) area(q, '#b7a583', 0, .75);
+    g.save(); g.beginPath(); g.rect(e0, n0, W, H); FIELD.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.closePath(); g.clip('evenodd');   // the paths end at the ruins
+    PATHS.forEach(([d, ...q], i) => { line(q, d + 1.1, i < P - 4 ? '#8d7a55' : '#8f8257', .6); line(q, d, i < P - 4 ? '#ceb490' : '#c0a67d'); }); g.restore();
+    area(CARS, '#918d85', 1); line([...CARS, CARS[0], CARS[1]], .5, '#e6dfcf'); for (const [n, a, b] of ROWS) for (let e = a; e <= b; e += 2.7) if (within(CARS, e, n - 2) && within(CARS, e, n + 2)) line([e, n - 2.4, e, n + 2.4], .16, '#f1ece0');
+    for (const [a, b, t] of FEET) line([a[0] + .5, a[1] - .5, b[0] + .5, b[1] - .5], t + 1.5, '#3a2f1c', .3); for (const [e, n, d] of TOMBS) { g.globalAlpha = .6; g.fillStyle = '#cfc0a0'; g.beginPath(); g.arc(e, n, d * .5 + 3, 0, TAU); g.fill(); }
+    blots(9000 * M, .15, .6, ['#3f4a22', '#c9bd8c', '#8c9a55', '#6a5b3a'], .3, 20);
+    // soft edge: a tiny picture of the outline, drawn large
+    const m = document.createElement('canvas'), R = 10, o = 40; m.width = (W + o * 2) / R; m.height = (H + o * 2) / R; const c = m.getContext('2d'); c.setTransform(1 / R, 0, 0, -1 / R, (o - e0) / R, (n0 + H + o) / R); c.lineJoin = c.lineCap = 'round';
+    for (const [q, d, closed] of [[WALL.flat(), 56, 1], [YARDS[5], 9, 1], [CARS, 7, 1], [LOOP, 16], [[-236, 32, -262, 42], 26]]) { c.lineWidth = d; c.beginPath(); for (let i = 0; i < q.length; i += 2) c[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); if (closed) { c.closePath(); c.fill(); } c.stroke(); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.imageSmoothingQuality = 'high'; g.drawImage(m, -o * s, -o * s, (W + o * 2) * s, (H + o * 2) * s); g.globalCompositeOperation = 'source-over';
+  };
+  for (const [e0, n0, W, H, s] of [[-240, -100, 480, 380, near ? 4 : 2], [-380, 0, 140, 100, near ? 5 : 2]]) {
+    const t = near ? 10 : 20, rows = []; for (let n = n0; n <= n0 + H; n += t) rows.push(Array.from({ length: W / t + 1 }, (_, i) => { const e = e0 + i * t; return [e, ground(e, n) + .07, -n, (e - e0) / W, (n - n0) / H]; }));
+    K.put('land' + e0, sheet(THREE, rows, false)); S.add(K.done('land' + e0), S.lay({ map: canvas(THREE, W * s, H * s, draw(e0, n0, W, H, s)), }, 'vec3(1.,.85,.6)*.05', 1), 'land').renderOrder = -2;
+  }
+  // parked cars, and lanterns on the walk and in front of the gate
+  const cars = [], posts = []; for (const [n, a, b] of ROWS) for (let e = a + 1.35, i = 0; e < b; e += 2.7, i++) if (hash(i, n) < (near ? .5 : .3) && within(CARS, e - 1.4, n - 2.6) && within(CARS, e + 1.4, n + 2.6)) cars.push([e, ground(e, n) + .1, -n, 1, 1, Math.PI / 2 * (hash(i, n + 1) > .5 ? 1 : -1), [[.92, .92, .9], [.3, .32, .35], [.62, .64, .66], [.55, .12, .1], [.14, .25, .42]][Math.floor(hash(i, n + 2) * 5)]]);
+  K.put('car', K.box(4.3, .62, 1.75), { y: .28 }); K.put('car', prism(THREE, [[-1.45, .8], [1.1, .8], [1.1, -.8], [-1.45, -.8]], .9, 1.45, [[-1.05, .66], [.5, .66], [.5, -.66], [-1.05, -.66]]), { c: 0x2b3138 }); for (const x of [-1.35, 1.35]) K.put('car', K.box(.62, .6, 1.8), { x, c: 0x1b1b1c }); S.many(K.done('car'), S.mat({ roughness: .4 }), 'cars', cars);
+  for (const [e, n] of LAMPS) posts.push([e, ground(e, n), -n]);
+  for (const [x, y, z] of posts) { K.put('post', K.lathe([[.14, 0], [.14, .3], [.06, .5], [.05, 3.3], [.2, 3.4], [.2, 3.9], [0, 4.1]], 6), { x, y, z }); K.put('glow', new THREE.BoxGeometry(.3, .42, .3).toNonIndexed(), { x, y: y + 3.65, z }); } S.add(K.done('post'), S.mat({ color: 0x3a3a38 }), 'lantern-posts'); S.lamp(K.done('glow'), 0xffd9a0);
+}
+
+// --- the garden
 function garden(THREE, K, S, near) {
   TOMBS.forEach(([e, n, w, d, a, t]) => {
     const r = a * Math.PI / 180, y = ground(e, n) + .2, o = (dx = 0, dy = 0, dz = 0) => ({ x: e + dx * Math.cos(r) + dz * Math.sin(r), y: y + dy, z: -n - dx * Math.sin(r) + dz * Math.cos(r), ry: r }), h = t > 1 ? 3.6 : 3, R = Math.min(w, d) * (t > 1 ? .34 : .42);
@@ -229,20 +263,28 @@ function garden(THREE, K, S, near) {
   // pool of the sacred eels
   { const y = ground(91.5, -2.5) + .15; K.put('clay', K.box(6.4, 1, 5.4), { x: 91.5, y: y - .8, z: 2.8, ry: .35, c: 0xe8cdb4 }); K.put('water', K.box(5.4, .03, 4.4), { x: 91.5, y: y + .2, z: 2.8, ry: .35 }); }
   // garden walk from the gate down to the sanctuary: low walls, clipped hedges, flowers
-  const WALK = [[-134, 74], [-122, 71], [-85, 78], [-62, 70], [-12, 62], [24, 63], [51, 64], [57, 62], [84, 43]], rows = [], green = [], bloom = []; let gone = 0;
+  const rows = [], green = [], bloom = []; let gone = 0;
   for (let i = 0; i + 1 < WALK.length; i++) { const [a, b] = [WALK[i], WALK[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 4), de = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L; for (let j = 0; j < n + (i === WALK.length - 2 ? 1 : 0); j++) { const s = j / n * L, e = a[0] + de * s, m = a[1] + dn * s; rows.push([-1.6, 0, 1.6].map(q => [e - dn * q, ground(e - dn * q, m + de * q) + .16, -(m + de * q), q, gone + s])); for (const q of [-2.5, 2.5]) for (let c = 0; c < (near ? 3 : 1); c++) { const u = s + c * 1.4, x = a[0] + de * u - dn * (q + hash(u, q) * .5), z = a[1] + dn * u + de * (q + hash(u, q + 9) * .5), k = .6 + hash(u, i) * .55, f = hash(u + i, q) > .82; (f ? bloom : green).push([x, ground(x, z) + .1, -z, k, k * (f ? .9 : .8), u, f ? [[.86, .22, .5], [.95, .5, .18], [.78, .3, .75], [.96, .9, .85]][Math.floor(hash(u) * 4)] : [.75 + hash(u, 3) * .3, 1, .8]]); } } gone += L; }
   K.put('path', sheet(THREE, rows, true)); if (near) for (let i = 0; i < 170; i++) { const e = 30 + hash(i, 1) * 65, n = -28 + hash(i, 2) * 85; if (TOMBS.some(t => Math.hypot(t[0] - e, t[1] - n) < 7) || Math.hypot(e - 55, n + 3) < 8 || Math.hypot(e - 91, n + 2) < 5 || e > 86 && n > 20) continue; const k = .5 + hash(i, 3) * .9, f = hash(i, 4) > .88; (f ? bloom : green).push([e, ground(e, n), -n, k, k * .85, i, f ? [.88, .25 + hash(i) * .3, .5] : [.7 + hash(i, 5) * .3, .95, .75]]); }
+  // scrub on the slopes outside the walls and along the edge of the woods
+  const ringed = [...WALL, WALL[0]]; for (let i = 0; i < (near ? 1500 : 300); i++) { const e = -215 + hash(i, 31) * 455, n = -88 + hash(i, 32) * 360, d = off(ringed, e, n), inside = within(WALL.flat(), e, n); if (d < 4 || d > 34 && !inside || inside && !WOODS.some(w => within(w, e, n)) || within(YARDS[5], e, n) || PATHS.some(([w, ...q]) => off(q.reduce((l, v, j) => (j & 1 ? l[l.length - 1].push(v) : l.push([v]), l), []), e, n) < w / 2 + 1.2)) continue; const k = .35 + hash(i, 33) ** 2 * 1.1; green.push([e, ground(e, n), -n, k, k * .75, i, [.8 + hash(i, 34) * .5, .95 + hash(i, 35) * .15, .62]]); }
   const bush = new THREE.IcosahedronGeometry(1, near ? 1 : 0), bp = bush.attributes.position; for (let i = 0; i < bp.count; i++) { const k = 1 + .22 * Math.sin(bp.getX(i) * 9 + bp.getY(i) * 13 + bp.getZ(i) * 7); bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k + .5, bp.getZ(i) * k); } bush.computeVertexNormals();
   S.many(bush, S.mat({ vertexColors: false, color: 0x55703a }, 'vec3(.8,.9,.5)*.12'), 'bushes', green, 0); S.many(bush, S.mat({ vertexColors: false, color: 0xffffff }, 'vec3(1.,.8,.7)*.12'), 'flowers', bloom, 0);
   palms(THREE, K, S, [[-100, 66], [-70, 86], [-38, 58], [-22, 74], [8, 55], [33, 72], [64, 74], [70, 30], [88, 24], [62, 4], [96, -14], [40, 46], [44, 90], [150, 78], [163, 96], [126, 34], [-128, 100], [30, 30]].map(([e, n], i) => [e, ground(e, n), -n, .75 + hash(i, 8) * .35]));
-  const M = (b, o, f) => { if (K.bins[b]) S.add(K.done(b), S.mat(o, f), 'garden-' + b); }, lime = 'vec3(1.,.82,.58)*.26'; M('white', { color: 0xf6f3ea }, lime); M('cream', { color: 0xf3ead2 }, lime); M('green', { color: 0x2d7a55, roughness: .5 }, lime); M('clay', { color: 0xb98a66 }, lime); M('bath', { color: 0xcdb394 }, 'vec3(1.,.72,.44)*.24'); M('wood', { color: 0x6b3a22 }, lime); M('dark', { color: 0x4d6f66 }); M('water', { color: 0x46705f, roughness: .1 }, 'vec3(.4,.8,.7)*.2'); M('path', { color: 0xc8a888, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,.76,.5)*.2');
+  const M = (b, o, f) => { if (K.bins[b]) S.add(K.done(b), S.mat(o, f), 'garden-' + b); }, lime = 'vec3(1.,.82,.58)*.26'; M('white', { color: 0xf6f3ea }, lime); M('cream', { color: 0xf3ead2 }, lime); M('green', { color: 0x2d7a55, roughness: .5 }, lime); M('clay', { color: 0xb98a66 }, lime); M('bath', { color: 0xcdb394 }, 'vec3(1.,.72,.44)*.24'); M('wood', { color: 0x6b3a22 }, lime); M('dark', { color: 0x4d6f66 }); M('water', { color: 0x46705f, roughness: .1 }, 'vec3(.4,.8,.7)*.2'); S.add(K.done('path'), S.lay({ color: 0xc8a888, side: THREE.DoubleSide }, 'vec3(1.,.76,.5)*.2'), 'garden-path').renderOrder = -1.8;
 }
 
+// Ground that lies on the map's own hills, whose shape changes with the distance: drawn first, without depth of its own, and tested as if it were a few metres nearer, so that no hill shows through.
+const lay = (THREE, S, site) => (o, f, soft) => {
+  const m = S.mat({ depthWrite: false, ...soft && { blending: THREE.CustomBlending }, ...o }, f); if (!site) return m; const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() || '';
+  m.onBeforeCompile = (p, r) => { before.call(m, p, r); p.uniforms.stand = site.eye; p.vertexShader = 'uniform vec3 stand;\n' + p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = modelMatrix * vec4(transformed, 1.); vec3 d = stand - q.xyz; q.xyz += normalize(d) * min(9., .02 * length(d) + .6); gl_Position = projectionMatrix * viewMatrix * q; }'); }; m.customProgramCacheKey = () => key + 'lay'; return m;
+};
+
 export function buildChellah(THREE, { near = true, site = null } = {}) {
-  const all = new THREE.Group(), parts = [], part = (e, n, y, ry, draw) => { const S = stage(THREE, site); draw(kit(THREE), S); S.g.position.set(e, y, -n); S.g.rotation.y = ry; S.g.traverse(o => { if (o.userData.cast) o.userData.base = y; }); S.g.updateMatrix(); all.add(S.g); parts.push(S); };
+  const all = new THREE.Group(), parts = [], part = (e, n, y, ry, draw) => { const S = stage(THREE, site); S.lay = lay(THREE, S, site); draw(kit(THREE), S); S.g.position.set(e, y, -n); S.g.rotation.y = ry; S.g.traverse(o => { if (o.userData.cast) o.userData.base = y; }); S.g.updateMatrix(); all.add(S.g); parts.push(S); };
   const tex = { earth: pise(THREE), stone: ashlar(THREE, [200, 166, 131], 36, 12, .16), brick: ashlar(THREE, [204, 150, 111], 44, 13, .2), carved: carved(THREE), blocks: ashlar(THREE, [198, 177, 150], 13, 7, .42) }, facing = a => Math.atan2(Math.sin(a * Math.PI / 180), -Math.cos(a * Math.PI / 180));
   part(0, 0, 0, 0, (K, S) => walls(THREE, K, S, near, tex.earth)); part(...GATE.at, 54.6, facing(GATE.face), (K, S) => gate(THREE, K, S, near, tex));
-  part(0, 0, 0, 0, (K, S) => town(THREE, K, S, near, tex)); part(0, 0, 0, 0, (K, S) => garden(THREE, K, S, near));
+  part(0, 0, 0, 0, (K, S) => town(THREE, K, S, near, tex)); part(0, 0, 0, 0, (K, S) => land(THREE, K, S, near)); part(0, 0, 0, 0, (K, S) => garden(THREE, K, S, near));
   part(118, 79.5, 27.2, .858, (K, S) => sanctuary(THREE, K, S, near, tex));
   const update = o => { for (const p of parts) p.update(o); }; update({}); return { group: all, update };
 }
