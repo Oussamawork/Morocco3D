@@ -26,6 +26,7 @@ export const GUIDE = {
   hassan: { cat: 'sights', at: [-6.82303, 34.02384], open: ['9:00', '18:00'], fee: 0 },
   mausoleum: { cat: 'sights', open: ['8:00', '18:00'], fee: 0, note: { en: 'Open to all visitors. Dress modestly; it can close for ceremonies.', fr: 'Ouvert à tous. Tenue correcte ; fermeture possible lors de cérémonies.', ar: 'مفتوح لجميع الزوار. يستحسن لباس محتشم، وقد يغلق أثناء المراسم.' } },
   udayas: { cat: 'sights', at: [-6.8362, 34.0308], open: 'always', fee: 0 },
+  palais: { cat: 'sights', at: [-6.83372, 34.00508], note: { en: 'A working official residence, seen from the outside. Visitors photograph the gate from the square; whether and when the square is open is not confirmed.', fr: "Résidence officielle en activité, à voir de l'extérieur. Les visiteurs photographient la porte depuis la place ; l'accès à la place et ses horaires ne sont pas confirmés.", ar: 'إقامة رسمية لا تزال قيد الاستعمال، تشاهد من الخارج. يصور الزوار الباب من الساحة، ولم يتأكد هل الساحة مفتوحة ولا أوقاتها.' } },
   chellah: { cat: 'sights', at: [-6.82265, 34.00718], open: ['9:00', '18:00'], fee: 70, note: { en: 'Closes later in summer; sources disagree on the exact time.', fr: "Ferme plus tard en été ; les sources divergent sur l'heure exacte.", ar: 'يغلق في وقت متأخر صيفا، وتختلف المصادر في الساعة بالضبط.' }, src: 'https://iticket.ma/en/events/activities/visite-du-site-archeologique-de-chellah' },
   medina: { cat: 'sights', at: [-6.8389, 34.0225], open: 'always', fee: 0 },
   consuls: { cat: 'sights', open: 'always', fee: 0 },

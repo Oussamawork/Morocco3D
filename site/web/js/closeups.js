@@ -42,6 +42,7 @@ import { farRottembourg, ROTTEMBOURG, OLDTOWER } from './rottembourg-far.js';
 import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
+import { farPalais, PALAIS } from './palais-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
 import { farLibrary, LIBRARY } from './library-far.js';
 import { farEssais, ESSAIS } from './essais-far.js';
@@ -82,6 +83,7 @@ const DETAIL = {
   kasralbahr: { build: farKasr, ...KASR },
   bankmaroc: { build: farBank, ...BANK },
   poste: { build: farPoste, ...POSTE },
+  palais: { build: farPalais, ...PALAIS },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   telecom: { build: farTelecom, ...TELECOM },
