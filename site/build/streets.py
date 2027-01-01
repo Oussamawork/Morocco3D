@@ -137,7 +137,7 @@ def square(k_):
     whole = unary_union([stone, flat, bld, lawn, paths, pool]).buffer(.05); holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
     stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina]))
     alley = unary_union([l.buffer(r, cap_style='round') for l, r, t, w in lanes]); inner = [b for b in B if medina.intersects(b)]
-    alley = unary_union([alley, unary_union([alley] + inner).buffer(1.6).buffer(-1.6), walk.intersection(medina)]).difference(bld).difference(flat).difference(lawn).difference(paths).difference(keep).intersection(medina.buffer(6))
+    alley = unary_union([alley, unary_union([alley] + inner).buffer(4.5).buffer(-4.5), walk.intersection(medina)]).difference(bld).difference(flat).difference(lawn).difference(paths).difference(keep).intersection(medina.buffer(6))
     KINDS = [('road', road), ('bed', bed), ('stone', stone), ('lawn', lawn), ('path', paths), ('alley', alley), ('pool', pool)]
 
     # --- kerbs: every edge of the raised ground that is not a house wall

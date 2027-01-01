@@ -119,11 +119,12 @@ function look(w, x, y, z, b, p, f) {                       // the map's own came
   map.jumpTo({ center: [lng, lat], elevation: z - D * Math.cos(P), bearing: b, pitch: p, zoom: Math.log2(H / 2 / Math.tan(f * RAD / 2) / D * 40075017 * Math.cos(lat * RAD) / 512) });
 }
 const wide = () => innerWidth < innerHeight ? 68 : 56;
+const there = w => { const T = w.streets?.index?.tile; return !!T && !!w.streets.cells.get(Math.floor(w.x / T) + '_' + Math.floor(w.y / T))?.g; };
 export function step(now) {                                // called every frame by main.js
-  const w = W; if (!w) return; prepare(w); if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
+  const w = W; if (!w) return; prepare(w); if (w.loose && w.state === 'walk') { if ((w.far || 0) > .5) w.loose = false; else if (there(w)) { w.loose = false; settle(w); along(w); } } if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
   if (w.state === 'down' || w.state === 'up') {
-    const down = w.state === 'down', ready = w.streets?.index && [...w.streets.cells.values()].some(c => c.g && Math.abs(c.x - w.x) < 161 && Math.abs(c.y - w.y) < 161), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
-    if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; settle(w); along(w); w.z = floor(w, w.x, w.y); }
+    const down = w.state === 'down', ready = there(w), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
+    if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; w.loose = !ready; settle(w); along(w); w.z = floor(w, w.x, w.y); }
     const t = clamp((performance.now() - w.t0) / (calm ? 1 : 1500), 0, 1), k = ease(down && !w.set ? Math.min(t, .55) : w.since ? clamp((performance.now() - w.since) / 900, 0, 1) * .45 + .55 : t), to = down ? { x: w.x, y: w.y, z: w.z + EYE, b: w.b, p: w.p, f: wide() } : w.to, f = w.from; if (down && w.set && !w.since && t >= .5) w.since = performance.now();
     const kk = down ? (w.since ? ease(clamp((performance.now() - w.since) / 1100, 0, 1)) * .75 + .25 : Math.min(.25, t * .5)) : k, lz = Math.exp(Math.log(Math.max(1, f.z - to.z + 1e-3)) * (1 - kk)), high = down ? Math.max(0, f.z - to.z) : Math.max(0, to.z - f.z), e = down ? (high > 2 ? (Math.exp(Math.log(high + 1) * (1 - kk)) - 1) / high : 1 - kk) : (high > 2 ? 1 - (Math.exp(Math.log(high + 1) * kk) - 1) / high : 1 - kk); void lz;
     look(w, to.x + (f.x - to.x) * e, to.y + (f.y - to.y) * e, to.z + (f.z - to.z) * e, f.b + bend(f.b, to.b) * kk, f.p + (to.p - f.p) * kk, f.f + (to.f - f.f) * kk);
@@ -147,6 +148,6 @@ export function sees(x, y) {
   const ux = (x - w.x) / l, uy = (y - w.y) / l, far = Math.min(60, l - 20), seen = new Set(); let ok = true; for (let d = 0; ok && d <= far; d += 10) for (const s of around(w.near.G, w.x + ux * d, w.y + uy * d)) { if (seen.has(s)) continue; seen.add(s); const ex = s[2] - s[0], ey = s[3] - s[1], det = ux * ey - uy * ex; if (Math.abs(det) < 1e-9) continue; const px = s[0] - w.x, py = s[1] - w.y, t = (px * ey - py * ex) / det, u = (px * uy - py * ux) / det; if (t > 0 && t < far && u >= 0 && u <= 1) { ok = false; break; } }
   w.near.m.set(k, ok); return ok;
 }
-// for test/walk.cjs: turn on the spot, and ask whether you stand inside a house
-export const turn = b => { if (W) W.b = b; };
+// for test/walk.cjs: turn or be put somewhere, and ask whether you stand inside a house
+export const turn = (b, x = W?.x, y = W?.y) => { if (W) Object.assign(W, { b, x, y, loose: false }); };
 export const stuck = () => !!W && inside(W, W.x, W.y);
