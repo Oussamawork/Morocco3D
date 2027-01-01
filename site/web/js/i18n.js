@@ -62,6 +62,8 @@ export const PLACES = {
   agdal: { en: ['Rabat Agdal station', 'High-speed Al Boraq stops here'], fr: ['Gare Rabat Agdal', 'Arrêt du TGV Al Boraq'], ar: ['محطة الرباط أكدال', 'يتوقف هنا قطار البراق'] },
 };
 export const SCENES = {
+  tourold: { en: ['Tour of old Rabat', 'Seven stops, from Hassan Tower to Chellah'], fr: ['Visite du vieux Rabat', 'Sept étapes, de la tour Hassan au Chellah'], ar: ['جولة في الرباط العتيقة', 'سبع محطات من صومعة حسان إلى شالة'] },
+  tournew: { en: ['Tour of new Rabat', 'Four stops: tower, theatre, stadium, bridge'], fr: ['Visite du nouveau Rabat', 'Quatre étapes : tour, théâtre, stade, pont'], ar: ['جولة في الرباط الجديدة', 'أربع محطات: البرج والمسرح والملعب والجسر'] },
   sunset: { en: ['Sunset at the Oudayas', 'The kasbah as the sun meets the Atlantic'], fr: ['Coucher de soleil aux Oudayas', "La kasbah quand le soleil touche l'Atlantique"], ar: ['غروب الأوداية', 'القصبة والشمس تلامس الأطلسي'] },
   heritage: { en: ['Walls and gates', 'Along the ramparts to Chellah and the kasbah'], fr: ['Remparts et portes', 'Le long des murailles, du Chellah à la kasbah'], ar: ['الأسوار والأبواب', 'على طول الأسوار من شالة إلى القصبة'] },
   bridge: { en: ['Mohammed VI Bridge', 'Under the cables, high above the valley'], fr: ['Pont Mohammed VI', 'Sous les haubans, au-dessus de la vallée'], ar: ['جسر محمد السادس', 'تحت الكابلات فوق الوادي'] },

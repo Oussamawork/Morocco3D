@@ -1,0 +1,156 @@
+// Walk mode: the city from eye height. W A S D or the arrow keys, or a thumb stick on a phone; drag to look around.
+// Houses, walls, shop fronts and parked cars stop you. Leaving brings back the view you came from.
+import * as THREE from 'three';
+import { toLocal, toLngLat, clamp } from './geo.js';
+import { getLang } from './i18n.js';
+import { earth } from './streets.js';
+
+const EYE = 1.68, BODY = .36, WALK = 2.6, RUN = 7.5, STEP = .15, RAD = Math.PI / 180, $ = id => document.getElementById(id);
+const SAY = {
+  en: { stop: 'Stop walking', keys: [['W A S D', 'walk'], ['Drag', 'look around'], ['Shift', 'run'], ['Esc', 'stop']], stick: 'Move', none: 'You can only walk in Rabat and Salé.', wait: 'Getting the street ready' },
+  fr: { stop: 'Quitter la marche', keys: [['Z Q S D', 'marcher'], ['Glisser', 'regarder'], ['Maj', 'courir'], ['Échap', 'quitter']], stick: 'Avancer', none: 'La marche est possible à Rabat et Salé.', wait: 'Préparation de la rue' },
+  ar: { stop: 'إنهاء المشي', keys: [['W A S D', 'المشي'], ['اسحب', 'النظر حولك'], ['Shift', 'الجري'], ['Esc', 'إنهاء']], stick: 'تحرك', none: 'المشي ممكن في الرباط وسلا فقط.', wait: 'جار تجهيز الشارع' },
+};
+const CSS = `body.walking :is(#top,#tabs,#panel,#now,#card,#time,#dock,#busy,#b-walk){display:none!important}#walk{position:fixed;inset:0;z-index:9;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#walk:active{cursor:grabbing}
+#walk .w-top{position:absolute;inset-inline:14px;top:calc(14px + var(--safe-t));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}#walk .w-n{background:var(--blue);border-radius:10px;padding:9px 14px;font-weight:600;line-height:1.25;max-width:62vw}#walk .w-n:empty{visibility:hidden}#walk .w-n small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+#walk .w-x{pointer-events:auto;background:#fff;color:var(--blue);font-weight:600;border-radius:10px;min-height:44px;padding:0 16px;margin-inline-start:auto;flex:none}
+#walk .w-k{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--safe-b));background:var(--blue);border-radius:10px;padding:10px 16px;display:flex;gap:16px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .8s}#walk .w-k b{background:#ffffff24;border-radius:5px;padding:2px 7px;margin-inline-end:7px;font-weight:600}
+#walk .w-s{position:absolute;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(40px + var(--safe-b));width:124px;height:124px;border-radius:50%;background:#0c2a5799;border:2px solid #ffffff66;touch-action:none}#walk .w-s i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff;box-shadow:0 2px 10px #0006}
+@media(hover:hover) and (pointer:fine){#walk .w-s{display:none}}@media(hover:none),(pointer:coarse){#walk .w-k{display:none}}`;
+
+let W = null;
+// app: what main.js shares. at: [lng, lat], otherwise the middle of the view
+export async function enter(app, at, bearing) {
+  if (W) return W; const { map, city } = app; if (!$('walkcss')) { const s = document.createElement('style'); s.id = 'walkcss'; s.textContent = CSS; document.head.append(s); }
+  const say = SAY[getLang()] || SAY.en, c = at || map.getCenter().toArray(), streets = await city.lowDown(); const [x, y] = toLocal(...c); await streets?.under(x, y);
+  W = { goal: [x, y], x, y, z: 0, b: bearing ?? map.getBearing(), p: 88, keys: new Set(), stick: null, vx: 0, vy: 0, streets, city, map, app, say, grids: new Map(), named: 0, saved: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } };
+  const w = W; for (const h of HANDLERS) { w[h] = map[h].isEnabled(); map[h].disable(); } map.stop(); overlay(w);
+  w.fov = map.getVerticalFieldOfView?.() ?? 36.87; w.max = [map.getMaxZoom(), map.getMaxPitch()]; map.setMaxPitch(120); map.setMaxZoom(25); map.setCenterClampedToGround(false); w.labels = LAB.map(l => [l, map.getLayoutProperty(l, 'visibility') || 'visible']); for (const l of LAB) map.setLayoutProperty(l, 'visibility', 'none');
+  const e = city.eye; w.from = { x: e.x, y: e.y, z: e.z, b: w.saved.bearing, p: w.saved.pitch, f: w.fov }; app.walking = true; map.triggerRepaint();
+  // come down first, then look for free ground: the street arrives while the camera is on its way
+  const floor = () => { const s = streets?.surface(w.x, w.y); return s ? s.z : earth(w.x, w.y); }; w.z = Math.max(floor(), map.queryTerrainElevation(c) || 0); w.t0 = performance.now(); w.state = 'down'; return w;
+}
+const HANDLERS = ['dragPan', 'scrollZoom', 'dragRotate', 'touchZoomRotate', 'touchPitch', 'doubleClickZoom', 'keyboard', 'boxZoom'], LAB = ['l-road', 'l-hood', 'l-city'];
+export function leave(now) {
+  const w = W; if (!w || w.state === 'up') return; w.off?.(); w.box.remove(); document.body.classList.remove('walking'); w.from = { x: w.x, y: w.y, z: w.z + EYE, b: w.b, p: w.p, f: w.view };
+  const s = w.saved, H = w.map.transform.height, D = H / 2 / Math.tan(w.fov * RAD / 2) / (H ? 512 * 2 ** s.zoom / 40075017 / Math.cos(s.center.lat * RAD) : 1), [cx, cy] = toLocal(s.center.lng, s.center.lat), g = Math.max(0, earth(cx, cy)); w.to = { x: cx - Math.sin(s.bearing * RAD) * Math.sin(s.pitch * RAD) * D, y: cy - Math.cos(s.bearing * RAD) * Math.sin(s.pitch * RAD) * D, z: g + Math.cos(s.pitch * RAD) * D, b: s.bearing, p: s.pitch, f: w.fov };
+  w.t0 = performance.now(); w.state = 'up'; if (now || calm) done(w);
+}
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function done(w) {
+  const { map, saved } = w; map.setVerticalFieldOfView?.(w.fov); map.setCenterClampedToGround(true); map.jumpTo(saved); map.setMaxPitch(w.max[1]); map.setMaxZoom(w.max[0]); for (const [l, v] of w.labels) map.setLayoutProperty(l, 'visibility', v); for (const h of HANDLERS) if (w[h]) map[h].enable(); W = null; w.app.walking = false; map.triggerRepaint();
+}
+
+function overlay(w) {
+  document.body.classList.add('walking'); const o = w.box = document.createElement('div'); o.id = 'walk';
+  o.innerHTML = `<div class="w-top"><div class="w-n" role="status"></div><button class="w-x"></button></div><div class="w-k">${w.say.keys.map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('')}</div><div class="w-s" role="img" aria-label="${w.say.stick}"><i></i></div>`;
+  o.querySelector('.w-x').textContent = w.say.stop; o.querySelector('.w-x').onclick = () => leave(); document.body.append(o); w.name = o.querySelector('.w-n'); w.name.textContent = w.say.wait; const k = o.querySelector('.w-k'); setTimeout(() => { k.style.opacity = 0; }, 14000);
+  const stick = o.querySelector('.w-s'), knob = stick.firstElementChild; let sid = null, lid = null, lx = 0, ly = 0;
+  const move = e => { const r = stick.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / 46, dy = (e.clientY - r.top - r.height / 2) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; w.stick = Math.min(l, 1) < .12 ? null : [dx, -dy, l]; };
+  const down = e => { if (e.target.closest('button')) return; e.preventDefault(); o.setPointerCapture(e.pointerId); if (sid === null && e.target.closest('.w-s')) { sid = e.pointerId; move(e); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } };
+  const drag = e => { if (e.pointerId === sid) move(e); else if (e.pointerId === lid) { const s = (w.view || 60) / innerHeight * 1.25; w.b -= (e.clientX - lx) * s; w.p = clamp(w.p + (e.clientY - ly) * s, 48, 118); lx = e.clientX; ly = e.clientY; } };
+  const up = e => { if (e.pointerId === sid) { sid = null; w.stick = null; knob.style.transform = ''; } if (e.pointerId === lid) lid = null; };
+  o.addEventListener('pointerdown', down); o.addEventListener('pointermove', drag); o.addEventListener('pointerup', up); o.addEventListener('pointercancel', up); o.addEventListener('contextmenu', e => e.preventDefault());
+  const kd = e => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); } else if (/^(Key[WASDQE]|Arrow\w+|Shift\w+)$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) { w.keys.add(e.code.replace('Right', e.code.startsWith('Shift') ? '' : 'Right').replace('ShiftLeft', 'Shift')); e.preventDefault(); } }, ku = e => { w.keys.delete(e.code.replace('Right', e.code.startsWith('Shift') ? '' : 'Right').replace('ShiftLeft', 'Shift')); }, blur = () => w.keys.clear();
+  addEventListener('keydown', kd, true); addEventListener('keyup', ku, true); addEventListener('blur', blur); w.off = () => { removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('blur', blur); };
+}
+
+// --- what stops you: outlines in a grid of 12 m, made once per map tile and street square
+const CELL = 12, key = (x, y) => Math.floor(x / CELL) * 1e5 + Math.floor(y / CELL);
+const drop = (g, a, b, c, d) => { const n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / CELL * 2)); let last; for (let i = 0; i <= n; i++) { const k = key(a + (c - a) * i / n, b + (d - b) * i / n); if (k === last) continue; last = k; const l = g.get(k); l ? l.push([a, b, c, d]) : g.set(k, [[a, b, c, d]]); } };
+const box = (g, x, y, a, l, w) => { const c = Math.cos(a), s = Math.sin(a), p = [[-l, -w], [l, -w], [l, w], [-l, w]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); p.forEach((q, i) => drop(g, ...q, ...p[(i + 1) % 4])); };
+function grids(w) {
+  const out = []; for (const t of w.city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - w.x, t.org[1] - w.y) > 1700) continue; let g = w.grids.get(t); if (!g) { g = new Map(); const { B, V, Rr } = t.pick; let q = 0, v = 0; for (let b = 0; b < t.n; b++) for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (B[b * 5 + 3] > 0) for (let i = 0; i < n; i++) { const a = v + i, c = v + (i + 1) % n; drop(g, V[a * 2] / 10 + t.org[0], V[a * 2 + 1] / 10 + t.org[1], V[c * 2] / 10 + t.org[0], V[c * 2 + 1] / 10 + t.org[1]); } v += n; } w.grids.set(t, g); } out.push(g); }
+  for (const c of w.streets?.cells.values() || []) { if (!c.g || Math.hypot(c.x - w.x, c.y - w.y) > 420) continue; let g = w.grids.get(c); if (!g) { g = new Map(); for (const q of c.cars) box(g, q[0], q[1], q[3], 2.1, .85); if (c.fronts) { const [a, s] = c.fronts; for (let i = 0; i < a.length; i += 4) box(g, a[i], a[i + 1], a[i + 3], s[i] / 2, s[i + 1] / 2); } w.grids.set(c, g); } out.push(g); }
+  return out;
+}
+const around = function* (G, x, y) { for (const g of G) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const l = g.get(key(x + i * CELL, y + j * CELL)); if (l) yield* l; } };
+// inside a house? counts outlines crossed on the way east, tile by tile
+function inside(w, x, y) {
+  for (const t of w.city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - x, t.org[1] - y) > 1700) continue; const { B, V, Rr, offs } = t.pick, X = (x - t.org[0]) * 10, Y = (y - t.org[1]) * 10; let q = 0; for (let b = 0; b < t.n; b++) { const n = Rr[q]; q += B[b * 5]; const v = offs[b]; if (B[b * 5 + 3] < 0 || Math.abs(V[v * 2] - X) > 2600 || Math.abs(V[v * 2 + 1] - Y) > 2600) continue; let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const yi = V[(v + i) * 2 + 1], yj = V[(v + j) * 2 + 1]; if (yi > Y !== yj > Y) { const xi = V[(v + i) * 2], xj = V[(v + j) * 2]; if (X < (xj - xi) * (Y - yi) / (yj - yi) + xi) c = !c; } } if (c) return true; } }
+  return false;
+}
+// monuments, gates and ramparts are asked with a ray, because they have arches to walk through
+function solids(w) {
+  if (performance.now() - (w.solidAt || 0) < 700) return w.solid; w.solidAt = performance.now(); const o = [], seen = g => { for (let p = g; p; p = p.parent) if (!p.visible) return false; return true; }, add = g => g?.traverse(m => { if (m.isMesh && m.geometry.attributes.position && !m.geometry.isInstancedBufferGeometry && !(m.material.transparent && !m.material.depthWrite) && seen(m)) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); o.push(m); } });
+  for (const l of w.city.marks) if (l.body && Math.hypot(l.x - w.x, l.y - w.y) < 420) add(l.body); for (const c of w.city.closeups || []) if (c.body) add(c.body); if (w.city.old) for (const g of w.city.old) add(g); w.city.scene.traverse(g => { if (g.userData.solid) add(g); }); return w.solid = o;
+}
+// Their triangles go into a grid of 6 m, one object at a time while you walk, so that a ray looks at a few dozen of them instead of all.
+const FIELD = 6, A = new THREE.Vector3(), M = new THREE.Matrix4(), ball = new THREE.Sphere();
+function* sort(m) {
+  const g = m.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, times = m.isInstancedMesh ? m.count : 1, bins = new Map(), P = new Float32Array(p.count * 3 * times); m.updateWorldMatrix(true, false); let t0 = performance.now();
+  for (let k = 0; k < times; k++) {
+    if (m.isInstancedMesh) { m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); } else M.copy(m.matrixWorld); const o = k * p.count * 3; for (let i = 0; i < p.count; i++) { A.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, o + i * 3); if (i % 3000 === 0 && performance.now() - t0 > 4) { yield; t0 = performance.now(); } }
+    for (let i = 0; i < n; i += 3) {
+      const a = o + (ix ? ix.getX(i) : i) * 3, b = o + (ix ? ix.getX(i + 1) : i + 1) * 3, c = o + (ix ? ix.getX(i + 2) : i + 2) * 3, x0 = Math.floor(Math.min(P[a], P[b], P[c]) / FIELD), x1 = Math.floor(Math.max(P[a], P[b], P[c]) / FIELD), y0 = Math.floor(Math.min(P[a + 1], P[b + 1], P[c + 1]) / FIELD), y1 = Math.floor(Math.max(P[a + 1], P[b + 1], P[c + 1]) / FIELD);
+      if (x1 - x0 < 200 && y1 - y0 < 200) for (let u = x0; u <= x1; u++) for (let v = y0; v <= y1; v++) { const q = u * 1e5 + v, l = bins.get(q); l ? l.push(a, b, c) : bins.set(q, [a, b, c]); } if (i % 3000 === 0 && performance.now() - t0 > 4) { yield; t0 = performance.now(); }
+    }
+  }
+  return { P, bins };
+}
+const sorted = new WeakMap(); let sorting = null;
+function prepare(w) {                                      // a few milliseconds of sorting per frame, the closest things first
+  if (sorting) { const r = sorting.it.next(); if (r.done) { sorted.set(sorting.m, r.value); sorting = null; } return; }
+  for (const m of solids(w)) { if (sorted.has(m)) continue; const s = m.isInstancedMesh ? (m.boundingSphere || m.computeBoundingSphere(), m.boundingSphere) : m.geometry.boundingSphere; ball.copy(s).applyMatrix4(m.matrixWorld); if (Math.hypot(ball.center.x - w.x, ball.center.y - w.y) < ball.radius + 40) { const it = sort(m); sorting = { m, it }; return; } }
+}
+// the first thing within reach of a short ray: [distance, normal x, y]
+function ray(w, x, y, z, dx, dy, dz, far) {
+  let best = null; const k0 = Math.floor(x / FIELD) * 1e5 + Math.floor(y / FIELD), k1 = Math.floor((x + dx * far) / FIELD) * 1e5 + Math.floor((y + dy * far) / FIELD);
+  for (const m of w.solid || []) { const g = sorted.get(m); if (!g) continue; const { P, bins } = g; for (const k of k0 === k1 ? [k0] : [k0, k1]) { const l = bins.get(k); if (l) for (let i = 0; i < l.length; i += 3) {
+    const a = l[i], b = l[i + 1], c = l[i + 2], ex = P[b] - P[a], ey = P[b + 1] - P[a + 1], ez = P[b + 2] - P[a + 2], fx = P[c] - P[a], fy = P[c + 1] - P[a + 1], fz = P[c + 2] - P[a + 2], hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx, det = ex * hx + ey * hy + ez * hz; if (Math.abs(det) < 1e-9) continue;
+    const sx = x - P[a], sy = y - P[a + 1], sz = z - P[a + 2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue; const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue; const t = (fx * qx + fy * qy + fz * qz) / det; if (t < 0 || t > (best ? best[0] : far)) continue; best = [t, ey * fz - ez * fy, ez * fx - ex * fz];
+  } } } return best;
+}
+function floor(w, x, y) { const s = w.streets?.surface(x, y), base = s ? s.z : earth(x, y); w.kind = s?.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
+const free = (w, G, x, y, r = BODY) => { for (const s of around(G, x, y)) if (reach(s, x, y)[0] < r) return false; return true; };
+const reach = ([a, b, c, d], x, y) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1), px = x - a - u * t, py = y - b - v * t; return [Math.hypot(px, py), px, py]; };
+// the closest open spot, on a pavement or lane if there is one
+function settle(w) {
+  [w.x, w.y] = w.goal;
+  const G = grids(w), ok = (x, y, any) => { const s = w.streets?.surface(x, y); return (any || s && [2, 4, 5].includes(s.kind)) && free(w, G, x, y, .7) && !inside(w, x, y) && (s || earth(x, y) > .8); };
+  for (const any of [false, true]) for (let r = 0; r < (any ? 140 : 70); r += r < 12 ? 1.5 : 4) for (let i = 0, n = Math.max(1, Math.ceil(r * 1.6)); i < n; i++) { const a = w.b * RAD + i / n * Math.PI * 2, x = w.x + Math.sin(a) * r, y = w.y + Math.cos(a) * r; if (ok(x, y, any)) { w.x = x; w.y = y; return; } }
+}
+// face along the street, on the side the camera already looked to
+function along(w) { const n = nearest(w); if (!n || n[0] > 25) return; const a = (90 - Math.atan2(n[3], n[2]) / RAD + 720) % 360, o = Math.abs(((a - w.b) % 360 + 540) % 360 - 180) < 90 ? a : a + 180; w.b = o; }
+function nearest(w) { let best = null; for (const c of w.streets?.cells.values() || []) if (c.names && Math.hypot(c.x - w.x, c.y - w.y) < 260) for (const [n, p] of c.names) for (let i = 1; i < p.length; i++) { const s = [...p[i - 1], ...p[i]], d = reach(s, w.x, w.y)[0]; if (!best || d < best[0]) best = [d, n, s[2] - s[0], s[3] - s[1]]; } return best; }
+
+const ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, bend = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
+function look(w, x, y, z, b, p, f) {                       // the map's own camera, told by eye position
+  const { map } = w; if (map.setVerticalFieldOfView && Math.abs((w.view ?? w.fov) - f) > .01) map.setVerticalFieldOfView(f); w.view = f; const H = map.transform.height, D = clamp(8 + (z - w.z - EYE) * 1.2, 8, 4000), P = p * RAD, B = b * RAD, h = D * Math.sin(P), [lng, lat] = toLngLat(x + Math.sin(B) * h, y + Math.cos(B) * h);
+  map.jumpTo({ center: [lng, lat], elevation: z - D * Math.cos(P), bearing: b, pitch: p, zoom: Math.log2(H / 2 / Math.tan(f * RAD / 2) / D * 40075017 * Math.cos(lat * RAD) / 512) });
+}
+const wide = () => innerWidth < innerHeight ? 68 : 56;
+const there = w => { const T = w.streets?.index?.tile; return !!T && !!w.streets.cells.get(Math.floor(w.x / T) + '_' + Math.floor(w.y / T))?.g; };
+export function step(now) {                                // called every frame by main.js
+  const w = W; if (!w) return; prepare(w); if (w.loose && w.state === 'walk') { if ((w.far || 0) > .5) w.loose = false; else if (there(w)) { w.loose = false; settle(w); along(w); } } if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
+  if (w.state === 'down' || w.state === 'up') {
+    const down = w.state === 'down', ready = there(w), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
+    if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; w.loose = !ready; settle(w); along(w); w.z = floor(w, w.x, w.y); }
+    const t = clamp((performance.now() - w.t0) / (calm ? 1 : 1500), 0, 1), k = ease(down && !w.set ? Math.min(t, .55) : w.since ? clamp((performance.now() - w.since) / 900, 0, 1) * .45 + .55 : t), to = down ? { x: w.x, y: w.y, z: w.z + EYE, b: w.b, p: w.p, f: wide() } : w.to, f = w.from; if (down && w.set && !w.since && t >= .5) w.since = performance.now();
+    const kk = down ? (w.since ? ease(clamp((performance.now() - w.since) / 1100, 0, 1)) * .75 + .25 : Math.min(.25, t * .5)) : k, lz = Math.exp(Math.log(Math.max(1, f.z - to.z + 1e-3)) * (1 - kk)), high = down ? Math.max(0, f.z - to.z) : Math.max(0, to.z - f.z), e = down ? (high > 2 ? (Math.exp(Math.log(high + 1) * (1 - kk)) - 1) / high : 1 - kk) : (high > 2 ? 1 - (Math.exp(Math.log(high + 1) * kk) - 1) / high : 1 - kk); void lz;
+    look(w, to.x + (f.x - to.x) * e, to.y + (f.y - to.y) * e, to.z + (f.z - to.z) * e, f.b + bend(f.b, to.b) * kk, f.p + (to.p - f.p) * kk, f.f + (to.f - f.f) * kk);
+    if (kk >= 1) { if (down) { w.state = 'walk'; w.grids.clear(); } else done(w); } return;
+  }
+  const K = k => w.keys.has(k) ? 1 : 0; w.b += (K('ArrowRight') - K('ArrowLeft') + K('KeyE') - K('KeyQ')) * 75 * dt; let sx = K('KeyD') - K('KeyA'), sy = K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown'), v = K('Shift') ? RUN : WALK; if (w.stick) { sx = w.stick[0]; sy = w.stick[1]; v = WALK * clamp(w.stick[2], .3, 1) * (w.stick[2] > 1.5 ? 1.9 : 1.15); } const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
+  const s = Math.sin(w.b * RAD), c = Math.cos(w.b * RAD), q = 1 - Math.exp(-dt * 11); w.vx += ((sx * c + sy * s) * v - w.vx) * q; w.vy += ((sy * c - sx * s) * v - w.vy) * q; let mx = w.vx * dt, my = w.vy * dt; const m = Math.hypot(mx, my);
+  if (m > 1e-4) {
+    const ux = mx / m, uy = my / m; for (const h of [.45, 1.35]) { const hit = ray(w, w.x, w.y, w.z + h, ux, uy, 0, m + BODY + .1); if (hit && hit[0] < m + BODY) { const nl = Math.hypot(hit[1], hit[2]); if (nl > 1e-6) { const nx = hit[1] / nl, ny = hit[2] / nl, d = mx * nx + my * ny; mx -= d * nx; my -= d * ny; const again = Math.hypot(mx, my); if (again > 1e-4 && ray(w, w.x, w.y, w.z + h, mx / again, my / again, 0, again + BODY)) mx = my = 0; } else mx = my = 0; } }
+    const G = grids(w), n = Math.max(1, Math.ceil(Math.hypot(mx, my) / STEP)); for (let i = 0; i < n; i++) { let x = w.x + mx / n, y = w.y + my / n; for (let r = 0; r < 3; r++) for (const e of around(G, x, y)) { const [d, px, py] = reach(e, x, y); if (d < BODY && d > 1e-5) { x += px / d * (BODY - d); y += py / d * (BODY - d); } } if (!free(w, G, x, y, BODY - .06) || !w.streets?.surface(x, y) && earth(x, y) < .5) break; w.x = x; w.y = y; }
+    w.far = (w.far || 0) + Math.hypot(mx, my);
+  }
+  const f = floor(w, w.x, w.y), up = f - w.z; w.z += Math.abs(up) > 2.5 ? up : up * (1 - Math.exp(-dt * 12)); const bob = calm ? 0 : Math.sin((w.far || 0) * 4.2) * .018 * clamp(Math.hypot(w.vx, w.vy) / WALK, 0, 1);
+  look(w, w.x, w.y, w.z + EYE + bob, w.b, w.p, wide());
+  if (now - w.named > 350) { w.named = now; const n = nearest(w), [a, b] = n && n[0] < 22 ? n[1] : ['', '']; const ar = getLang() === 'ar', h = `${ar ? b || a : a || b}\n${ar ? (b ? a : '') : a ? b : ''}`; if (w.said !== h) { w.said = h; const [p, r] = h.split('\n'); w.name.textContent = p; if (r) { const e = document.createElement('small'); e.dir = 'auto'; e.textContent = r; w.name.append(e); } } }
+}
+export const here = () => W && { x: W.x, y: W.y, z: W.z, b: W.b, state: W.state, kind: W.kind };
+// is the way towards a sight open for the first 60 m? Its name is only shown then
+export function sees(x, y) {
+  const w = W; if (!w || w.state !== 'walk') return false; const l = Math.hypot(x - w.x, y - w.y); if (l > 2500) return false; if (l < 25) return true; if (!w.near || Math.hypot(w.near.x - w.x, w.near.y - w.y) > 1.5) w.near = { x: w.x, y: w.y, G: grids(w), m: new Map() }; const k = `${x},${y}`; if (w.near.m.has(k)) return w.near.m.get(k);
+  const ux = (x - w.x) / l, uy = (y - w.y) / l, far = Math.min(60, l - 20), seen = new Set(); let ok = true; for (let d = 0; ok && d <= far; d += 10) for (const s of around(w.near.G, w.x + ux * d, w.y + uy * d)) { if (seen.has(s)) continue; seen.add(s); const ex = s[2] - s[0], ey = s[3] - s[1], det = ux * ey - uy * ex; if (Math.abs(det) < 1e-9) continue; const px = s[0] - w.x, py = s[1] - w.y, t = (px * ey - py * ex) / det, u = (px * uy - py * ux) / det; if (t > 0 && t < far && u >= 0 && u <= 1) { ok = false; break; } }
+  w.near.m.set(k, ok); return ok;
+}
+// for test/walk.cjs: turn or be put somewhere, and ask whether you stand inside a house
+export const turn = (b, x = W?.x, y = W?.y) => { if (W) Object.assign(W, { b, x, y, loose: false }); };
+export const stuck = () => !!W && inside(W, W.x, W.y);
+// how close the next wall is
+export const clear = () => { let d = 9; for (const s of around(grids(W), W.x, W.y)) d = Math.min(d, reach(s, W.x, W.y)[0]); return d; };

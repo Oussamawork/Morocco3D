@@ -46,7 +46,7 @@ const ml = window.maplibregl;
 const within = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 const beyond = (p, x, y) => within(p, x, y) ? 0 : Math.min(...p.map(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length], dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - dx * t, y - ay - dy * t); }));
 // The height data still holds the old stadium's hollow and rims. Level the ground under each model that asks for it.
-async function level(url, res) {
+export async function level(url, res) {
   const m = /^pack:\/\/dem\/(\d+)\/(\d+)\/(\d+)$/.exec(url); if (!m || m[1] < 10) return res; const [z, x, y] = m.slice(1).map(Number), n = 2 ** z; let ctx, im;
   for (const l of LANDMARKS) for (const p of DETAIL[l.id]?.pad || []) {
     const lat = l.at[1], k = Math.cos(lat * Math.PI / 180), px = 40075017 * k / n / 256, lon = l.at[0] + (p.at?.[0] || 0) / 111320 / k, la = lat + (p.at?.[1] || 0) / 110940, far = p.r ?? Math.max(...(p.rects || p.poly).flat().map(Math.abs)) * 1.42, R = (far + p.soft) / px, co = Math.cos(p.turn || 0), si = Math.sin(p.turn || 0);
@@ -145,6 +145,11 @@ CityLayer.prototype.near = function () {
   closer.call(this); const e = this.eye, w = this.wallData; if (!w || this.gates || Date.now() < (this.gatesNext || 0) || this.map.getZoom() < 14) return;
   if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
+
+// Streets with kerbs, crossings and parked cars: fetched when the eye comes down to them, so that the first view stays light.
+const { near: lower } = CityLayer.prototype;
+CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && !this.streetsAsked && this.ready && document.getElementById('load') === null && this.map.getZoom() > 15.6 && this.eye.z < 900) this.lowDown(); };
+CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import('./streets.js').then(m => { const s = m.start(this, level); this.map.triggerRepaint(); return s; }).catch(e => { console.warn('streets', e); setTimeout(() => { this.streetsAsked = null; }, 15000); return null; }); };
 
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {

@@ -14,7 +14,7 @@ const HERE = toLocal(-6.8362, 34.0162), UNDER = [], railAt = x => x < -200 ? 23.
 const sunk = l => { const o = []; l.forEach((q, i) => { const p = l[i - 1]; if (p && Math.abs(q[0] - HERE[0]) < 1400 && Math.abs(q[1] - HERE[1]) < 260) { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 12); for (let j = 1; j < n; j++) o.push(q.map((v, k) => p[k] + (v - p[k]) * j / n)); } o.push(q); });
   for (const q of o) { const x = q[0] - HERE[0], y = q[1] - HERE[1]; if (x < -300 || x > 1290 || y < -230 || y > 180) continue; const z = Math.min(q[2], railAt(x)); q[3] = x > 20 ? 0 : Math.max(0, q[3] - q[2] + z); q[2] = z; if (x > 25) UNDER.push([q[0], q[1]]); } return o; };
 // the tram crosses the square on the street itself, not on a bank
-const flat = l => { for (const q of l) if (q[0] > HERE[0] - 20 && q[0] < HERE[0] + 210 && Math.abs(q[1] - HERE[1] - 45) < 80) { q[2] -= q[3]; q[3] = 0; } return l; };
+const flat = l => { for (const q of l) if (q[0] > HERE[0] - 20 && q[0] < HERE[0] + 210 && Math.abs(q[1] - HERE[1] - 45) < 80) { q[2] += .22 - q[3]; q[3] = 0; } return l; };
 const WAYS = TRACKS.way.map(l => sunk(lines(l))), TRAM = TRACKS.tway.map(l => flat(lines(l)));
 // The timetable line of a train is coarse and the same both ways. Inside the city, bend it onto the mapped track of its direction; distances stay those of the timetable.
 export function onTrack(path, i, tram) {
@@ -32,7 +32,11 @@ const plain = o => new THREE.ShaderMaterial({ uniforms: U, vertexShader: `attrib
   #ifdef USE_INSTANCING
   p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
   #endif
-  w=p.xyz; gl_Position=projectionMatrix*p; }`, fragmentShader: LIGHT + 'varying vec3 w,n; varying vec4 k; void main(){ vec3 N=normalize(n); if(!gl_FrontFacing) N=-N; vec3 o=shadeit(k.rgb,N,.95); if(k.a>1.5) o=mix(o,k.rgb*.95,night*.9); gl_FragColor=vec4(air(o,w),1.); }', side: THREE.DoubleSide, ...o });
+  w=p.xyz; gl_Position=projectionMatrix*p; }`, fragmentShader: LIGHT + `varying vec3 w,n; varying vec4 k; void main(){ vec3 N=normalize(n); if(!gl_FrontFacing) N=-N; vec3 o=shadeit(k.rgb,N,.95); if(k.a>1.5) o=mix(o,k.rgb*.95,night*.9);
+  #ifdef STOP
+  else o+=(k.rgb+.1)*vec3(1.,.86,.64)*(.46+.4*max(N.z,0.))*night;   // tram stops stand in the light of their own lamps
+  #endif
+  gl_FragColor=vec4(air(o,w),1.); }`, side: THREE.DoubleSide, ...o });
 const glow = (s, l, w, h, x, y, z, c = LAMP) => { s.box(l, w, h, x, y, z, c); for (let i = s.t.length - 1, n = 36; n--; i -= 4) s.t[i] = 2; };
 
 // The parts, x along the track and y away from it
@@ -54,7 +58,7 @@ export class Rails {
   constructor(scene, quality) {
     this.scene = scene; this.k = Math.max(.6, quality.lod); this.spots = Object.fromEntries(Object.keys(PART).map(k => [k, []])); this.at = null; this.near = grid(4);
     const tram = TRACKS.tram.map(l => local(flat(lines(l)))), rail = TRACKS.rail.map(l => local(sunk(lines(l)))); this.track(rail, tram); this.masts(tram); this.stops(); this.platforms();
-    const mat = plain(); this.parts = Object.entries(PART).map(([k, f]) => { const s = new Shape(); f(s); const all = this.spots[k], m = new THREE.InstancedMesh(s.done(), mat, Math.max(1, Math.min(all.length, 1200))); m.frustumCulled = false; m.count = 0; scene.add(m); return { m, all, r: REACH[k] * this.k }; });
+    const mat = plain(), lit = plain({ defines: { STOP: 1 } }); this.parts = Object.entries(PART).map(([k, f]) => { const s = new Shape(); f(s); const all = this.spots[k], m = new THREE.InstancedMesh(s.done(), k === 'mast' || k === 'post' ? mat : lit, Math.max(1, Math.min(all.length, 1200))); m.frustumCulled = false; m.count = 0; scene.add(m); return { m, all, r: REACH[k] * this.k }; });
   }
   add(o) { o.frustumCulled = false; this.scene.add(o); return o; }
   // Rails, sleepers and ballast are painted on a flat ribbon

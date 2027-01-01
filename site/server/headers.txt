@@ -10,3 +10,5 @@
   Cache-Control: public, max-age=604800
 /data/*
   Cache-Control: public, max-age=604800
+/streets/*
+  Cache-Control: public, max-age=604800

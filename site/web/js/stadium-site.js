@@ -1,6 +1,9 @@
 // Everything around Prince Moulay Abdellah Stadium: gates, footbridges, the Olympic stadium, the covered hall, the pool, lights and trees.
 // Metres from the stadium centre, x = east, y up, z = south. Traced from a 0.5 m satellite photo; heights are read from photographs.
 import { kit, stage, canvas } from './hassan.js';
+import { ground } from './geo.js';
+// foot of a tree above the forecourt (43 m): outside the levelled ground the slope may rise over the planted strip
+const foot = (x, y, up) => up > 0 && Math.hypot(x, y) > 222 && Math.hypot(x + 196, y + 297) > 162 ? Math.max(up, ground(-6.88907 + x / 92330, 33.95979 + y / 110940) - 43) : up;
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // the white shells over the turnstiles, tip to tip, as [east, north]
@@ -122,7 +125,7 @@ function olympic(THREE, K, S, near) {
 }
 
 function trees(THREE, K, S, near) {
-  const broad = [], palm = []; GROVES.forEach(([p, step, share, up], g) => { const xs = p.map(q => q[0]), ys = p.map(q => q[1]); let k = 0; for (let x = Math.min(...xs); x < Math.max(...xs); x += step) for (let y = Math.min(...ys); y < Math.max(...ys); y += step) { const X = x + (hash(k, g) - .5) * step * .9, Y = y + (hash(k++, g + 50) - .5) * step * .9; if (!inside(p, X, Y)) continue; const r = hash(k, g + 9), v = .8 + r * .35; (r < share ? palm : broad).push([X, up, -Y, .75 + r * .5, .75 + hash(k, 77) * .55, r * TAU, [v, v, v * .95]]); } });
+  const broad = [], palm = []; GROVES.forEach(([p, step, share, up], g) => { const xs = p.map(q => q[0]), ys = p.map(q => q[1]); let k = 0; for (let x = Math.min(...xs); x < Math.max(...xs); x += step) for (let y = Math.min(...ys); y < Math.max(...ys); y += step) { const X = x + (hash(k, g) - .5) * step * .9, Y = y + (hash(k++, g + 50) - .5) * step * .9; if (!inside(p, X, Y)) continue; const r = hash(k, g + 9), v = .8 + r * .35; (r < share ? palm : broad).push([X, foot(X, Y, up), -Y, .75 + r * .5, .75 + hash(k, 77) * .55, r * TAU, [v, v, v * .95]]); } });
   const n = near ? 11 : 6; K.put('broad', K.lathe([[0, -3], [.3, -3], [.2, 3.2], [0, 3.2]], 5), { c: 0x5d4c3b }); for (const [x, y, z, r, c] of [[0, 5.2, 0, 2.9, 0x4b6630], [1.6, 4.4, .8, 2, 0x3f5a29], [-1.5, 4.7, -.9, 2.1, 0x55723a], [.2, 6.6, -.4, 2, 0x5f7d40]]) K.put('broad', new THREE.SphereGeometry(r, n, near ? 7 : 4).scale(1, .82, 1), { x, y, z, c });
   K.put('palm', K.lathe([[0, -3], [.34, -3], [.24, 1], [.2, 8.4], [0, 8.4]], 6), { c: 0x7b6549 }); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, up = i % 2 ? .9 : .3, q = []; for (let j = 0; j <= 4; j++) { const t = j / 4, r = 3.6 * t, y = 8.3 + up * Math.sin(t * 2.2) * 1.5 - 2.1 * t * t, w = .42 * Math.sin(Math.PI * Math.min(1, t * .85 + .14)); q.push([Math.cos(a) * r - Math.sin(a) * w, y - .12, Math.sin(a) * r + Math.cos(a) * w], [Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(a) * r + Math.sin(a) * w, y - .12, Math.sin(a) * r - Math.cos(a) * w]); } const rows = [0, 1, 2].map(o => q.filter((_, j) => j % 3 === o)); K.put('palm', sheet(THREE, rows), { c: i % 2 ? 0x55703a : 0x46602f }); }
   const m = S.mat({ side: THREE.DoubleSide }, LIT.floor); S.many(K.done('broad'), m, 'trees', broad, 1); S.many(K.done('palm'), m, 'palms', palm, 1);

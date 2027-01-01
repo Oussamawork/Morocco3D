@@ -1,6 +1,6 @@
 // The visitor's guide: stadiums, places to see, getting around, and routes drawn on the map. main.js shows it as a tab and adds it to the cards.
 import { GUIDE, CATS, g, stopName } from './guide-data.js';
-import { PLACES, tx, getLang, oneScript } from './i18n.js';
+import { PLACES, SCENES, tx, getLang, oneScript } from './i18n.js';
 import { toLngLat, hhmm, hhmmSec, dayStart } from './geo.js';
 import { LINES, tramStops, every, paths } from './transit.js';
 import { loadBus, buses, direct, closest } from './bus.js';
@@ -78,11 +78,11 @@ function field(p, id, get, set) {
 // --- the panel
 const head = (title, back = true) => `<div class="g-h">${back ? `<button class="g-b" data-go="home" aria-label="${G('back')}"><span aria-hidden="true">${document.dir === 'rtl' ? '›' : '‹'}</span></button>` : ''}<h2>${title}</h2></div>`;
 export function panel(p) {
-  const v = view; if (v === 'home') p.innerHTML = `<button class="g-main" data-go="route">${G('plan')}</button>` + [...CATS, 'around'].map(c => `<button class="scene" data-go="${c}"><b>${G(c)}</b><small>${c === 'around' ? ['tram', 'train', 'a_air', 'a_taxi'].map(k => G(k)).join(', ') : esc(Object.keys(GUIDE).filter(k => GUIDE[k].cat === c).slice(0, 3).map(k => tx(PLACES[k])[0]).join(', '))}</small></button>`).join('');
+  const v = view; if (v === 'home') p.innerHTML = `<button class="g-main" data-go="route">${G('plan')}</button>` + ['tourold', 'tournew'].map(k => `<button class="scene" data-tour="${k}"><b>${tx(SCENES[k])[0]}</b><small>${tx(SCENES[k])[1]}</small></button>`).join('') + [...CATS, 'around'].map(c => `<button class="scene" data-go="${c}"><b>${G(c)}</b><small>${c === 'around' ? ['tram', 'train', 'a_air', 'a_taxi'].map(k => G(k)).join(', ') : esc(Object.keys(GUIDE).filter(k => GUIDE[k].cat === c).slice(0, 3).map(k => tx(PLACES[k])[0]).join(', '))}</small></button>`).join('');
   else if (v === 'around') p.innerHTML = head(G('around')) + `<div class="g-t">${['a_tram', 'a_train', 'a_city', 'a_air', 'a_taxi', 'a_2030', 'a_help'].map(k => `<h3>${G(k)}</h3><p>${G(k + '1')}</p>${{ a_tram: 1, a_train: 1, a_air: 1, a_city: 1 }[k] ? unsure({ a_city: 'u_city', a_tram: 'u_tram', a_train: 'u_train', a_air: 'u_bus' }[k]) : ''}${k === 'a_tram' ? lines() : k === 'a_city' ? '<div id="g-city"></div>' : ''}`).join('')}<p class="g-c">${G('checked')}</p></div>`;
   else if (v === 'route') { route(p); return; }
   else p.innerHTML = head(G(v)) + Object.keys(GUIDE).filter(k => GUIDE[k].cat === v).map(k => `<button class="scene" data-p="${k}"><b>${esc(tx(PLACES[k])[0])}</b><small>${esc(tx(PLACES[k])[1])}</small></button>`).join('') + (v === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : '');
-  wire(p); for (const b of p.querySelectorAll('[data-p]')) b.onclick = () => app.show(b.dataset.p); for (const b of p.querySelectorAll('[data-stop]')) b.onclick = () => app.showStop(b.dataset.stop); if (v === 'around') city(p.querySelector('#g-city'));
+  wire(p); for (const b of p.querySelectorAll('[data-tour]')) b.onclick = () => app.scene(b.dataset.tour); for (const b of p.querySelectorAll('[data-p]')) b.onclick = () => app.show(b.dataset.p); for (const b of p.querySelectorAll('[data-stop]')) b.onclick = () => app.showStop(b.dataset.stop); if (v === 'around') city(p.querySelector('#g-city'));
 }
 function city(d) {
   loadBus().then(b => { if (!d.isConnected) return; const list = v => `<li class="g-d">${G('towards', { d: bdi(v.to) })}</li>` + v.stops.filter(s => s.n).map(s => `<li>${bdi(oneScript(s.n))}</li>`).join('');
