@@ -160,6 +160,39 @@ def width(c):
     return [hw, one, n]
 with multiprocessing.get_context('fork').Pool() as pool: CARS = [c + e for c, e in zip(cars, pool.map(width, cars, 32))]
 LANES, WALKS, CROSS, LOTS, TRAM, GREEN, AREAS_ = lanes, walks, cross, lots, tram, green, areas
+
+# Tabriquet: the wide ground between the houses, which nobody mapped, becomes lawn, earth or a car park instead of bare paving, with trees. All of it is filled in by chance, not mapped.
+def yards():
+    zone = box(*loc(-6.8105, 34.0340), *loc(-6.7900, 34.0540)).intersection(area); tags = lambda w: w.get('tags') or {}; rnd = random.Random(7); lawn, earth, lots, trees = [], [], [], []
+    ways = unary_union([c[1].buffer(c[4] + 2.4) for c in CARS if c[1].intersects(zone)] + [l.buffer(r + .3) for l, r, t in WALKS if l.intersects(zone)] + [l.buffer(4) for l in TRAM if l.intersects(zone)])
+    homes = unary_union([h.buffer(.01) for h in (HOUSES[i] for i in BT.query(zone, 'intersects'))])
+    shut = unary_union([poly(w) for w in W.values() if tags(w).get('landuse') in ('industrial', 'military', 'cemetery', 'railway') or tags(w).get('man_made') or tags(w).get('amenity') in ('college', 'bus_station', 'prison', 'police', 'parking') or tags(w).get('leisure') in ('pitch', 'stadium', 'sports_centre', 'track')] + [g for g, f in VAC] + GREEN + AREAS_ + LOTS + [KEEP_, medina] + SHUT).intersection(zone.buffer(50))
+    school = unary_union([poly(w) for w in W.values() if tags(w).get('amenity') in ('school', 'kindergarten')]).intersection(zone.buffer(50))
+    free = zone.difference(homes.buffer(1)).difference(ways).difference(shut); soft = lambda g, w: g.buffer(-w, 2).buffer(w - .5, join_style='mitre', mitre_limit=1.5); wide = soft(free, 6.5); slim = soft(free.difference(wide.buffer(1.5)), 3.2)
+    for big, g in [(1, g) for g in flatten(wide)] + [(0, g) for g in flatten(slim)]:
+        rnd.seed(round(g.centroid.x * 7 + g.centroid.y * 13)); u = rnd.random(); g = g.simplify(.3)
+        if g.area < 45 or g.area > 45000: continue
+        if school.intersects(g.centroid) or g.area > 3200: earth.append((g, False)); per = 260
+        elif big and 350 < g.area and u < .2 and g.distance(ways) < 3: lots.append(g); per = 0
+        elif u < (.62 if big else .5): lawn.append(g); per = 130
+        elif u < (1 if big else .68): earth.append((g, False)); per = 240
+        else: per = 180                                     # stays paved, with a tree or two
+        x0, y0, x1, y1 = g.bounds; inner = g.buffer(-1); prepare(inner); n = int(g.area / per + rnd.random()) if per else 0
+        for _ in range(n * 12):
+            if n < 1: break
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            if inner.contains(Point(x, y)): trees.append((x, y)); n -= 1
+    # rows on the pavements of the wider streets
+    hard = unary_union([c[1].buffer(c[4] + .8) for c in CARS if c[1].intersects(zone)]); front = homes.buffer(3); prepare(hard); prepare(front); prepare(zone); off = unary_union([shut, *[l.buffer(3) for l, t in CROSS if l.intersects(zone)]]); prepare(off)
+    for w, L, t, h, hw, *_ in CARS:
+        if h not in ('primary', 'secondary', 'tertiary', 'residential') or L.length < 25 or not L.intersects(zone): continue
+        rnd.seed(w['id']); keep = 1 if h != 'residential' else .2
+        for d in (hw + 1.5, -hw - 1.5):
+            o = L.offset_curve(d); s = 8 + rnd.random() * 5
+            while o.geom_type == 'LineString' and s < o.length - 8:
+                p = o.interpolate(s); s += 10 + rnd.random() * 3
+                if rnd.random() < keep and zone.contains(p) and not hard.contains(p) and not front.contains(p) and not off.contains(p): trees.append((p.x, p.y))
+    return lawn, earth, lots, trees
 use = collections.defaultdict(list)
 for i, c in enumerate(CARS):
     for n in c[0]['nodes']: use[n].append(i)
@@ -173,6 +206,7 @@ def split(g, x, y, size, into):
     for i in range(h):
         for j in range(h): yield from split(g.intersection(box(x + i * s, y + j * s, x + i * s + s, y + j * s + s)), x + i * s, y + j * s, s, into)
 def flatten(g): return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .01]
+YL, YE, YP, YT = yards(); GREEN += YL; VAC += YE; LOTS += YP; print('Tabriquet: lawns', len(YL), 'earth', len(YE), 'car parks', len(YP), 'trees', len(YT))
 key = lambda x, y: (math.floor(x / TILE), math.floor(y / TILE)); put = lambda v, o: round((v - o) / UNIT)
 def delta(l): return [l[0]] + [b - a for a, b in zip(l, l[1:])] if l else []
 
@@ -399,6 +433,7 @@ if __name__ == '__main__':
     x0, y0, x1, y1 = area.bounds; want = [(i, j) for i in range(math.floor(x0 / TILE), math.ceil(x1 / TILE)) for j in range(math.floor(y0 / TILE), math.ceil(y1 / TILE)) if area.intersects(box(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE))]
     only = os.environ.get('ONLY'); want = [tuple(map(int, w.split('_'))) for w in only.split(',')] if only else want
     os.makedirs(OUT, exist_ok=True); done = []
+    json.dump([[round(x, 1), round(y, 1)] for x, y in YT], open(os.path.join(HERE, 'trees/yards.json'), 'w'), separators=(',', ':'))      # for build/trees/yards.py
     if not only: [os.remove(f) for f in glob.glob(OUT + '/*.json')]
     with multiprocessing.get_context('fork').Pool() as pool:
         for r in pool.imap_unordered(square, want):
