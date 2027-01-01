@@ -7,7 +7,7 @@ from shapely import STRtree, box, prepare
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, unary_union
-HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '../web'); OUT = os.path.join(WEB, 'streets')
+HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '../web'); OUT = os.environ.get('OUT') or os.path.join(WEB, 'streets')
 R = 6378137 * math.pi; mercY = lambda la: math.log(math.tan(math.pi / 4 + la * math.pi / 360)) / math.pi * R
 OX, OY, S = -6.83 / 180 * R, mercY(34.022), math.cos(math.radians(34.022)); loc = lambda lo, la: ((lo / 180 * R - OX) * S, (mercY(la) - OY) * S)
 TILE, CELL, UNIT = 320, 8, .02
