@@ -78,7 +78,7 @@ js/cathedral-far.js|2677|953dd374
 js/cathedral.js|20031|16cbbcb5
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|35010|c9ccb93d
-js/city.js|35085|89daa459
+js/city.js|35379|f7fa5877
 js/closeups.js|24019|7171daa7
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|12946|4442301d
@@ -106,7 +106,7 @@ js/gone.js|5334|6734506b
 js/grounds.js|11324|f48b2d25
 js/guide-data.js|34758|9cd7258d
 js/guide.js|16576|549d6bc8
-js/hassan.js|26245|59e91838
+js/hassan.js|27294|edb8b158
 js/hospitals-far.js|4862|98894d4c
 js/hospitals-things.js|68130|11d844d5
 js/hospitals.js|31584|64a2529b
@@ -143,7 +143,7 @@ js/nouzhat-data.js|10066|650f5b0d
 js/nouzhat-far.js|685|e9f6e203
 js/nouzhat.js|9874|4a890264
 js/officers.js|5707|1dcb75cb
-js/oudayas.js|41333|396e99a2
+js/oudayas.js|41805|318e0e35
 js/outline.js|1090|e5d91080
 js/packs.js|4191|0ee90a5f
 js/park-far.js|990|352868fd
@@ -167,7 +167,7 @@ js/police-gate.js|10087|1102516c
 js/police.js|21345|1eefb71e
 js/poste-far.js|2008|65f3fbc8
 js/poste.js|11923|accb97a3
-js/prepare.js|5386|ae8d1776
+js/prepare.js|5833|48b28838
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|14096|0beaeb78
@@ -181,7 +181,7 @@ js/sale-ground.js|2670|f4354ace
 js/sale-kit.js|6617|bc739800
 js/salesights-far.js|6395|99991f90
 js/salesights.js|23616|a719dfa6
-js/scene.js|22870|6e671389
+js/scene.js|23399|645f2f5b
 js/shade.js|2111|ec182404
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
@@ -195,7 +195,7 @@ js/stadium-site.js|21701|603593b9
 js/stadium.js|14158|6e777b89
 js/station-far.js|2120|3080889b
 js/station.js|14717|b840fda7
-js/streets.js|37421|11d44c49
+js/streets.js|37442|8394c99d
 js/style.js|6935|dd7896d6
 js/telecom-far.js|2238|3d38ddb7
 js/telecom.js|12005|5e151b10
