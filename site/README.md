@@ -66,6 +66,7 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 ## Streets and walk mode
 
 - `web/js/streets.js` draws streets, kerbs, crossings, parked cars, medina shop fronts and name signs near the ground. It is fetched only below zoom 15.6 and loads squares of 320 m from `web/streets/` around the eye.
+- `web/js/squares.js` lays Place Bab El Had (with the garden inside the wall) and Place Al Joulane over the street ground: paving, lawns, steps, fountains, lamps, benches, palms. Plans come from OpenStreetMap, furniture and steps are illustration (see the head of the file). It is fetched within 1100 m of either square, once the streets are there. Its floor is drawn before rails, shadows and the night light (renderOrder -.85); `streets.surface()` and `city.soil` give the raised height.
 - `web/streets/` is made by `build/osmpull.py FOLDER` (OpenStreetMap, ODbL; add areas in `AREAS`) and `python3 build/streets.py FOLDER`. It needs the map data. Parked cars, paving, lane lines, shop fronts and the roofs over medina lanes are drawn in, not mapped: keep them under Illustration in the About text.
 - `web/js/walk.js` is walk mode: `rabat.goWalk([lng, lat], bearing)` starts it, `rabat.walk.leave()` ends it, `rabat.walking` says if it is on.
 - `node test/walk.cjs URL [pictures folder] [phone]` checks it: walls, height, thumb stick, coming back.
