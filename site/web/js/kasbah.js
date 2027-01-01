@@ -13,6 +13,31 @@ export const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length
 export const TOWN = [[72, 177], [28, 135], [-36, 68], [-89, 2], [-53, -41], [-28, -71], [14, -123], [54, -93], [113, -162], [134, -131], [130, -122], [108, -123], [98, -97], [120, -75], [109, -62], [108, -33], [120, -6], [119, 33], [130, 51], [130, 57], [112, 69], [119, 123]];
 export const GARDEN = [[14, -123], [54, -93], [113, -162], [106, -175], [132, -213], [113, -212], [84, -232], [76, -231], [9, -128]];
 export const SEMA = [[72.4, 177.6], [26.5, 134.5], [33, 128], [50.5, 139.5], [85, 97], [93, 106], [105, 119], [119.4, 123.2]];
+// the dig of Ribat Tachfine beside the gate, and the posts of the lanterns along the ramp and on the square
+export const DIG = [[-123, -46], [-104, -28], [-98, -26], [-84, -13], [-78.5, -9], [-54, -42], [-63, -51.5], [-41, -78], [-57, -91], [-64, -97], [-71, -98], [-80, -94.5], [-100, -73], [-118, -58]];
+export const POSTS = [[-32.4, -89], [-25.4, -101.3], [-18.3, -113.5], [-11.2, -125.7], [-7.9, -103.5], [5.1, -121.9], [128, -224], [138, -214], [126, -180], [136, -168], [146, -190], [142, -150]];
+// grounds the model brings itself: streets.js draws no paving there and night.js puts no street lamps
+export const kasbahSites = () => [TOWN, GARDEN, DIG, FORE].map(s => s.map(([x, n]) => [x + CX, n + CY]));
+const LAWN = [[-64, -99], [-30, -72], [14, -124], [8, -128], [-4, -152]], world = s => s.map(([x, n]) => [x + CX, n + CY]);
+export const kasbahLamps = () => [...[TOWN, GARDEN, DIG, FORE, [[82, -233], [106, -238], [136, -216], [118, -196]]].map(s => ({ outline: world(s), rows: [] })), { outline: world(LAWN), rows: POSTS.flatMap(([x, n]) => [x + CX, n + CY, hill(x, n) + 4.4, 0, 0, 3, 0]) }];
+// height of the model's own ground for a visitor on foot; null outside it
+export const stand = (x, y) => { const e = x - CX, n = y - CY; if (Math.abs(e) > 150 || Math.abs(n) > 250) return null; if (inside(SEMA, e, n)) return TERRACE; if (inside(TOWN, e, n)) return Math.max(soil(e, n), floor(e, n)) + .5; return inside(GARDEN, e, n) ? soil(e, n) + .42 : inside(DIG, e, n) ? soil(e, n) + .42 : inside(FORE, e, n) ? foot(e, n) : null; };
+// The ground the map draws is finer than dem(): up to 3.5 m higher in the west, lower in the east. Steps of 15 cm, 12 = equal, on a grid of 16 m from the south-west corner (-160, -260), rows going north.
+const RISE = 'baa998887666677677666baaa98987666667666655baaa99987665566555555caaaa9986654455333444cbaaa9976543233111223dbaaa9976543222000123dbbaa9976553222000023gdcbb9876542000000001hfdcb9876541000000000hfedca987541000000000igfedba98652000000000kihgfdcb9863000000000ljihgedca974110000310mkjihfedb984110000360onmlkihfdba7430000040pponmkkifdc8540000030pqqpomljhfd9541000030prrqpnnligea652000030qstssrrpmkida95000030pssttttromkfba6000030prstuuuspnmhdb7000030prrtuvvusrpkgea000030oqrtuwwwwvupkjf440040oqrsuvwxxwvrnlh660040npqrsuvwwwwsomi870041lnoopssuvvwsqokbb1051jllmnpqstuvsqpmee7571jklmnoprtuusqpnfe8672hijkkmmopqrpoomfe8562fghhiijklmnmllkfc6342';
+const rise = (i, j) => (parseInt(RISE[clamp(j, 0, 29) * 21 + clamp(i, 0, 20)], 36) - 12) * .15;
+export const hill = (x, n) => { const a = (x + 160) / 16, b = (n + 260) / 16, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; return dem(x, n) + (rise(i, j) * (1 - u) + rise(i + 1, j) * u) * (1 - v) + (rise(i, j + 1) * (1 - u) + rise(i + 1, j + 1) * u) * v; };
+export const soil = (x, n) => Math.max(dem(x, n), hill(x, n));   // the model's floors follow the higher of the two
+// the forecourt of the gate with the stepped ramp, from A at the gate down to B
+export const FORE = [[-41.5, -78.3], [-28.5, -70.8], [-20, -83], [-10, -93], [13.8, -123.6], [9.1, -127.8], [14, -135.5], [6, -141], [-6, -137], [-22, -107], [-34.5, -86.6], [-39, -89.6], [-45.5, -81.8]];
+export const A = [-29, -83.5], B = [1.4, -131], STEPS = 26;
+const LEN = Math.hypot(B[0] - A[0], B[1] - A[1]);
+export const along = (x, n) => [((x - A[0]) * (B[0] - A[0]) + (n - A[1]) * (B[1] - A[1])) / LEN ** 2, ((x - A[0]) * (A[1] - B[1]) + (n - A[1]) * (B[0] - A[0])) / LEN];   // share of the way down, metres to the left of the middle
+let treads;   // height of each step: an even slope, lifted where the ground bulges
+export const steps = f => { if (!treads) { treads = Array.from({ length: STEPS }, (_, i) => Math.max(hill(...A) + .45 + (hill(...B) - hill(...A) - .05) * i / (STEPS - 1), ...[-6, 0, 6].flatMap(s => [0, 1].map(e => { const f = (i + e) / STEPS; return hill(A[0] + (B[0] - A[0]) * f - (B[1] - A[1]) / LEN * s, A[1] + (B[1] - A[1]) * f + (B[0] - A[0]) / LEN * s) + .3; })))); for (let i = STEPS - 2; i >= 0; i--) treads[i] = Math.max(treads[i], treads[i + 1]); } return treads[clamp(Math.floor(f * STEPS), 0, STEPS - 1)]; };
+export const fore = (x, n) => { const [f, s] = along(x, n), h = Math.max(hill(x, n) + .35, 20.95 - Math.max(0, Math.hypot(x - 11.5, n + 134.5) - 1.5) * .25); return f > 0 && f < 1 && Math.abs(s) < 4.75 + f * 2.5 ? Math.min(h, steps(f) - .12) : h; };
+const foot = (x, n) => { const [f, s] = along(x, n); return f > 0 && f < 1 && Math.abs(s) < 4.75 + f * 2.5 ? steps(f) : fore(x, n); };
+// too close to a wall or tower to begin a walk there
+export const walled = (x, y) => { const e = x - CX, n = y - CY; return [TOWN, GARDEN].some(l => l.some((a, i) => { const b = l[(i + 1) % l.length], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((e - a[0]) * u + (n - a[1]) * v) / (u * u + v * v), 0, 1); return Math.hypot(e - a[0] - u * t, n - a[1] - v * t) < 3.4; })); };
 export const dem = (x, n) => ground(...toLngLat(x + CX, n + CY));
 // the height data is smoothed at the cliff: the lower town stands on a ledge behind the river walls
 export const floor = (x, n) => inside(SEMA, x, n) ? TERRACE : Math.max(dem(x, n), 11.4 - 3 * clamp((-88 - n) / 35, 0, 1) - 3 * clamp((n - 90) / 60, 0, 1));
