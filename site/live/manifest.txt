@@ -118,8 +118,8 @@ js/kasralbahr.js|14874|12fd8c04
 js/library-far.js|4122|6ce76ee5
 js/library.js|18916|f2d275c7
 js/liveries.js|11953|9310fd4b
-js/loading.js|4094|098e124d
-js/main.js|46729|610109f1
+js/loading.js|5359|178a5d8b
+js/main.js|47195|3098c936
 js/malls-plan.js|6718|32fc3bd5
 js/malls.js|33342|6c535ddd
 js/marina-far.js|10943|1aca9760
@@ -165,7 +165,7 @@ js/police-gate.js|10087|1102516c
 js/police.js|21211|8182c641
 js/poste-far.js|2008|65f3fbc8
 js/poste.js|11923|accb97a3
-js/prepare.js|2631|43b7ac80
+js/prepare.js|4837|7c0a9c0e
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|13991|e1813161
@@ -179,7 +179,7 @@ js/sale-ground.js|2670|f4354ace
 js/sale-kit.js|6617|bc739800
 js/salesights-far.js|6395|99991f90
 js/salesights.js|23616|a719dfa6
-js/scene.js|22814|b7ca0a88
+js/scene.js|22869|2d0c3e01
 js/shade.js|1960|a091d690
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
