@@ -36,7 +36,7 @@ const GROUND = () => mat(`attribute vec2 kind; uniform vec3 eye; varying vec3 w;
     float big=vn(p*.07)*.6+vn(p*.31)*.4,grit=mix(.5,h3(vec3(floor(p*70.),2.)),fine),spot=mix(.5,vn(p*4.3),mid); vec3 c,n=vec3(0.,0.,1.);
     if(kd<.5){ c=vec3(.305,.305,.31)*(.84+.24*big+.10*(spot-.5)+.30*(grit-.5)); float tar=smoothstep(.035,.0,abs(vn(p*.55+9.)-.5))*smoothstep(.55,.75,vn(p*.09+30.)); c*=1.-.28*tar*mid; }
     else if(kd<1.5){ vec2 s=slabs(q,vec2(2.4,1.2),.012); c=vec3(.60,.585,.555)*(.88+.14*big+.07*(s.y-.5)+.14*(grit-.5)); c*=1.-.35*s.x*mid; }
-    else if(kd<2.5){ vec2 s=slabs(q,vec2(.6,.4),.006),b=slabs(q,vec2(4.8,4.8),.10); c=mix(vec3(.735,.69,.615),vec3(.665,.63,.575),step(.62,s.y)); c*=.88+.16*big+mid*(.13*(s.y-.5)+.07*(spot-.5))+.13*(grit-.5); c=mix(c,vec3(.55,.50,.45),b.x*.55*mid); c*=1.-.42*s.x*mid; }
+    else if(kd<2.5){ vec2 s=slabs(q,vec2(.6,.4),.006),b=slabs(q,vec2(4.8,4.8),.10); float sm=1.-smoothstep(.05,.16,f); c=mix(vec3(.735,.69,.615),vec3(.665,.63,.575),mix(.38,step(.62,s.y),sm)); c*=.88+.16*big+.13*(s.y-.5)*sm+mid*.07*(spot-.5)+.13*(grit-.5); c=mix(c,vec3(.55,.50,.45),b.x*.55*mid); c*=1.-mix(.07,.42*s.x,sm)*mid; }
     else if(kd<3.5){ float g=vn(p*vec2(9.,9.))*.5+h3(vec3(floor(p*vec2(38.,38.)),4.))*.5; g=mix(.5,g,mid*(.45+.55*fine)); c=mix(vec3(.235,.345,.125),vec3(.40,.47,.20),smoothstep(.25,.85,big*.75+g*.35)); c*=.72+.56*g; }
     else if(kd<4.5){ c=vec3(.76,.655,.505)*(.86+.18*big+.10*(spot-.5)+.36*(grit-.5)); }
     else if(kd<5.5){ vec2 s=slabs(q,vec2(.22,.11),.004); c=mix(vec3(.60,.565,.51),vec3(.50,.475,.44),s.y); c=mix(vec3(.55,.52,.475),c,mid)*(.86+.2*big+.16*(grit-.5)); c*=1.-.5*s.x*(1.-smoothstep(.01,.06,f)); }
