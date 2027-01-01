@@ -3,6 +3,8 @@ import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 // the station's frame in the map: x along the tracks, and where its plain building box and the older outline lie, metres east and north
 const TURN = .461, C = Math.cos(TURN), N = Math.sin(TURN), out = ([x, v]) => [x * C - v * N, x * N + v * C];
+// on the station's own ground: no mapped tree belongs on the platforms or through the glass
+export const inStation = (x, y) => { const e = x + 572, n = y + 645.6, u = e * C + n * N, v = n * C - e * N; return u > -182 && u < 60 && v > -18 && v < 39; };
 export const STATION = { turn: TURN, z: 23.2, h: 28, ball: [150, 8], reach: 760, long: 60, sink: 0, load: () => import('./station.js').then(m => m.buildStation),
   pad: [{ z: 23.1, soft: 10, poly: [[50, -10], [76, -8], [76, 22], [50, 34]].map(out) }], clear: [[[-225, -22], [-225, 34], [15, 34], [22, 42], [64, 42], [76, 5], [64, -16], [52, -22]].map(out)] };
 export function farStation(THREE, { site = null } = {}) {
