@@ -2,6 +2,7 @@
 // Frame as in agdal-far.js. Outline, platforms, lifts and stairs: OpenStreetMap. Front and south-west wall: photographs of August 2018, of the station's fifth year and of 1 February 2026 (Wikimedia Commons, looked at, not copied).
 // Heights are scaled from the mapped width in those pictures, good to about a metre and a half.
 // Not visible in them and therefore assumed: the north-east side, the front towards Agdal (a plainer copy), the roof with its skylight, the part above the tracks, and most of the inside.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms } from './shapes.js';
 import { POSTS, DOMES, SLATS, flat, dome, grounds } from './agdal-far.js';
@@ -73,7 +74,7 @@ export function buildAgdal(THREE, { near = true, site = null } = {}) {
   { const P = []; for (let i = 0; i < 46; i++) P.push(i < 8 ? [93 - hash(i) * 7, -30 + i * 7.4] : i < 16 ? [-92 + hash(i) * 6, -31 + (i - 8) * 7.4] : [84 - (i - 16) * 5.7 + hash(i) * 3, -36.5 + hash(i + 50) * 17]);
     for (const [i, [x, v]] of P.entries()) { const r = .7 + hash(i + 9) * .7, k = hash(i + 70) * 6, t = [0, 1, 2].map(q => [x + Math.cos(k + q * 2.1) * r, v + Math.sin(k + q * 2.1) * r]); flat(THREE, K, 'dark', t, H + .09, 0x59645f); if (near && (v < NE - 1 || Math.abs(x) > GX + 1.5)) flat(THREE, K, 'gem', t, UNDER - .03, 0x9fc4ae, true); } }
   grounds(THREE, K, near, 'panel', 'panel');
-  bx('steel', 92, 92.12, 3.5, 3.62, H, H + 6, 0xd8d8d8); K.put('flag', SH([0, 1].map(j => Array.from({ length: 7 }, (_, i) => [92 + i * .05, H + 5.9 - j * 1.9 + Math.sin(i * 1.1) * .07, -3.6 + i * .46]))), { c: 0xc1272d });
+  bx('steel', 92, 92.12, 3.5, 3.62, H, H + 6, 0xd8d8d8); flags(THREE, S, [[92.06, H + 6, -3.56, 2.85, H + 1, .085]]);
 
   // --- the paving goes on under the roof up to the doors; the three basins stand in low steps of black stone
   for (const [x0, x1, v0, v1] of [[GX - .2, 96.3, NE - 8, 38.6], [44, GX - .2, NE - 8, NE]]) bx('deck', x0, x1, v0, v1, -.6, .12, 0x94959a);
@@ -96,7 +97,7 @@ export function buildAgdal(THREE, { near = true, site = null } = {}) {
   // streets.js draws its paving a little closer to the eye than it lies: the low steps must come along, or they would vanish
   const near1 = S.mat({ roughness: .45 }), was = near1.onBeforeCompile; near1.onBeforeCompile = s => { was(s); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 e=eye-mvPosition.xyz; gl_Position=projectionMatrix*vec4(mvPosition.xyz+normalize(e)*min(3.5,.02*length(e)+.1),1.); }'); }; near1.customProgramCacheKey = () => 'agdal-rim';
   const skins = {
-    panel: [S.mat({ map: slabs, side: two }, DAY.wall), 1], under: [S.mat({}, DAY.under)], roof: [S.mat({}), 0], dark: [S.mat({ roughness: .4, side: two }, 'vec3(1.,.9,.7)*.25')], steel: [S.mat({ roughness: .5 }, 'vec3(1.,.95,.85)*.3')], deck: [S.mat({}, DAY.under), 1], back: [S.mat({}, DAY.floor)], hall: [S.mat({ side: two }, DAY.hall), 1], flag: [S.mat({ side: two }, 'vec3(.5)')],
+    panel: [S.mat({ map: slabs, side: two }, DAY.wall), 1], under: [S.mat({}, DAY.under)], roof: [S.mat({}), 0], dark: [S.mat({ roughness: .4, side: two }, 'vec3(1.,.9,.7)*.25')], steel: [S.mat({ roughness: .5 }, 'vec3(1.,.95,.85)*.3')], deck: [S.mat({}, DAY.under), 1], back: [S.mat({}, DAY.floor)], hall: [S.mat({ side: two }, DAY.hall), 1],
     ...site && { rim: [near1] },
     slats: [S.mat({ ...over, map: slat, color: 0x8d938e }, '0.')], rail: [S.mat({ ...over, map: net, color: 0xa9d4c8 }, 'vec3(1.,.95,.85)*.3')], well: [S.mat({ map: frame, vertexColors: false, side: two, emissive: 0xbfd0d2, emissiveIntensity: .4 })], gem: [S.mat({ side: two }, 'vec3(1.,.95,.8)*.4')], shop: [S.mat({}, 'vec3(1.,.85,.6)*1.1')], leaf: [S.mat({}, 'vec3(.5)')],
     glowing: [S.mat({}, 'vec3(1.2)')],
