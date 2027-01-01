@@ -2,17 +2,16 @@
 import * as THREE from 'three';
 import { tileData, tileBitmap, hasTile, grab } from './packs.js';
 import { ORIGIN, SHRINK, clamp } from './geo.js';
-import { QUIET, quiet, rim } from './outside.js';
 
 const GRID = 4, Z = 14, WORLD = 6378137 * Math.PI * 2, SIDE = WORLD / 2 ** Z * SHRINK;
 const mx = ORIGIN[0] / 360 + .5, my = (1 - Math.asinh(Math.tan(ORIGIN[1] * Math.PI / 180)) / Math.PI) / 2;
 // soft random spots for plaster and roofs, read from a small repeating picture because that is quicker than computing them
 const grain = () => { const d = new Uint8Array(64 * 64 * 4); let k = 9; for (let i = 0; i < d.length; i += 4) { k = k * 16807 % 2147483647; d[i] = d[i + 1] = d[i + 2] = k / 2147483647 * 256; d[i + 3] = 255; } const t = new THREE.DataTexture(d, 64, 64); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
 // shared by every tile
-export const U = { sun: { value: new THREE.Vector3(0, 0, 1) }, sunc: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, haze: { value: new THREE.Color() }, eye: { value: new THREE.Vector3() }, far: { value: 9000 }, night: { value: 0 }, lit: { value: .4 }, fronts: { value: 0 }, grain: { value: grain() }, shade: { value: .4 }, slope: { value: new THREE.Vector2() }, lampNear: { value: null }, lampWide: { value: null }, lampN: { value: new THREE.Vector4() }, lampW: { value: new THREE.Vector4() }, shops: { value: 0 }, ...QUIET };
-export const LIGHT = quiet + `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far,night,lit;
+export const U = { sun: { value: new THREE.Vector3(0, 0, 1) }, sunc: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, haze: { value: new THREE.Color() }, eye: { value: new THREE.Vector3() }, far: { value: 9000 }, night: { value: 0 }, lit: { value: .4 }, fronts: { value: 0 }, grain: { value: grain() }, shade: { value: .4 }, slope: { value: new THREE.Vector2() }, lampNear: { value: null }, lampWide: { value: null }, lampN: { value: new THREE.Vector4() }, lampW: { value: new THREE.Vector4() }, shops: { value: 0 } };
+export const LIGHT = `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far,night,lit;
   vec3 shadeit(vec3 c,vec3 n,float ao){ float d=max(dot(n,sun),0.); return c*(sunc*d+mix(gnd,skyc,n.z*.5+.5)*ao); }
-  vec3 air(vec3 c,vec3 w){ float d=length(w-eye); return mix(quiet(c,w.xy),haze,1.-exp(-pow(d/far,1.6))); }
+  vec3 air(vec3 c,vec3 w){ float d=length(w-eye); return mix(c,haze,1.-exp(-pow(d/far,1.6))); }
   float h1(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
   float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
   uniform sampler2D lampNear,lampWide; uniform vec4 lampN,lampW; uniform float shops;
@@ -163,7 +162,7 @@ export class City {
   constructor(quality) {
     this.q = quality; this.root = new THREE.Group(); this.tiles = new Map(); this.busy = 0; this.visible = true; this.shadows = true;
     const m = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: {}, ...o });
-    this.mats = o => { const uni = { ...U, org: { value: new THREE.Vector2(...o) }, afield: { value: rim(...o, SIDE / 2) }, side: { value: SIDE }, photo: { value: null }, has: { value: 0 } }; return { wall: m(WALLV, WALLF, { uniforms: uni, side: THREE.DoubleSide, ...MARK(0) }), roof: m(ROOFV, ROOFF, { uniforms: uni, ...MARK(64) }), sw: m(SHW, SHF, { uniforms: uni, ...sten }), sr: m(SHR, SHF, { uniforms: uni, ...sten }), uni }; };
+    this.mats = o => { const uni = { ...U, org: { value: new THREE.Vector2(...o) }, side: { value: SIDE }, photo: { value: null }, has: { value: 0 } }; return { wall: m(WALLV, WALLF, { uniforms: uni, side: THREE.DoubleSide, ...MARK(0) }), roof: m(ROOFV, ROOFF, { uniforms: uni, ...MARK(64) }), sw: m(SHW, SHF, { uniforms: uni, ...sten }), sr: m(SHR, SHF, { uniforms: uni, ...sten }), uni }; };
   }
   // which tiles are wanted, nearest first
   update(eye, frustum) {

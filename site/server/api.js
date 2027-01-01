@@ -8,7 +8,8 @@ const hidden = a => (a.dbFlags & 1) || /^CN-?A/i.test(a.r || '') || /^(CNA|RMAF|
 const num = v => Number.isFinite(v) ? v : null;
 const clean = d => (d.ac || d.aircraft || []).filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon) && !hidden(a)).slice(0, 90).map(a => ({
   hex: String(a.hex).slice(0, 8), flight: String(a.flight || '').trim().slice(0, 10), reg: String(a.r || '').slice(0, 12), type: String(a.t || '').slice(0, 6), desc: String(a.desc || '').slice(0, 60),
-  lat: a.lat, lon: a.lon, alt: a.alt_baro === 'ground' ? 0 : num(a.alt_geom) ?? num(a.alt_baro) ?? 0, gs: num(a.gs), track: num(a.track) ?? num(a.true_heading), vr: num(a.baro_rate) ?? num(a.geom_rate), seen: num(a.seen_pos) ?? 0 }));
+  lat: a.lat, lon: a.lon, alt: a.alt_baro === 'ground' ? 0 : (num(a.alt_geom) === null ? null : Math.max(1, a.alt_geom - 150)) ?? num(a.alt_baro) ?? 0,   // satellite height counts from the ellipsoid, here about 45 m (150 ft) below the sea
+  gs: num(a.gs), track: num(a.track) ?? num(a.true_heading), vr: num(a.baro_rate) ?? num(a.geom_rate), seen: num(a.seen_pos) ?? 0 }));
 
 // adsb.fi does not support access from Cloudflare Workers, so there only adsb.lol is asked. It allows 500 requests
 // a day per address, which we share with other sites on Cloudflare; a free key (secret ADSB_KEY) gives us 1,000 of our own: spread what is left over the rest of the day, between every 30 s and every 5 minutes. The page moves aircraft on in between.
@@ -30,12 +31,21 @@ async function weather() {
   if (!hourly.air) throw res.find(r => r.status === 'rejected').reason;
   return { at: Date.now(), partial: Object.keys(hourly).length < 3, hourly };
 }
+// The usual route of a flight number, from the public Virtual Radar Server schedule data that adsb.lol serves as one small file per call sign.
+// Only the call sign leaves this server. A schedule is not today's flight: the page checks it against the position and calls it usual.
+const SIGN = /^\/api\/route\/([A-Z]{3}\d[A-Z0-9]{0,4})$/; let asked = [];
+async function usual(sign) {
+  asked = asked.filter(t => Date.now() - t < 36e5); if (asked.length >= 120) throw new Error('routes: enough for this hour'); asked.push(Date.now());
+  let d; try { d = await get(`https://vrs-standing-data.adsb.lol/routes/${sign.slice(0, 2)}/${sign}.json`); } catch (e) { if (/ 404$/.test(e.message)) return { stops: null, every: 43200 }; throw e; }
+  const stops = (Array.isArray(d._airports) ? d._airports : []).slice(0, 6).map(a => ({ iata: String(a.iata || '').slice(0, 3), icao: String(a.icao || '').slice(0, 4), city: String(a.location || a.name || '').slice(0, 40), lat: num(a.lat), lon: num(a.lon) })).filter(a => a.lat !== null && a.lon !== null);
+  return { stops: stops.length > 1 ? stops : null, every: 43200 };
+}
 const ROUTES = { '/api/flights': [flights, 6], '/api/weather': [weather, 900] };
 const mem = new Map();                                            // per instance: value, time, request in flight
 
 export async function api(path, shared, keys = {}) {
-  const route = ROUTES[path]; if (!route) return json({ error: 'not found' }, 0, 404);
-  const m = mem.get(path) || {}, age = (Date.now() - (m.t || 0)) / 1000, fn = () => route[0](!!shared, keys.adsb), life = v => v?.partial ? 60 : v?.every || route[1], ttl = life(m.v);
+  const sign = SIGN.exec(path)?.[1], route = sign ? [() => usual(sign), 43200] : ROUTES[path]; if (!route) return json({ error: 'not found' }, 0, 404);
+  if (mem.size > 400) mem.clear(); const m = mem.get(path) || {}, age = (Date.now() - (m.t || 0)) / 1000, fn = () => route[0](!!shared, keys.adsb), life = v => v?.partial ? 60 : v?.every || route[1], ttl = life(m.v);
   if (m.v && age < ttl) return json(m.v, 2);
   const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 420 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable' }, 0, 502);   // slightly old beats nothing, and it carries its own time
   const hit = shared && await shared.match(path); if (hit) return hit.ok ? hit : stale();

@@ -6,7 +6,7 @@ const BOARD = 180;                                  // seconds to be at the plat
 const PACE = 1.25;                                  // metres per second on foot, an easy walk
 const FACTOR = [1, 1.5, .95, 1.12, 1.5];            // street, steps, footpath, big road, road whose pavement is mapped apart: how willingly a path is taken
 export const STATIONS = { 'Rabat Ville': [-6.83688, 34.016], 'Rabat Agdal': [-6.85763, 34.00104], 'Rabat Riad': [-6.88257, 33.96405], 'Salé': [-6.81552, 34.03856], 'Salé Tabriquet': [-6.80509, 34.05227], 'Témara': [-6.93048, 33.91735] };
-export const AIRPORT = [-6.7515, 34.048];
+export const AIRPORT = [-6.74804, 34.03561];   // the bus stop in front of the terminal
 // ALSA bus between the airport and Rabat Agdal station: times of day as printed on alsa.ma, read on 31 December 2026, taken as departures.
 const CITY = '6:00 6:30 7:00 7:35 8:10 8:45 9:20 9:50 10:20 10:55 11:20 11:45 12:10 12:35 12:55 13:15 13:35 13:55 14:15 14:35 14:55 15:20 15:45 16:10 16:30 16:50 17:10 17:30 19:20 19:40 20:00 20:20 20:40 21:00 21:20 21:40 22:00 22:20 22:40 23:00';
 const AIR = '6:45 7:15 7:45 8:35 9:05 9:35 10:05 10:30 10:55 11:20 11:45 12:05 12:25 12:45 13:05 13:25 13:45 14:05 14:30 14:55 15:20 15:40 16:00 16:20 16:40 17:05 17:30 19:20 19:40 20:00 20:20 20:40 21:00 21:20 21:40 22:00 22:20 22:40 23:00 23:20 23:40 24:00';
