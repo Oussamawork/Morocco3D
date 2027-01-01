@@ -1,5 +1,5 @@
 import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
-import { initPacks, grab } from './packs.js';
+import { initPacks, need } from './packs.js';
 import { relieve } from './relief.js';
 import { askFirst, askPlace } from './first.js';
 import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
@@ -11,6 +11,7 @@ import { MONUMENTS, NAMED } from './monuments.js';
 import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from './feeds.js';
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
 import { count as tally, ready as tallyReady } from './count.js';
+import { fault } from './fault.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
 import { stopName } from './guide-data.js';
 import { fold, matcher, AREAS, areaName, areaAt, SCHOOLS, schoolName } from './find.js';
@@ -67,7 +68,7 @@ async function start() {
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !small() && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   import('./zoo-names.js').then(({ MARKS }) => { LANDMARKS.push(...MARKS); if (MARKS.some(q => q.id === link?.place)) openLink(link, true); }).catch(e => console.warn('names', e.message));
-  names = distinct(await (await grab('data/places.json')).json());
+  need('data/places.json', async r => { names = distinct(await r.json()); });
 }
 
 // --- a shared link: the view first, then what was open
@@ -353,7 +354,8 @@ app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.di
 const FIRST_WALK = [-6.8362, 34.01845]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);
 function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { map.getCanvas().setAttribute('aria-label', t('canvas')); relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
 for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) { if (guide?.where()) { guide.close(); rest(); } else if (sel) select(null); else if (tab && small()) openTab(tab); } if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) { if (guide?.where()) { guide.close(); rest(); } else if (sel) select(null); else if (tab && small()) openTab(tab); } if (e.key === '/' && !document.activeElement?.matches('input:not([type=range]),textarea')) { e.preventDefault(); $('q').focus(); } });
 
-start().catch(e => { console.error(e); const gl = e.message === 'no webgl2'; tally('problem', gl ? 'nowebgl' : 'start'); window.noMap(t(gl ? 'fail' : 'err'), gl); });   // noMap is in index.html, where it also works when this file does not
+start().catch(e => { if (ready) return fault('start', e);   // the map itself stands
+  console.error(e); const gl = e.message === 'no webgl2'; tally('problem', gl ? 'nowebgl' : 'start'); window.noMap(t(gl ? 'fail' : 'err'), gl); });   // noMap is in index.html, where it also works when this file does not
 for (const q of ['(max-width:820px)', '(min-width:500px) and (max-height:500px)']) matchMedia(q).addEventListener('change', () => { drawTabs(); drawTime(true); if (ready) drawNow(); });
