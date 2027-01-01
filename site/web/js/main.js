@@ -14,6 +14,9 @@ import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style
 import { count as tally, ready as tallyReady } from './count.js';
 import { fault } from './fault.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
+import { stopName } from './guide-data.js';
+import { fold, matcher, AREAS, areaName, areaAt, SCHOOLS, schoolName } from './find.js';
+import { low, narrow, small } from './layout.js';
 import { startDock, say, watch } from './dock.js';
 import { readLink, makeLink, startShare, shareText } from './share.js';
 import { startMe, meText, meFrame, leaveMe, here } from './me.js';
@@ -21,7 +24,7 @@ import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES }
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
 const phone = matchMedia('(max-width:820px)').matches || navigator.maxTouchPoints > 1 && innerWidth < 1100, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const quality = pickQuality(phone);
+const quality = pickQuality(phone), stopAs = n => stopName(getLang(), n);
 const HOME = { center: [-6.8262, 34.0232], zoom: phone ? 13.9 : 14.6, pitch: 64, bearing: 118 };
 const LANDMARKS = [...OWN, ...NAMED, ...MONUMENTS];
 // how close to land: gates and small towers are a speck from the usual height
@@ -38,7 +41,7 @@ window.rabat = app;
 if (/[?&]k=/.test(location.search)) { const u = new URL(location.href); u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash); }   // links from the time the map was private
 
 async function start() {
-  firstLang(); drawText(); trackLoad();
+  firstLang(); $('load').className = ''; $('load').querySelector('button')?.remove(); drawText(); trackLoad();
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
   if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
   const link = back && readLink(BOUNDS, back.hash) || readLink(BOUNDS);
@@ -47,7 +50,7 @@ async function start() {
   map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   relieve(map);
   const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (half === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
-  map.touchZoomRotate.enableRotation(); map.keyboard.enable();
+  map.touchZoomRotate.enableRotation(); map.keyboard.enable(); map.getCanvas().setAttribute('aria-label', t('canvas'));
   map.on('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
   map.on('error', e => console.warn('map', e.error?.message || e));
@@ -64,7 +67,7 @@ async function start() {
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); const now = { map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }; startShare(now); const broke = remember(() => new URL(makeLink(now)).hash); if (broke) say(broke, null, 9000); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
-  if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
+  if (!phone && !small() && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   import('./zoo-names.js').then(({ MARKS }) => { LANDMARKS.push(...MARKS); if (MARKS.some(q => q.id === link?.place)) openLink(link, true); }).catch(e => console.warn('names', e.message));
   need('data/places.json', async r => { names = distinct(sound(await r.json())); });
 }
@@ -73,7 +76,7 @@ async function start() {
 const linkTime = l => { if (!l.tour) guide?.close(); if (l.time != null) setTime(dayStart(Date.now()) + l.time, 1, true); else if (!clock.live) goLive(); };
 // --- guided tours: tour.js comes when one starts
 let guide = null;
-async function startTour(id, n) { const turn = ++flight; try { guide ||= await import('./tour.js'); } catch { return say(t('err')); } if (turn === flight) guide.open({ map, calm, watch, now: simNow, setTime: ms => setTime(ms, 1, true), goLive, stop: () => { stopFollow(); orbit = null; flight++; }, spin: v => { orbit = v && !calm ? v : null; }, route: k => { select({ kind: 'mark', id: k }); $('card').querySelector('.g-x .go')?.click(); } }, id, n); }
+async function startTour(id, n) { const turn = ++flight; try { guide ||= await import('./tour.js'); } catch { return say(t('err')); } if (turn === flight) guide.open({ map, calm, watch, now: simNow, setTime: ms => setTime(ms, 1, true), goLive, stop: () => { stopFollow(); orbit = null; flight++; }, spin: v => { orbit = v && !calm ? v : null; }, route: k => { select({ kind: 'mark', id: k }); $('card').querySelector('.g-x .go')?.click(); }, lead: e => { if (touched) e?.focus({ preventScroll: true }); }, rest }, id, n); }
 function openLink(l, first) {
   if (l.tour) { startTour(...l.tour); return; }
   if (!first) { stopFollow(); orbit = null; flight++; if (l.view) map.jumpTo(l.view); if (base !== (l.base || 'sat')) { base = l.base || 'sat'; setBase(map, base); drawPanel(); } }
@@ -100,7 +103,7 @@ function frame(now) {
     const d = (now - prev) / half; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
     const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
     if (fine && slow > 24) tooMuch = true;   // too much for this phone: stay with the usual size
-    if (by) { steps += by; fine = false; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
+    if (by) { steps += by; fine = false; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } points(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
   } prev = now;
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
@@ -109,24 +112,24 @@ function frame(now) {
     state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
-  if (now - lastUi > 500) { lastUi = now; airNews(); drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
+  if (now - lastUi > 500) { lastUi = now; airNews(); drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); backStep(); }
   if (app.walking) app.walk.step(now); else camera(now); if (ready) meFrame(now); tags(); rain(now); paint();
 }
 // once per outage: an empty sky must not look like a quiet one
 let airTold = false;
-function airNews() { if (status.flights.ok) airTold = false; else if (ready && !airTold && status.flights.ok === false && clock.live && show.flights && !live.planes.length && !app.walking && $('say').hidden) { airTold = true; say(t('noair'), null, 12000); } }
+function airNews() { if (status.flights.ok) airTold = false; else if (ready && !airTold && status.flights.ok === false && clock.live && show.flights && !live.planes.length && !app.walking && $('say').hidden && !(narrow() && (sel || guide?.where()))) { airTold = true; say(t('noair'), null, 12000); } }
 const find = s => s && (s.kind === 'tram' ? live.trams : s.kind === 'train' ? live.trains : s.kind === 'flight' ? live.planes : []).find(v => v.id === s.id);
 const spot = v => { if (v.path) { const o = v.path.at(v.s); return { x: o.x, y: o.y, z: o.z + 3, hdg: 90 - Math.atan2(o.dy, o.dx) * 180 / Math.PI }; } return { x: v.x, y: v.y, z: v.z, hdg: v.hdg }; };
 function camera(now) {
   if (following) {
     const v = find(following); if (!v) { stopFollow(); return; }
-    if (air && v.kind === 'flight' && inView(v)) { if (!air.riding()) air.board(map, city, stopFollow); const c = $('card'), H = innerHeight; air.fly(v, now, innerWidth <= 820 && !c.hidden ? clamp(H / 2 - (c.offsetTop + 190) / 2, 0, H * .3) : 0); lastOrbit = now; return; }
+    if (air && v.kind === 'flight' && inView(v)) { if (!air.riding()) air.board(map, city, stopFollow); const c = $('card'), H = innerHeight; air.fly(v, now, narrow() && !c.hidden ? clamp(H / 2 - (c.offsetTop + 190) / 2, 0, H * .3) : 0); lastOrbit = now; return; }
     const p = spot(v), plane = v.kind === 'flight'; if (plane && !inView(v)) { stopFollow(); map.jumpTo(HOME); return; }
     const dt = clamp((now - (chase?.t || now)) / 1000, 0, .1), k = 1 - Math.exp(-dt * 2.2);
     chase ||= { b: map.getBearing(), z: map.getZoom(), p: map.getPitch(), t: now }; chase.t = now;
     chase.b += (((p.hdg + (plane ? 28 : 9) - chase.b) % 360 + 540) % 360 - 180) * k; chase.z += ((plane ? 16.7 : v.kind === 'tram' ? 19.3 : 18.6) - chase.z) * k; chase.p += ((plane ? 72 : 60) - chase.p) * k;
     // On a phone the card covers the middle of the map: look a little behind the vehicle, so that it stays in the free part above the card.
-    const card = $('card'), H = innerHeight, up = innerWidth <= 820 && !card.hidden ? clamp(H / 2 - (card.offsetTop + 104) / 2, 0, H * .27) : 0; chase.up = (chase.up || 0) + (up - (chase.up || 0)) * k;
+    const card = $('card'), H = innerHeight, up = narrow() && !card.hidden ? clamp(H / 2 - (card.offsetTop + 104) / 2, 0, H * .27) : 0; chase.up = (chase.up || 0) + (up - (chase.up || 0)) * k;
     const a = chase.p * Math.PI / 180, C = 1.5 * H, back = chase.up * C / (C * Math.cos(a) - chase.up * Math.sin(a)) * 78271.5 * Math.cos(34.02 * Math.PI / 180) / 2 ** chase.z, h = chase.b * Math.PI / 180;
     map.jumpTo({ center: toLngLat(p.x - Math.sin(h) * back, p.y - Math.cos(h) * back), elevation: p.z, bearing: chase.b, pitch: chase.p, zoom: chase.z });
   } else if (orbit) map.jumpTo({ bearing: map.getBearing() + orbit * clamp((now - (lastOrbit || now)) / 16.7, 0, 4) });
@@ -148,7 +151,7 @@ function tags() {
   const want = [], o = {}, z = map.getZoom(), W = innerWidth, H = innerHeight, used = [];
   if (show.flights) for (const p of live.planes) if (following?.id !== p.id || !air) want.push(['f' + p.id, p.x, p.y, p.z + 8 * state.mpp, `${esc(p.flight || p.reg || p.hex)}<small>${p.alt ? Math.round(p.alt * .3048 / 10) * 10 + ' m' : t('gnd')}</small>`, '']);
   if (labels) for (const l of ranked()) want.push(['l' + l.id, l.x, l.y, l.gz + l.h + 6, esc(tx(PLACES[l.id])[0]), 'p']);
-  if (labels && z > 14.6) for (const s of tramStops) want.push(['s' + s.n, s.x, s.y, s.z + 6, esc(s.n), '']);
+  if (labels && z > 14.6) for (const s of tramStops) want.push(['s' + s.n, s.x, s.y, s.z + 6, esc(stopAs(s.n)), '']);
   for (const [id, at, html] of routeTags()) { const [x, y] = toLocal(...at); want.unshift([id, x, y, ground(...at) + 4, html, 'p r']); }
   const plane = air?.riding() && air.cover(); if (plane) used.push(plane);
   const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
@@ -184,7 +187,9 @@ function onClick(e) {
 }
 const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.aim || l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
-function select(s) { if (s) guide?.close(); if (s?.kind === 'flight') getAir(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
+function select(s) { if (s) { guide?.close(); if (tab && small()) openTab(tab); if (narrow() && touched) say(''); } if (s?.kind === 'flight') getAir(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); if (s) lead($('card').querySelector('h2')); else rest(); }
+// Keyboards and screen readers: what was pressed has often gone with its panel, so they go on at the answer, or on the map when there is none. Whoever clicked on the map itself stays there.
+const lost = () => { const a = document.activeElement; return !a || a === document.body || !!a.closest('[hidden]'); }, lead = e => { if (touched && lost()) e?.focus({ preventScroll: true }); }, rest = () => { if (touched) setTimeout(() => { if (lost() && !app.walking) map.getCanvas().focus({ preventScroll: true }); }); };
 
 // --- card
 let cardKey = '';
@@ -195,15 +200,16 @@ function drawCard(force) {
   const nowS = secOfDay(state.ms);
   if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v, go)); }
   else if (sel.kind === 'flight') { go = inView(v); h = v.flight || v.reg || v.hex; p = v.desc || v.type; rows = [[t('alt'), v.alt ? `${Math.round(v.alt * .3048).toLocaleString('en').replace(',', ' ')} m` : t('gnd')], [t('spd'), v.gs ? `${Math.round(v.gs * 1.852)} ${t('kmh')}` : '–'], [t('reg'), v.reg || '–']]; }
-  else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: v.to }); rows = v.stops.map((s, i) => [s.n, i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
+  else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: stopAs(v.to) }); rows = v.stops.map((s, i) => [stopAs(s.n), i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
   else if (sel.kind === 'mark') { [h, p] = tx(PLACES[sel.id]); }
-  else if (sel.kind === 'stop') { const s = tramStops.find(x => x.n === sel.id); h = sel.id; p = `${t('stopn')} ${s.lines.join(', ')}`; rows = live.trams.concat().filter(x => x.stops.some(q => q.n === s.n && q.t >= nowS)).map(x => [`${x.line} ${t('to', { n: x.to })}`, x.stops.find(q => q.n === s.n).t]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([a, b]) => [a, hhmmSec(b)]); }
+  else if (sel.kind === 'stop') { const s = tramStops.find(x => x.n === sel.id); h = stopAs(sel.id); p = `${t('stopn')} ${s.lines.join(', ')}`; rows = live.trams.concat().filter(x => x.stops.some(q => q.n === s.n && q.t >= nowS)).map(x => [`${x.line} ${t('to', { n: stopAs(x.to) })}`, x.stops.find(q => q.n === s.n).t]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([a, b]) => [a, hhmmSec(b)]); }
   else if (sel.kind === 'bld') { h = sel.name || t('building'); rows = [[t('height'), `${Math.round(sel.h)} m`]]; p = sel.src ? t('hs')[sel.src] : ''; }
   else { h = sel.name; p = sel.cat || t('place'); }
   const on = following && following.id === sel.id, key = JSON.stringify([h, p, rows.map(r => r[0]), rows.length, extra, on, go, getLang()]), dds = c.querySelectorAll(':scope>dl dd'); c.hidden = false;
   if (!force && key === cardKey && dds.length === rows.length) { rows.forEach((r, i) => { if (dds[i].textContent !== String(r[1])) dds[i].textContent = r[1]; }); return; } cardKey = key;   // only the numbers changed: keep the buttons, or a tap could be lost
-  c.innerHTML = `<button class="x" aria-label="${t('close')}">×</button><h2>${esc(h)}</h2><p>${esc(p)}</p>${extra}${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}${go ? `<button class="go" aria-pressed="${!!on}">${on ? t('stop') : t('follow')}</button>` : ''}`;
-  cardExtra(c, sel); c.querySelector('.x').onclick = () => select(null); if (go) c.querySelector('.go').onclick = () => on ? stopFollow() : startFollow({ kind: sel.kind, id: sel.id });
+  const f = document.activeElement, had = c.contains(f) ? f.tagName + (f.className ? '.' + f.className : '') : null;
+  c.innerHTML = `<button class="x" aria-label="${t('close')}">×</button><h2 tabindex="-1">${esc(h)}</h2><p>${esc(p)}</p>${extra}${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}${go ? `<button class="go" aria-pressed="${!!on}">${on ? t('stop') : t('follow')}</button>` : ''}`;
+  cardExtra(c, sel); c.querySelector('.x').onclick = () => select(null); if (go) c.querySelector('.go').onclick = () => on ? stopFollow() : startFollow({ kind: sel.kind, id: sel.id }); if (had) c.querySelector(had)?.focus({ preventScroll: true });
 }
 
 // --- conditions
@@ -214,12 +220,13 @@ function drawNow() {
   const rows = [[t('wind'), `${Math.round(w.wind_speed_10m)} ${t('kmh')} ${compass(w.wind_direction_10m)}`]];
   if (w.wave_height != null) rows.push([t('waves'), getLang() === 'ar' ? `${w.wave_height.toFixed(1)} م، ${Math.round(w.wave_period)} ث` : `${w.wave_height.toFixed(1)} m, ${Math.round(w.wave_period)} s`], [t('tide'), up ? t('rising') : t('falling')], [t('water'), `<bdi dir="ltr">${Math.round(w.sea_surface_temperature)} °C</bdi>`]); if (i != null) rows.push([t('air'), t('aq')[i]]); rows.push([t(nextSun[0]), hhmm(nextSun[1])]);
   const html = `<h2 dir="ltr">${Math.round(w.temperature_2m)}°<span>${w.precipitation > .1 ? w.precipitation.toFixed(1) + ' mm' : ''}</span></h2><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p>${t('model', { t: hhmm(ms) })}</p>`; if (el._h !== html) el.innerHTML = el._h = html;
+  if (small()) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-expanded', el.classList.contains('open')); } else if (el.hasAttribute('role')) for (const a of ['tabindex', 'role', 'aria-expanded']) el.removeAttribute(a);
 }
-$('now').onclick = () => $('now').classList.toggle('open');
+$('now').onclick = () => { $('now').classList.toggle('open'); drawNow(); }; $('now').onkeydown = e => { if (small() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('now').click(); } };
 
 // --- time bar
 function buildTime() {
-  $('time').innerHTML = `<div id="clock" dir="ltr"></div><div class="ctl"><button id="golive"></button><button id="play"></button><select id="speed" dir="ltr" aria-label="${t('speed')}">${[1, 10, 60, 180, 300].map(s => `<option value="${s}">${s}×</option>`).join('')}</select></div><div id="track"><canvas width="720" height="14"></canvas><input id="min" type="range" min="0" max="1439" step="1" aria-label="${t('today')}"></div><div id="date"><button id="dp" aria-label="${t('day')}">‹</button><span id="dl"></span><button id="dn" aria-label="${t('dayn')}">›</button></div>`;
+  $('time').innerHTML = `<div id="clock" dir="ltr"></div><div class="ctl"><button id="golive"></button><button id="play"></button><select id="speed" dir="ltr" aria-label="${t('speed')}">${[1, 10, 60, 180, 300].map(s => `<option value="${s}">${s}×</option>`).join('')}</select></div><div id="track"><canvas width="720" height="14"></canvas><input id="min" type="range" min="0" max="1439" step="1" aria-label="${t('tod')}"></div><div id="date"><button id="dp" aria-label="${t('day')}">‹</button><span id="dl"></span><button id="dn" aria-label="${t('dayn')}">›</button></div>`;
   $('golive').onclick = goLive; $('play').onclick = () => clock.live ? setTime(Date.now(), 1, false) : setTime(simNow(), clock.speed, !clock.playing);
   $('speed').onchange = e => setTime(simNow(), +e.target.value, true); $('min').oninput = e => setTime(dayStart(simNow()) + e.target.value * 6e4, clock.speed, clock.playing);
   $('dp').onclick = () => setTime(simNow() - DAY); $('dn').onclick = () => setTime(simNow() + DAY); barDay = 0; drawTime(true);
@@ -228,7 +235,7 @@ let barDay = 0;
 function drawTime(force) {
   if (!$('clock')) return; const ms = simNow(), d = dayStart(ms), k = Math.round((d - dayStart(Date.now())) / DAY); $('clock').textContent = hhmm(ms);
   $('dl').textContent = k === 0 ? t('today') : k === -1 ? t('yest') : k === 1 ? t('tom') : new Date(ms).toLocaleDateString(getLang() === 'ar' ? 'ar-MA' : getLang(), { weekday: 'long', timeZone: 'UTC' });
-  if (document.activeElement !== $('min') || force) $('min').value = Math.floor(secOfDay(ms) / 60); $('golive').textContent = clock.live || innerWidth < 821 ? t('live') : t('now'); $('golive').title = t('now'); $('golive').classList.toggle('on', clock.live); $('play').textContent = clock.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', clock.playing ? t('pause') : t('play')); $('play').title = clock.playing ? t('pause') : t('play'); $('speed').value = clock.speed; $('dp').disabled = k <= -1; $('dn').disabled = k >= 2;
+  if (document.activeElement !== $('min') || force) $('min').value = Math.floor(secOfDay(ms) / 60); $('min').setAttribute('aria-valuetext', hhmm(ms)); $('golive').textContent = t(clock.live ? 'live' : small() ? 'live1' : 'now'); $('golive').title = t('now'); $('golive').classList.toggle('on', clock.live); $('play').textContent = clock.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', clock.playing ? t('pause') : t('play')); $('play').title = clock.playing ? t('pause') : t('play'); $('speed').value = clock.speed; $('dp').disabled = k <= -1; $('dn').disabled = k >= 2;
   if (barDay !== d) { barDay = d; const c = $('track').querySelector('canvas'), g = c.getContext('2d'); for (let x = 0; x < 720; x++) { const a = sun(d + x * 12e4).alt; g.fillStyle = a > 8 ? '#7fb7ea' : a > 0 ? '#f7b27c' : a > -6 ? '#d9694c' : a > -12 ? '#4a4a86' : '#1c2c5a'; g.fillRect(x, 0, 1, 14); } }
 }
 
@@ -239,10 +246,10 @@ const note = k => k === 'flights' ? !clock.live ? t('n_off') : status.flights.ok
 const count = k => k === 'flights' ? clock.live ? live.planes.length : '' : k === 'tram' ? live.trams.length : k === 'train' ? live.trains.length : '';
 function counts() { for (const k of LAYERS) { const r = $('r-' + k); if (r) { r.querySelector('output').textContent = count(k); const s = r.querySelector('small'); if (s) s.textContent = note(k); } } }
 function openTab(k) { tab = tab === k ? null : k; drawPanel(); }
-function drawTabs() { $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
+function drawTabs() { const was = $('tabs').contains(document.activeElement) && document.activeElement.dataset.t; $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${t(k === 'about' && small() ? 'about1' : k)}</button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); if (was) $('tabs').querySelector(`[data-t=${was}]`).focus(); }
 let panelKey = '';
 function drawPanel() {
-  const key = tab + getLang() + base; if (key === panelKey) { if (tab === 'layers') counts(); return; } panelKey = key; drawTabs(); const p = $('panel'); p.hidden = !tab; if (!tab) return;
+  const key = tab + getLang() + base; if (key === panelKey) { if (tab === 'layers') counts(); return; } panelKey = key; drawTabs(); const p = $('panel'); p.hidden = !tab; if (!tab) return rest();
   if (tab === 'layers') { p.innerHTML = LAYERS.map(k => `<label class="row" id="r-${k}"><input type="checkbox" ${on[k] ? 'checked' : ''}><span>${t(k)}${note(k) ? `<small>${note(k)}</small>` : ''}</span><output></output></label>`).join('') + `<div class="seg" role="group" aria-label="${t('base')}">${['sat', 'map'].map(b => `<button data-b="${b}" aria-pressed="${base === b}">${t(b)}</button>`).join('')}</div>`;
     for (const k of LAYERS) p.querySelector(`#r-${k} input`).onchange = e => setLayer(k, e.target.checked); for (const b of p.querySelectorAll('[data-b]')) b.onclick = () => { base = b.dataset.b; setBase(map, base); drawPanel(); }; counts(); }
   if (tab === 'guide') guidePanel(p);
@@ -258,11 +265,11 @@ const ABOUT = {
 
 // --- scenes
 // What was tapped must not vanish behind its own card: if its foot is covered, slide it up and leave zoom and angle alone.
-const uncover = at => { if (!phone || $('card').hidden || map.project(at).y < $('card').getBoundingClientRect().top - (document.querySelector('#card .g-n:empty') ? 135 : 20)) return; orbit = null; flight++; map.easeTo({ center: at, offset: above(), duration: calm ? 0 : 700, essential: true }); };
+const uncover = at => { const c = $('card'), r = c.getBoundingClientRect(), p = map.project(at); if (!phone && !low() || c.hidden || (narrow() ? p.y < r.top - (c.querySelector('.g-n:empty') ? 135 : 20) : p.x < r.left - 20 || p.x > r.right + 20)) return; orbit = null; flight++; map.easeTo({ center: at, offset: above(), duration: calm ? 0 : 700, essential: true }); };
 let toastT;
 function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
-// On a phone the open card covers the lower part: aim for the part of the map above it. The card grows once the nearest stops are known.
-const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 115 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
+// On a phone the open card covers the lower part, or one side when the phone lies on its side: aim for the part of the map that is free. The card grows once the nearest stops are known.
+const above = () => { const c = $('card'); if (!phone && !low() || c.hidden) return [0, 0]; if (!narrow()) return [(c.offsetWidth + 14) / 2 * (document.dir === 'rtl' ? 1 : -1), 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 115 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
 // The ground's height is often still loading when a flight lands, which leaves the place too low or too high in the picture: bring it in once the height is known, unless someone has moved on.
 const settle = () => { const was = () => [map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6), map.getZoom().toFixed(3), map.getPitch().toFixed(1)].join(), at = was(); const t0 = performance.now(); let t = t0; const i = setInterval(() => { const now = performance.now(), k = 1 - Math.exp((t - now) / 200); t = now; if (now - t0 > 15000 || map.isMoving() || following || app.walking || was() !== at) return clearInterval(i); const z = map.queryTerrainElevation(map.getCenter()), d = z == null ? 0 : z - map.getCenterElevation(); if (Math.abs(d) > .3) map.setCenterElevation(map.getCenterElevation() + d * (calm ? 1 : k)); }, 50); };
 const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.once('moveend', settle); map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
@@ -289,26 +296,43 @@ function runScene(k) {
 // --- search
 // places that repeat a landmark of this map under a misspelt name, or in the wrong spot
 const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement', 'Mosque Moulay Sliman مسجد مولاي سليمان']);
-const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
+let hits = [], pick = 0;
 // Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name and kind twice within about 600 m.
 function distinct(list) {
-  const own = new Set(LANDMARKS.flatMap(l => [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []].map(fold))), seen = new Map();
+  const own = new Set(LANDMARKS.flatMap(l => [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []].map(fold)).concat(AREAS.flatMap(a => [fold(a[0]), fold(a[3])]))), seen = new Map();
   return list.filter(([n, c, x, y]) => { const k = fold(n.split(',')[0]).trim(); if (COPIES.has(n) || own.has(k) || k === 'kasbah des gnaouas' && y < 34.05) return false;   // that kasbah is in Sale; the second entry sits in Rabat
     const at = seen.get(k) || []; if (at.some(([u, v, d]) => { const m = Math.hypot((u - x) * 92, (v - y) * 111); return m < .15 || d === c && m < .6; })) return false; seen.set(k, [...at, [x, y, c]]); return true; });
 }
 function search() {
-  const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
-  const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
-  for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const n of [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []]) if (score(n) >= 0) { out.push([score(n) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.aim || l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
-  for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
-  for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
-  hits = out.sort((a, b) => a[0] - b[0] || (b[4] || 0) - (a[4] || 0) || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
-  $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === pick}"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></li>`).join('') : `<li>${t('none')}</li>`;
+  const text = $('q').value.trim(), lang = getLang(); if (fold(text).length < 2) return closeHits(); let out = [];
+  for (const loose of [false, true]) {                               // a letter may be wrong only when nothing else fits
+    const score = matcher(text, loose), best = names => Math.min(...names.map(n => { const s = score(n); return s < 0 ? 99 : s; })), add = (names, title, kind, go, w = 0, more = {}) => { const s = best(names); if (s < 99) out.push({ s: s + w - (w === -2 && s > 2 ? 3 : 0), title, kind, go, ...more }); };   // a landmark that sounds right comes before a shop that is spelt right
+    for (const p of live.planes) { const n = p.flight || p.reg || p.hex; if (!loose && fold(n).includes(fold(text))) out.push({ s: -3, title: n, kind: t('flights'), go: () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); } }); }
+    for (const l of LANDMARKS) add([...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []], tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.aim || l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, -2, { first: FIRST[l.id] || 0 });
+    for (const s of tramStops) add([s.n, stopName('ar', s.n)], stopAs(s.n), t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
+    for (const a of AREAS) add([a[0], a[3]], areaName(a, lang), t(a[4] ? 'town' : 'district'), () => { select({ kind: 'place', id: 'p', name: areaName(a, lang), cat: t(a[4] ? 'town' : 'district'), at: [a[1], a[2]] }); fly([a[1], a[2]], 15.6, 56, map.getBearing(), 0); }, -.5);
+    for (const a of SCHOOLS) { const n = schoolName(a, lang), at = [a[3], a[4]]; add([a[0], a[1], a[2], a[5]], n, t('uni'), () => { select({ kind: 'place', id: 'p', name: n, cat: t('uni'), at }); fly(at, 17, 60, map.getBearing(), 0); }, -1); }
+    for (const [n, c, x, y] of names) add([n], n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5, { at: [x, y] });
+    if (out.length) break;
+  }
+  hits = out.sort((a, b) => a.s - b.s || (b.first || 0) - (a.first || 0) || a.title.length - b.title.length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+  for (const h of hits) if (h.at && hits.some(o => o !== h && fold(o.title) === fold(h.title))) h.kind = [h.kind, t('near', { n: areaName(areaAt(...h.at), lang) })].filter(Boolean).join(' · ');   // several shops of one name: say which is which
+  $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li role="option" id="hit-${i}" data-i="${i}"><span>${esc(h.title)}</span><small>${esc(h.kind)}</small></li>`).join('') : `<li role="option" aria-disabled="true">${t('none')}</li>`; picked();
 }
-const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }, choose = i => { const h = hits[i]; if (h) { if (tab) openTab(tab); closeHits(); $('q').blur(); h[3](); } };
+function picked() { [...$('hits').children].forEach((l, i) => { l.setAttribute('aria-selected', i === pick && !!hits.length); if (i === pick) l.scrollIntoView({ block: 'nearest' }); }); if (hits.length) $('q').setAttribute('aria-activedescendant', 'hit-' + pick); else $('q').removeAttribute('aria-activedescendant'); }
+const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-expanded', 'false'); $('q').removeAttribute('aria-activedescendant'); }, choose = i => { const h = hits[i]; if (h) { if (tab) openTab(tab); closeHits(); $('q').blur(); h.go(); } };
 $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = $('hits').onmousedown = e => e.preventDefault(); $('hits').onclick = e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); };   // on click: closing the list earlier lets a tap fall through to the button behind it
-$('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
+$('q').onkeydown = e => { if (e.key === 'Enter') { if (!$('hits').hidden) choose(pick); } else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key) && hits.length) { e.preventDefault(); if ($('hits').hidden) return search(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); picked(); } };
+
+// --- the back button and gesture of a phone close what is open, as in an app, instead of leaving the map
+const shut = () => { if (app.walking) app.walk.leave(); else if (!$('hits').hidden) { closeHits(); $('q').blur(); } else if (guide?.where()) { guide.close(); rest(); } else if (sel) select(null); else if (tab && small()) openTab(tab); else return false; return true; };
+let going = 0, walked = false;
+function backStep() {                                                // one extra step in the history while something is open
+  if (walked && !app.walking && lost()) foot.focus({ preventScroll: true }); walked = app.walking;
+  if (!ready || !phone && !small() || Date.now() - going < 1500) return; const open = app.walking || guide?.where() || sel || tab && small() || !$('hits').hidden, have = history.state?.open === 1;
+  if (open && !have) history.pushState({ open: 1 }, ''); else if (!open && have) { going = Date.now(); history.back(); }
+}
+addEventListener('popstate', () => { if (Date.now() - going < 1500) going = 0; else if (ready && (phone || small())) shut(); });
 
 // --- walk mode: its module comes with the first tap
 ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, the gardens of the villas and between large buildings, lawns, earth, car parks and most trees between the houses of Tabriquet, lawns, trees and furniture around the hospitals, the ground of empty plots and the walls round them, and the shop fronts, goods and wooden roofs of the medina and its central market are illustration. So are the benches, lamps, palms and flower beds on Place Bab El Had and Place Al Joulane, and the steps round the large fountain.');
@@ -327,11 +351,12 @@ ABOUT.en.splice(7, 0, '<b>Hassan II Park and the river promenade:</b> lawns, pat
 ABOUT.fr.splice(7, 0, "<b>Parc Hassan II et promenade du fleuve :</b> pelouses, allées, terrains et fontaines suivent OpenStreetMap ; leur aspect suit quelques photos. L'emplacement des haies, arbres (aussi le long des avenues voisines), lampadaires et bancs, les rampes, les prises d'escalade et l'herbe au pied de la vieille muraille sont des illustrations.");
 ABOUT.ar.splice(7, 0, '<b>حديقة الحسن الثاني ومتنزه ضفة النهر:</b> تتبع المساحات الخضراء والممرات والملاعب والنافورات OpenStreetMap، ويتبع شكلها بعض الصور. أماكن الأسيجة النباتية والأشجار (أيضا على الشوارع المجاورة) والمصابيح والمقاعد، والمنحدرات ومقابض التسلق والعشب عند السور القديم رسم توضيحي.');
 const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
-app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : map.getZoom() < 15 ? 157 : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
+app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : map.getZoom() < 15 ? 157 : undefined); } catch (e) { console.warn('walk', e.message); say(t('err'), null, 9000); } foot.disabled = false; };
 const FIRST_WALK = [-6.8362, 34.01845]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);
-function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
-for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) select(null); if (e.key === '/' && !document.activeElement?.matches('input:not([type=range]),textarea')) { e.preventDefault(); $('q').focus(); } });
+function drawText() { document.title = t('tab'); $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { map.getCanvas().setAttribute('aria-label', t('canvas')); relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
+for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); if (location.pathname !== '/') history.replaceState(history.state, '', '/' + location.search + location.hash); drawText(); };   // / remembers the choice, /fr and /ar would not
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) { if (guide?.where()) { guide.close(); rest(); } else if (sel) select(null); else if (tab && small()) openTab(tab); } if (e.key === '/' && !document.activeElement?.matches('input:not([type=range]),textarea')) { e.preventDefault(); $('q').focus(); } });
 
 start().catch(e => { if (ready) return fault('start', e);   // the map itself stands
-  console.error(e); tally('problem', e.message === 'no webgl2' ? 'nowebgl' : 'start'); $('loadt').textContent = t(e.message === 'no webgl2' ? 'fail' : 'err'); });
+  console.error(e); const gl = e.message === 'no webgl2'; tally('problem', gl ? 'nowebgl' : 'start'); window.noMap(t(gl ? 'fail' : 'err'), gl); });   // noMap is in index.html, where it also works when this file does not
+for (const q of ['(max-width:820px)', '(min-width:500px) and (max-height:500px)']) matchMedia(q).addEventListener('change', () => { drawTabs(); drawTime(true); if (ready) drawNow(); });

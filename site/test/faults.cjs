@@ -10,12 +10,13 @@ const run = {
     const LOST = /\/(data\/places\.json|streets\/index\.json|guide\/medina\.txt)/; let cut = true, asked = 0;
     const [p, errs] = await open(b, p => p.route(LOST, r => { asked++; return cut ? r.abort() : r.continue(); }));
     await p.evaluate(() => rabat.map.jumpTo({ center: [-6.8365, 34.0270], zoom: 17, pitch: 50 }));
-    const all = () => p.waitForFunction(() => import('./js/packs.js').then(m => ['data/places.json', 'streets/index.json', 'guide/medina.txt'].every(f => m.net.failed.has(f)) && !m.net.pending), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
+    await p.evaluate(async () => { window.net = (await import('./js/packs.js')).net; });   // waitForFunction does not wait for a promise, it takes it as a yes
+    const all = () => p.waitForFunction(() => ['data/places.json', 'streets/index.json', 'guide/medina.txt'].every(f => net.failed.has(f)) && !net.pending, null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
     T('three files are given up', await all()); T('the map says so and offers a new try', await until(p, () => !document.querySelector('#busy')?.hidden && !!document.querySelector('#busy button')));
     T('the search still finds sights', await found(p, 'Hassan Tower')); T('but no cafes', !await found(p, 'Starbucks'));
     const houses = () => p.evaluate(() => rabat.city.city.tiles.get('14/7880/6543')?.n || 0), few = await houses();
     const n = asked; await p.click('#busy button'); await p.waitForTimeout(300); T('the message comes back while the line is still down', await all() && await until(p, () => !!document.querySelector('#busy button'))); T('the new try asked for all three, five times each', asked - n === 15, asked - n);
-    cut = false; await p.click('#busy button'); T('later the search knows the cafes', await until(p, () => import('./js/packs.js').then(m => !m.net.failed.has('data/places.json')), null, 20000) && await found(p, 'Starbucks'));
+    cut = false; await p.click('#busy button'); T('later the search knows the cafes', await until(p, () => !net.failed.has('data/places.json'), null, 20000) && await found(p, 'Starbucks'));
     T('the detailed streets come', await until(p, () => [...rabat.city.streets?.cells.values() || []].some(c => c.g))); T('the medina gets its missing houses', await until(p, n => (rabat.city.city.tiles.get('14/7880/6543')?.n || 0) > n, few), few); T('the message goes', await until(p, () => document.querySelector('#busy')?.hidden));
     await p.fill('#q', ''); await p.evaluate(() => document.querySelector('#q').blur()); await p.keyboard.press('/'); T('"/" goes to the search', await p.evaluate(() => document.activeElement.id === 'q')); await p.keyboard.type('Hassan Tower'); await p.keyboard.press('Enter'); await p.click('#card .go');
     await p.waitForSelector('#g-from'); await p.focus('#g-from'); await p.keyboard.type('12/3'); T('but not out of a field one writes in', await p.evaluate(() => document.activeElement.id === 'g-from' && document.activeElement.value === '12/3'));

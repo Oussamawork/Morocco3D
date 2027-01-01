@@ -3,6 +3,7 @@
 import { PLACES, SCENES, tx, getLang } from './i18n.js';
 import { sunTimes, dayStart, sun } from './geo.js';
 import { net } from './packs.js';
+import { narrow, small as tight } from './layout.js';
 const $ = id => document.getElementById(id), wiki = p => 'https://en.wikipedia.org/wiki/' + p, fr = p => 'https://fr.wikipedia.org/wiki/' + p;
 // p: place, at/z/pitch/b: camera, src: sources of the text
 const STOPS = {
@@ -74,17 +75,17 @@ function init(app) {
 export function open(app, tour, n = 1) {
   if (!a) init(app); if (!Object.hasOwn(STOPS, tour)) return; if (!id) moved = false; id = tour; i = Math.min(STOPS[id].length, Math.max(1, n)) - 1;
   if (sun(a.now()).alt < 5) { const d = dayStart(a.now()), s = sunTimes(d); a.setTime((s.rise + s.set) / 2 - 90 * 6e4); moved = true; }   // the places are seen by daylight; ending the tour goes back to now
-  go();
+  go(); a.lead(box.querySelector('h2'));
 }
-export function close() { if (!id) return; step++; clearTimeout(timer); hush(); id = null; playing = false; box.hidden = true; a.spin(0); if (moved) { moved = false; a.goLive(); } }
+export function close() { if (!id) return; step++; clearTimeout(timer); hush(); id = null; playing = false; box.hidden = true; a.rest(); a.spin(0); if (moved) { moved = false; a.goLive(); } }
 export function text() { if (id) { hush(); draw(); if (playing && shown) dwell(step); } }   // the language changed
 
 const S = () => STOPS[id][i], words = () => S()[getLang()] || S().en, wait = ms => new Promise(r => setTimeout(r, ms));
 async function go(k = i, run = true) {
   const me = ++step; clearTimeout(timer); hush(); i = k; shown = false; ended = false; playing = run; draw();
-  const s = S(), small = innerWidth < 821, side = small ? 0 : (box.offsetWidth + 14) / 2 * (document.dir === 'rtl' ? 1 : -1), top = small ? 110 : 60, low = small ? box.getBoundingClientRect().top || innerHeight * .55 : $('time').getBoundingClientRect().top;
+  const s = S(), small = narrow(), side = small ? 0 : (box.offsetWidth + 14) / 2 * (document.dir === 'rtl' ? 1 : -1), top = small ? 110 : 60, low = small ? box.getBoundingClientRect().top || innerHeight * .55 : $('time').getBoundingClientRect().top;
   a.stop(); const land = new Promise(r => { a.map.once('moveend', r); setTimeout(r, 9000); });
-  a.map.flyTo({ center: s.at, offset: [side, (top + low) / 2 + (low - top) * .08 - innerHeight / 2], zoom: s.z - (small ? .6 : 0), pitch: s.pitch, bearing: s.b, duration: a.calm ? 0 : 4500, curve: 1.2, essential: true });
+  a.map.flyTo({ center: s.at, offset: [side, (top + low) / 2 + (low - top) * .08 - innerHeight / 2], zoom: s.z - (tight() ? .6 : 0), pitch: s.pitch, bearing: s.b, duration: a.calm ? 0 : 4500, curve: 1.2, essential: true });
   await land; if (me !== step) return;                                 // stopped, skipped or paused on the way
   for (let t = performance.now() + 12000, still = 0; performance.now() < t && still < 3;) { await wait(250); if (me !== step) return; still = net.pending || !a.map.areTilesLoaded() ? 0 : still + 1; }   // tell about a place once it is there
   shown = true; draw(); if (playing) { a.spin(.012); dwell(me); }
@@ -106,10 +107,10 @@ function speak(done, most) {
   u.voice = v; u.lang = v.lang; u.rate = .95; u.onend = end; u.onerror = end; speechSynthesis.speak(u); setTimeout(end, most);   // some browsers forget to say that they are done
 }
 function draw() {
-  if (!id) return; const n = STOPS[id].length, s = S(), old = box.contains(document.activeElement) ? document.activeElement.dataset.a : null, rtl = document.dir === 'rtl', b = (k, l, icon = k, off) => `<button data-a="${k}" aria-label="${l}" title="${l}"${off ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg></button>`;
-  box.hidden = false; box.innerHTML = `<button class="x" data-a="close" aria-label="${w('close')}" title="${w('close')}">×</button><p class="t-n">${tx(SCENES['tour' + id])[0]} · ${w('of', { i: i + 1, n })}</p><h2>${tx(PLACES[s.p])[0]}</h2>`
+  if (!id) return; const n = STOPS[id].length, s = S(), at = document.activeElement, old = box.contains(at) ? at.dataset.a || 'h2' : null, rtl = document.dir === 'rtl', b = (k, l, icon = k, off) => `<button data-a="${k}" aria-label="${l}" title="${l}"${off ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg></button>`;
+  box.hidden = false; box.innerHTML = `<button class="x" data-a="close" aria-label="${w('close')}" title="${w('close')}">×</button><p class="t-n">${tx(SCENES['tour' + id])[0]} · ${w('of', { i: i + 1, n })}</p><h2 tabindex="-1">${tx(PLACES[s.p])[0]}</h2>`
     + (shown ? '' : `<p class="t-w">${w('wait')}</p>`) + `<div${shown ? '' : ' class="t-h"'}><p>${words()}</p><p class="t-s">${w(s.src.length > 1 ? 'srcs' : 'src')}: ${s.src.map(u => `<a href="${u}" target="_blank" rel="noopener">${/wikipedia/.test(u) ? 'Wikipedia' : new URL(u).hostname.replace('www.', '')}</a>`).join(', ')}</p></div>` + (ended ? `<p class="t-e">${w('end')}</p>` : '')
     + `<div class="t-c">${b('prev', w('prev'), rtl ? 'next' : 'prev', !i)}${b('play', w(playing ? 'pause' : ended ? 'again' : 'play'), playing ? 'pause' : 'play')}${b('next', w('next'), rtl ? 'prev' : 'next', i === n - 1)}${voice() ? b('hear', w(aloud ? 'quiet' : 'hear'), aloud ? 'quiet' : 'hear') : ''}<button class="t-g" data-a="way">${w('way')}</button></div>`;
   const act = { close, prev: () => go(i - 1, playing), next: () => go(i + 1, playing), play: () => playing ? pause() : resume(), hear: () => { aloud = !aloud; hush(); if (aloud && shown && !playing) { speak(() => {}, 9e4); } else if (playing && shown) dwell(step); draw(); }, way: () => { const p = s.p; close(); a.route(p); } };
-  for (const e of box.querySelectorAll('[data-a]')) e.onclick = act[e.dataset.a]; if (old) box.querySelector(`[data-a="${old}"]:not([disabled])`)?.focus();
+  for (const e of box.querySelectorAll('[data-a]')) e.onclick = act[e.dataset.a]; if (old) (box.querySelector(`[data-a="${old}"]:not([disabled])`) || box.querySelector('h2')).focus({ preventScroll: true });
 }

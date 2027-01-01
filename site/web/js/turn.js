@@ -65,7 +65,7 @@ export function startTurn({ map, stop, walking, quiet }) {
   const canvas = map.getCanvas(), KEYS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, '+': 187, '=': 187, '-': 189 };
   addEventListener('keydown', e => {
     const code = KEYS[e.key], t = e.target; if (!code || walking() || e.ctrlKey || e.metaKey || e.altKey) return; if (t === canvas) { if (e.isTrusted) stop(); return; }
-    if (t !== document.body && !t.closest?.('#turn,#dock,#tabs')) return;
+    if (t !== document.body && !t.closest?.('#turn,#dock,#tabs,#card h2,#tour h2')) return;
     e.preventDefault(); stop(); const c = new KeyboardEvent('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true }); Object.defineProperty(c, 'keyCode', { value: code }); canvas.dispatchEvent(c);
   }, true);
 
