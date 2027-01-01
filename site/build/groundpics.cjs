@@ -33,7 +33,7 @@ window.go = 1;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log(e.message));
   await p.route('**/paint.html', r => r.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script src="vendor/maplibre-gl.js"></script><script type="module" src="paint.js"></script>' })); await p.route('**/paint.js', r => r.fulfill({ contentType: 'text/javascript', body: PAGE }));
-  await p.goto(URL_ + 'paint.html'); await p.waitForFunction('window.go'); const o = await p.evaluate('pictures()');
+  await p.goto(URL_ + 'paint.html'); await p.waitForFunction(()=>window.go); const o = await p.evaluate('pictures()');
   for (const [id, s] of Object.entries(o)) { const f = path.join(__dirname, '../web/guide/ground-' + id + '.bin'), d = Buffer.from(s, 'base64'); fs.writeFileSync(f, d); console.log(f, d.length); }
   await b.close();
 })();

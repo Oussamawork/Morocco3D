@@ -56,7 +56,7 @@ To run it on your own computer and suggest a new design, see `../CONTRIBUTING.md
 - `web/js/theatre.js` the Théâtre Royal de Rabat (formerly Grand Théâtre) and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
 - `web/js/theatre-park.js` the plots between that theatre, the road and the Moulay Youssef bridge. Outlines, strips of grass and the walks round the theatre are mapped; that the building site and the empty plots are a park, its paths, trees, lamps and fence are assumed. Its first lines say so too.
 - `web/js/trees.js` and `web/js/boats.js` trees and boats, fetched after the first view; `build/trees/` makes their data.
-- `server/` the Cloudflare Worker. It needs the secrets `ACCESS_KEY` and `ESRI_KEY`.
+- `server/` the Cloudflare Worker. It needs the secret `ESRI_KEY`; `ADSB_KEY` is optional.
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
@@ -138,7 +138,7 @@ Heights and canvases: Brave, Firefox and Safari can change pixels when a page re
 - Only totals are kept: no IP address, browser text, link or visitor number, and countries are not joined with devices or places. Keep it that way, and keep the note under About true.
 - The Worker needs the D1 binding `COUNTS` (database `rabat-visitors`, stored in the EU). List it in the metadata of every release. Without it the map works, but nothing is counted.
 - `/stats` has its own key. The database holds only its SHA-256 fingerprint, in the table `settings`. To change the key, replace the fingerprint.
-- Automated browsers are not counted, so the checks do not change the numbers. A new place or tour needs a name in `server/stats.js`; without one its id is shown.
+- Automated browsers are not counted, so the checks do not change the numbers. A new place or tour needs a name in `server/stats.js`; without one it is not counted, and `test/secure.cjs` says so.
 
 ## Publishing
 
@@ -154,3 +154,12 @@ The full steps, the checks and the scripts are in `publish/PUBLISHING.md`. In sh
 - The place pages `/places` and `/places/hassan-tower` (also under `/fr` and `/ar`) are made by `build/places.mjs` from `build/places-text.mjs`, with pictures in `web/places`. They add themselves to the sitemap. Every fact needs a source; read hours and prices again now and then and change `CHECKED`. The stops and distances come from `nearby()` in `web/js/route.js`.
 - "© OpenStreetMap" stands on the map at all times (`#osm`): its licence asks for that. Do not cover or remove it.
 - `node test/search.cjs URL` checks both.
+
+## Security
+
+- `server/headers.txt` holds the headers of every file, `SAFE` in `server/worker.js` those of the Worker's own answers. The Content-Security-Policy allows only this site's own files, pictures and data from Esri (`*.arcgis.com`), and the scripts inside `index.html` by their fingerprint. After a change to one of those scripts: `node build/inline.mjs --write`, otherwise the build stops. No `onclick="…"` or `onerror="…"` inside a tag, in `index.html` or in HTML that a module writes: browsers would ignore it.
+- A new outside address for data, pictures or fonts must be added there, and in the privacy text under About. `X-Frame-Options` and `frame-ancestors` keep other sites from showing the map inside their own page.
+- Browser checks: write `waitForFunction(() => …)`, not a text. The headers forbid running text as code.
+- What costs something is limited. Files are free and never limited, so search engines and many visitors behind one address are safe. Only the Worker has a daily limit (100,000 requests): when it is used up, the map loads whole bundles instead of pieces and goes without planes, weather and the sharp photo until midnight UTC. Counting accepts only known names and about 20 messages a minute from one address, and the usual route is looked up only for a flight that is on the map.
+- `web/.well-known/security.txt` says where to report a problem. It carries a date of expiry: `test/secure.cjs` fails 30 days before.
+- `node test/limits.mjs` checks the limits without a server, `node test/secure.cjs URL` the headers and that the map works with them.

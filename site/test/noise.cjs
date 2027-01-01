@@ -10,11 +10,11 @@ const noise = () => {
   const [, , url = 'http://localhost:8080/', folder, clean] = process.argv, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 865, height: 733 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   if (!clean) await p.addInitScript(`{ const noise = ${noise}; noise(); const B = self.Blob; self.Blob = class extends B { constructor(parts, o) { super(/javascript/.test(o?.type) ? ['(' + ${JSON.stringify(String(noise))} + ')();', ...parts] : parts, o); } }; }`);
-  await p.goto(url); await p.waitForFunction('window.rabat?.ready', null, { timeout: 90000 });
+  await p.goto(url); await p.waitForFunction(()=>window.rabat?.ready, null, { timeout: 90000 });
   let bad = 0; const T = (n, ok, x) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', n, x ?? ''); };
   for (const [name, view] of [['city', { center: [-6.853, 33.985], zoom: 14.6, pitch: 72, bearing: 100 }], ['coast', { center: [-6.8365, 34.031], zoom: 15, pitch: 60, bearing: 118 }]]) {
     await p.evaluate(v => { const d = new Date(); d.setUTCHours(21, 0, 0, 0); rabat.setTime(+d, 1, false); rabat.map.jumpTo(v); }, view);
-    await p.waitForFunction('rabat.map.areTilesLoaded()', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(4000);
+    await p.waitForFunction(()=>rabat.map.areTilesLoaded(), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(4000);
     const r = await p.evaluate(async () => {      // every height the map holds, beside the same spot of the height file
       const { ground } = await import('./js/geo.js'), sm = rabat.map.style.tileManagers.dem, o = { tiles: 0, points: 0, spikes: 0, highest: 0 };
       const tiles = [...Object.values(sm._inViewTiles?._tiles || sm._tiles || {})]; for (const t of rabat.map.terrain?.tileManager?.tileManager ? Object.values(rabat.map.terrain.tileManager.tileManager._inViewTiles?._tiles || {}) : []) if (!tiles.includes(t)) tiles.push(t);

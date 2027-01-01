@@ -7,12 +7,12 @@ The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is kept out of
 ## Steps, in the folder `site`
 
 1. Merge the change into the default branch. For conflicts: `publish/merge/words.py`, then `publish/merge/pick.py`. If both sides changed streets: `publish/merge/streets-index.py`.
-2. `bash publish/checks.sh`, about 15 minutes. Expected: func 45, desktop 37, phone 18, arabic 2, share 30, search 25, tour 29, walk-consuls 6, walk-stadium 6, walk-hassan 7, planes-desktop 21, planes-phone 21, turn 22, people 15, back 8, drag 4, noise 7, memory 6, faults 21, room 45. A single failure on a busy machine may be the machine: run that check again alone. New checks raise these numbers, so change them here.
+2. `bash publish/checks.sh`, about 15 minutes. Expected: func 45, desktop 37, phone 18, arabic 2, share 30, search 25, tour 29, walk-consuls 6, walk-stadium 6, walk-hassan 7, planes-desktop 21, planes-phone 21, turn 22, people 15, back 8, drag 4, noise 7, memory 6, faults 21, room 45, secure 16, limits 22, kept 10. A single failure on a busy machine may be the machine: run that check again alone. New checks raise these numbers, so change them here.
 3. `bash publish/checks.sh /tmp/rabat-checks node publish/roam.cjs http://localhost:8080/`: a round of 12 places without `ERR` lines, and two pictures to look at.
 4. `node build/bundle.mjs` packs what differs from `live/manifest.txt` into `live/release-1.txt` and so on, and prints the list of fingerprints. Commit as "Pack release N" and push.
-5. Fill in COMMIT, SHAS and BASE in `publish/upload.js` and run it with the `execute` tool of Cloudflare's connector. BASE is the number of files live now; the script stops if it is another number. Afterwards `files` is what bundle.mjs counted, and `bindings` holds all five: ACCESS_KEY, ASSETS, BUILD, COUNTS, ESRI_KEY.
+5. Fill in COMMIT, SHAS and BASE in `publish/upload.js` and run it with the `execute` tool of Cloudflare's connector. BASE is the number of files live now; the script stops if it is another number. Afterwards `files` is what bundle.mjs counted, and `bindings` holds ASSETS, BUILD, COUNTS and ESRI_KEY. ADSB_KEY comes on top once it is set; ACCESS_KEY is no longer used and may be there or not.
 6. `bash publish/record.sh`, before anything new is merged. Change the first line of this page too.
-7. Open the site and look at the places that changed.
+7. Open the site and look at the places that changed. Also look for messages about "Content Security Policy" in the browser's console: there must be none.
 
 ## Going back
 
