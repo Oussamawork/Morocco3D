@@ -59,6 +59,8 @@ export const PLACES = {
   medina: { en: ['Rabat medina', 'The old walled town'], fr: ['Médina de Rabat', 'La vieille ville'], ar: ['المدينة العتيقة', 'المدينة القديمة للرباط'] },
   rabatville: { en: ['Rabat Ville station', 'Trains to Casablanca, Kenitra and Fes'], fr: ['Gare Rabat Ville', 'Trains vers Casablanca, Kénitra et Fès'], ar: ['محطة الرباط المدينة', 'قطارات إلى الدار البيضاء والقنيطرة وفاس'] },
   police: { en: ['National police headquarters (DGSN)', 'In Hay Riad, opened in May 2026'], fr: ['Siège de la Sûreté nationale (DGSN)', 'À Hay Riad, inauguré en mai 2026'], ar: ['مقر الأمن الوطني', 'المديرية العامة للأمن الوطني بحي الرياض، افتتح في ماي 2026'] },
+  ibnsina: { en: ['Ibn Sina University Hospital', 'The new public university hospital, a tower of 33 floors'], fr: ['CHU Ibn Sina', 'Le nouveau centre hospitalier universitaire public, une tour de 33 étages'], ar: ['المستشفى الجامعي ابن سينا', 'المركز الاستشفائي الجامعي العمومي الجديد، برج من 33 طابقا'] },
+  hm6: { en: ['Mohammed VI International University Hospital', 'The hospital of the Mohammed VI foundation for science and health, opened in November 2025'], fr: ['Hôpital universitaire international Mohammed VI', "L'hôpital de la Fondation Mohammed VI des sciences et de la santé, inauguré en novembre 2025"], ar: ['المستشفى الجامعي الدولي محمد السادس', 'مستشفى مؤسسة محمد السادس للعلوم والصحة، افتتح في نونبر 2025'] },
   agdal: { en: ['Rabat Agdal station', 'High-speed Al Boraq stops here'], fr: ['Gare Rabat Agdal', 'Arrêt du TGV Al Boraq'], ar: ['محطة الرباط أكدال', 'يتوقف هنا قطار البراق'] },
 };
 export const SCENES = {

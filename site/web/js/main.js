@@ -112,7 +112,7 @@ let air = null, airAsked = 0;
 const getAir = () => { if (air || Date.now() - airAsked < 15000) return; airAsked = Date.now(); import('./ride.js').then(m => { air = m; drawCard(true); }).catch(() => {}); };
 
 // --- floating names
-const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum', 'police']);
+const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum', 'police', 'ibnsina', 'hm6']);
 function ranked() { const z = map.getZoom(), e = city.eye, R = z > 12.4 ? 1 : 0; return LANDMARKS.filter(l => R && !l.quiet).map(l => [Math.hypot(l.x - e.x, l.y - e.y, (l.gz - e.z) * .5) * (MAIN.has(l.id) ? .3 : 1), l]).filter(a => a[0] < 2600).sort((a, b) => (MAIN.has(b[1].id) - MAIN.has(a[1].id)) || a[0] - b[0]).map(a => a[1]); }
 const pool = new Map();
 function tags() {
