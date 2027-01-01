@@ -75,6 +75,7 @@ export const LANDMARKS = [
   { id: 'parlement', at: [-6.836568, 34.017737], h: 22 },
   { id: 'airport', at: [-6.74818, 34.03644], h: 16 },
   { id: 'medersa', at: [-6.827233, 34.039942], h: 13 },
+  { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
 ];
 
 // --- vehicles: one merged geometry each, pointing along +x
