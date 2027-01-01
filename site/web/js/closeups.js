@@ -192,6 +192,22 @@ CityLayer.prototype.near = function () {
   this.schools = import('./faculties.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('faculties', x); setTimeout(() => { this.schools = null; }, 15000); });
 };
 
+// Hassan II Park: lawns, paths, sports grounds and fountains on its real slope. Until park.js has come, the ground photo shows it.
+const PARK = toLocal(-6.8325, 33.999), { near: stroll } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  stroll.call(this); const e = this.eye; if (this.park || !this.ready || this.map.getZoom() < 14 || e.z > 2600 || Math.hypot(PARK[0] - e.x, PARK[1] - e.y) > 600 + 2000 * this.q.lod) return;
+  this.park = import('./park.js').then(m => m.takeOver(this)).then(() => this.map.triggerRepaint()).catch(x => { console.warn('park', x); setTimeout(() => { this.park = null; }, 15000); });
+};
+// its kiosks and open-air theatre: no plain boxes there
+const PARKED = { id: 'park-huts', at: [-6.8325, 33.999] }, round = (x, y, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), y + r * Math.sin(i * Math.PI / 5)]); SPOTS.push(PARKED);
+DETAIL[PARKED.id] = { clear: [...[[-255, -485], [-204, -232], [-198, -254], [-190, -9], [76, 140], [335, 352], [339, 244]].map(p => round(...p, 7)), round(354, 289, 26)] };
+// The promenade on the Rabat bank of the river
+const QUAY = toLocal(-6.82, 34.0246), { near: amble } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  amble.call(this); const e = this.eye; if (this.riverside || !this.ready || this.map.getZoom() < 14.5 || Math.hypot(Math.max(0, Math.abs(e.x - QUAY[0]) - 1150), Math.max(0, Math.abs(e.y - QUAY[1]) - 420), e.z) > 400 + 1400 * this.q.lod) return;
+  this.riverside = import('./promenade.js').then(m => m.takeOver(this)).then(() => this.map.triggerRepaint()).catch(x => { console.warn('promenade', x); setTimeout(() => { this.riverside = null; }, 15000); });
+};
+
 // Streets with kerbs, crossings and parked cars: fetched when the eye comes down to them, so that the first view stays light.
 const { near: lower } = CityLayer.prototype;
 CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && !this.streetsAsked && this.ready && document.getElementById('load') === null && this.map.getZoom() > 15.6 && this.eye.z < 900) this.lowDown(); };

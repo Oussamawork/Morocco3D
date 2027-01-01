@@ -80,6 +80,7 @@ export const LANDMARKS = [
   { id: 'cathedral', at: [-6.831336, 34.017864], h: 42 },
   { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
   { id: 'bankmaroc', at: [-6.836388, 34.019371], h: 19 }, { id: 'poste', at: [-6.836906, 34.019515], h: 15 },
+  { id: 'parc', at: [-6.83071, 34.00146], h: 8, land: 17.2, face: 222, also: ['Hassan II Park', 'Parc Hassan 2'] },
   { id: 'mmvi', at: [-6.83288, 34.01523], h: 17 },
 ];
 
