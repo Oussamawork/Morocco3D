@@ -63,7 +63,7 @@ export const MONUMENTS = [
 ];
 // named on the map, drawn from their real footprints
 export const NAMED = [
-  { id: 'bnrm', at: [-6.84268, 34.00792], h: 40 }, { id: 'mmvi', at: [-6.83288, 34.01523], h: 22 }, { id: 'archeo', at: [-6.83159, 34.01376], h: 14 }, { id: 'theatremv', at: [-6.83326, 34.02033], h: 24 },
+  { id: 'bnrm', at: [-6.84268, 34.00792], h: 40 }, { id: 'archeo', at: [-6.83159, 34.01376], h: 14 }, { id: 'theatremv', at: [-6.83326, 34.02033], h: 24 },
   { id: 'medersa', at: [-6.82723, 34.03988], h: 18 }, { id: 'mosqueesale', at: [-6.82715, 34.04049], h: 34 }, { id: 'mosqueerabat', at: [-6.83362, 34.02601], h: 34 }, { id: 'pontm6', at: [-6.7597, 33.93785], h: 200 }, { id: 'ponth2', at: [-6.8195, 34.0262], h: 16 }, { id: 'zoo', at: [-6.8954, 33.9535], h: 12 }, { id: 'medinasale', at: [-6.8225, 34.0415], h: 16 }, { id: 'airport', at: [-6.7515, 34.0480], h: 20 }, { id: 'chellah', at: [-6.8216, 34.0062], h: 24, land: 17 },
 ];
 
