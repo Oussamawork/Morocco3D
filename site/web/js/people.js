@@ -9,6 +9,7 @@ import { earth } from './streets.js';
 import { columnField } from './hassan.js';
 import { AT, TURN } from './parliament-far.js';
 import { PLACES, DECKS, KEEP, inPlace } from './people-far.js';
+import { world, marinaSite, moleSite, marinaTop } from './marina-far.js';
 
 const TAU = Math.PI * 2, rnd = Math.random, pick = l => l[rnd() * l.length | 0], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -30,6 +31,7 @@ function* drawMask(city, c, T) {
   const { P, K, I } = c.tri; g.beginPath(); for (let i = 0; i < I.length; i += 3) { if (i % 4500 === 4497) { g.fill(); yield; g.beginPath(); } const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, k = K[I[i] * 2]; if (k !== 2 && k !== 4 && k !== 5 || P[a + 2] < .9) continue; g.moveTo(P[a], P[a + 1]); g.lineTo(P[b], P[b + 1]); g.lineTo(P[d], P[d + 1]); g.closePath(); } g.fill(); yield;
   const poly = p => { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.closePath(); g.fill(); };
   if (near(HX + 40, HY - 90, 160)) { poly([[-66, 15], [66, 15], [66, 172], [-66, 172]].map(p => fromHassan(...p))); g.fillStyle = '#000'; const dot = (x, z, r) => { g.beginPath(); g.arc(...fromHassan(x, z), r, 0, TAU); g.fill(); }; for (const l of columnField()) for (const q of l) dot(q[0], q[2], 1.35); for (const x of [-21, 21]) dot(x, 160, 6.4); for (const x of [-61.1, -34.1, 39.9, 66.9]) for (let z = 19; z < 160; z += 28) dot(x, z + .1, .6); g.fillStyle = '#fff'; }
+  if (near(690, 850, 330)) { g.fillStyle = '#000'; poly(marinaSite()); poly(moleSite()); g.fillStyle = '#fff'; poly([[-118, -11], [180, -11], [180, -1.9], [-118, -1.9]].map(world)); }   // the marina's own floor: people keep to the promenade
   if (near(-740, 1290, 140)) poly(SAND); for (const d of DECKS) if (near(...d.poly[0], 300)) poly(d.poly);
   g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = .9;
   for (const t of city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - c.x, t.org[1] - c.y) > 2200) continue; const { B, V, Rr } = t.pick, [ox, oy] = t.org; let q = 0, v = 0; g.beginPath(); for (let b = 0; b < t.n; b++) { if (b % 900 === 899) { g.fill('evenodd'); g.stroke(); yield; g.beginPath(); } for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (near(V[v * 2] / 10 + ox, V[v * 2 + 1] / 10 + oy, 90)) { for (let i = 0; i < n; i++) { const x = V[(v + i) * 2] / 10 + ox, y = V[(v + i) * 2 + 1] / 10 + oy; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); } v += n; } } g.fill('evenodd'); g.stroke(); yield; }
@@ -103,7 +105,7 @@ export class People {
   }
   get T() { return this.city.streets?.index?.tile; }
   open(x, y) { const T = this.T, m = this.masks.get(Math.floor(x / T) + '_' + Math.floor(y / T)); if (!m?.a) return 0; const N = T / DOT; return m.a[Math.min(N - 1, Math.floor((y / T - Math.floor(y / T)) * N)) * N + Math.min(N - 1, Math.floor((x / T - Math.floor(x / T)) * N))]; }
-  level(x, y) { if (onHassan(x, y)) return HZ; for (const d of DECKS) if (inside(d.poly, x, y)) return d.z; return this.city.streets.surface(x, y)?.z ?? earth(x, y) + .02; }
+  level(x, y) { if (onHassan(x, y)) return HZ; const top = marinaTop(x, y); if (top) return top; for (const d of DECKS) if (inside(d.poly, x, y)) return d.z; return this.city.streets.surface(x, y)?.z ?? earth(x, y) + .02; }
   // keep the pictures of walkable ground up to date, one at a time
   chart(x, y, R) {
     const s = this.city.streets, T = this.T, now = performance.now(); if (!T) return;
