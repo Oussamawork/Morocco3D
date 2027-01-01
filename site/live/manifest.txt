@@ -80,7 +80,7 @@ js/cathedral.js|20798|3aff483d
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|35010|c9ccb93d
 js/city.js|35379|f7fa5877
-js/closeups.js|23726|4b5007d3
+js/closeups.js|24442|8744e046
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|13108|0c5b3278
 js/coast-plots.js|1948|8f2e783d
@@ -95,7 +95,7 @@ js/essais.js|22922|066f7fdb
 js/faculties-plan.js|24374|a0b7d496
 js/faculties.js|28885|5b5bb834
 js/feeds.js|2452|be73bdee
-js/first.js|2920|cfe141d2
+js/first.js|3143|c3d5b8bc
 js/flag.js|6414|f78cda43
 js/fronts.js|1637|a5e0f742
 js/gare-far.js|4849|766e672e
@@ -121,7 +121,7 @@ js/kasralbahr.js|15512|bbeafd13
 js/library-far.js|4122|6ce76ee5
 js/library.js|19922|dd93dbd7
 js/liveries.js|11953|9310fd4b
-js/loading.js|5359|178a5d8b
+js/loading.js|5376|e197a9a9
 js/main.js|48078|aefccd8b
 js/malls-plan.js|6718|32fc3bd5
 js/malls.js|34426|8fd09c31
@@ -168,7 +168,7 @@ js/police-gate.js|10087|1102516c
 js/police.js|21345|1eefb71e
 js/poste-far.js|2008|65f3fbc8
 js/poste.js|12425|9b3be66b
-js/prepare.js|6192|d69781cf
+js/prepare.js|6404|6177a343
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|14096|0beaeb78
@@ -187,7 +187,7 @@ js/scene.js|23424|88542cde
 js/shade.js|2111|ec182404
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
-js/slices.js|999|f31af663
+js/slices.js|1100|0473e951
 js/squares.js|23600|1f213e96
 js/stades-far.js|4566|351abcf9
 js/stades-site.js|7659|455fe40d
@@ -206,7 +206,7 @@ js/theatre.js|16257|157840ea
 js/theatremv-far.js|1472|fda2e27f
 js/theatremv.js|10587|336eddb1
 js/tour.js|15192|fd017935
-js/towers.js|8340|ddc3dc75
+js/towers.js|8639|d84e0691
 js/tracks.js|161341|ef3c90f5
 js/transit.js|3311|3d8a872f
 js/trees.js|14843|bb277377
