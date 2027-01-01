@@ -97,8 +97,8 @@ export function buildStation(THREE, { near = true, site = null } = {}) {
     for (const s of [-1, 1]) for (let i = 0; i < ribs; i += 2) { const x = X0 + (i + .3) * len / ribs; bx('hall', x - .2, x + .2, AXIS + s * 11.9 - .2, AXIS + s * 11.9 + .2, FLOOR, 18.2, WHITE); }
   }
   // canopies on the open part of the platform: three little barrel roofs side by side on two rows of posts
-  const shed = []; for (let x = -112; x > -172; x -= 15) shed.push(x);
-  for (const x of shed) { const v = 7.4 - (x < -140 ? (-140 - x) * .06 : 0), L = 11; for (const [o, w, h] of [[-3.6, 2.6, .75], [0, 4.2, 1.2], [3.6, 2.6, .75]]) { const l = range(7, i => [v + o - w / 2 + w * i / 6, 3.7 + h * Math.sin(PI * i / 6)]); K.put('shed', SH([l.map(([q, y]) => [x + L / 2, y, -q]), l.map(([q, y]) => [x - L / 2, y, -q])]), { c: 0xd8d6cd }); } for (const o of [-2.1, 2.1]) { bx('deck', x - L / 2, x + L / 2, v + o - .15, v + o + .15, 3.4, 3.7, 0x9c9a92); for (const e of [-3.6, 3.6]) bx('deck', x + e - .16, x + e + .16, v + o - .16, v + o + .16, -.4, 3.4, 0x9c9a92); } }
+  const shed = []; for (let x = -112; x > -150; x -= 15) shed.push(x);
+  for (const x of shed) { const v = 8.7 + (x + 112) * .04, L = 11; for (const [o, w, h] of [[-3.1, 2.4, .7], [0, 3.8, 1.1], [3.1, 2.4, .7]]) { const l = range(7, i => [v + o - w / 2 + w * i / 6, 3.7 + h * Math.sin(PI * i / 6)]); K.put('shed', SH([l.map(([q, y]) => [x + L / 2, y, -q]), l.map(([q, y]) => [x - L / 2, y, -q])]), { c: 0xd8d6cd }); } for (const o of [-1.9, 1.9]) { bx('deck', x - L / 2, x + L / 2, v + o - .15, v + o + .15, 3.4, 3.7, 0x9c9a92); for (const e of [-3.6, 3.6]) bx('deck', x + e - .16, x + e + .16, v + o - .16, v + o + .16, -.4, 3.4, 0x9c9a92); } }
 
   // --- on the roof and in front: the flag and the old street lamps
   if (near) {
