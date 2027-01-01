@@ -73,7 +73,7 @@ City.prototype.build = async function (t, ...a) {
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
-const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, police: 16.7 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
+const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, police: 17 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
 for (const l of LANDMARKS) if (LAND[l.id]) l.land = LAND[l.id];
 LANDMARKS.find(l => l.id === 'rabatville').face = 232;   // arrive looking at the entrance
 LANDMARKS.find(l => l.id === 'police').face = 168;
