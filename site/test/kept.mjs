@@ -8,4 +8,8 @@ clock += 20e3; r = await B(); T('second location uses the same answer without as
 refuse = true; clock += 290e3; r = await B(); T('refused, but planes up to 7 minutes old still come', r.status === 200 && asked === 2 && (await r.json()).at === d.at, [r.status, asked]);
 const n = asked; clock += 20e3; await B(); T('a refused source is left alone for a minute', asked === n, asked);
 clock += 120e3; r = await B(); T('older than 7 minutes: says unavailable', r.status === 502, r.status);
-refuse = false; clock += 70e3; r = await A(); T('one location gets through again', r.status === 200); refuse = true; clock += 5e3; clock += 60e3; r = await B(); T('and the other one has planes too', r.status === 200, r.status); process.exit(bad ? 1 : 0);
+refuse = false; clock += 70e3; r = await A(); T('one location gets through again', r.status === 200); refuse = true; clock += 5e3; clock += 60e3; r = await B(); T('and the other one has planes too', r.status === 200, r.status); 
+{ const seen = []; globalThis.fetch = async (u, o) => { const k = o.headers['x-api-key']; seen.push(k); return k === 'bad' ? new Response('', { status: 401 }) : Response.json({ ac: [] }); };
+  const ask = async (n, k) => (await (await import('../server/api.js?' + n)).api('/api/flights', { match: async () => undefined, put: async () => {} }, { adsb: k })).json();
+  T('a good key without a counter stays below 1,000 a day', 86400 / (await ask('d', 'good')).every < 1000); const v = await ask('e', 'bad'); T('a refused key falls back to asking without one', v.source === 'adsb.lol' && seen.at(-1) === undefined, seen); }
+process.exit(bad ? 1 : 0);

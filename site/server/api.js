@@ -17,8 +17,9 @@ const pace = (left, min) => Math.round(Math.min(300, Math.max(min, (864e5 - Date
 async function flights(onWorkers, lolKey) {
   const fi = [`adsb.fi`, `https://opendata.adsb.fi/api/v3/lat/${LAT}/lon/${LON}/dist/110`, 6], lol = ['adsb.lol', `https://api.adsb.lol/v2/point/${LAT}/${LON}/110`, 30]; let err;
   for (const [name, u, every] of onWorkers ? [lol] : [fi, lol]) try {
-    let left = null; const ac = clean(await get(u, 9000, r => { const h = r.headers.get('x-ratelimit-remaining'); left = h === null ? null : +h; }, name === 'adsb.lol' && lolKey ? { 'x-api-key': lolKey } : null));
-    return { at: Date.now(), source: name, every: left === null ? every : pace(left, every), ac };
+    let left = null, key = name === 'adsb.lol' && lolKey; const ask = () => get(u, 9000, r => { const h = r.headers.get('x-ratelimit-remaining'); left = h === null ? null : +h; }, key ? { 'x-api-key': key } : null);
+    const ac = clean(await ask().catch(e => { if (!key || !/ 40[13]$/.test(e.message)) throw e; console.error('ADSB_KEY refused'); key = ''; return ask(); }));   // an expired or mistyped key must not cost us the planes
+    return { at: Date.now(), source: name, every: left === null ? (key ? 100 : every) : pace(left, every), ac };   // with a key the answer may not say what is left: 100 s apart stays below 1,000 a day
   } catch (e) { err = e; }
   throw err;
 }
