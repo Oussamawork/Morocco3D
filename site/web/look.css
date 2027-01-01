@@ -16,6 +16,13 @@
 [data-look=marble]{--font:Mada;color-scheme:light;--blue:#fff;--panel:#fff;--deep:#edf0ee;--line:#16201c22;--ink:#16201c;--soft:#54625b;--sel:#15573c;--selink:#fff;--act:#15573c;--actink:#fff;--card:#fff;--cardink:#16201c;--cardsoft:#54625b;--cardhover:#edf0ee;--link:#15573c;--hover:#16201c0c;--clay:#15573c;--clayink:#fff;--ok:#1d8556;--base:#fff;--baseink:#16201c;--basesoft:#54625b;--halo:#10201a;--tag:#fff;--thumb:#15573c;--page:#131716}
 [data-look=marble][data-time=night]{color-scheme:dark;--blue:#171c1a;--panel:#171c1a;--deep:#28302c;--line:#ffffff24;--ink:#f1f5f2;--soft:#a9b7b0;--sel:#f1f5f2;--selink:#171c1a;--act:#8fc4a6;--actink:#0e1f17;--card:#171c1a;--cardink:#f1f5f2;--cardsoft:#a9b7b0;--cardhover:#28302c;--link:#a5d6ba;--hover:#ffffff10;--ok:#7fd6a4;--base:#171c1a;--baseink:#f1f5f2;--basesoft:#a9b7b0;--clay:#8fc4a6;--clayink:#0e1f17;--thumb:#fff}
 
+/* zellij palettes, made by build step tones */
+[data-look=zellij][data-tone=black]{--font:Fustat;color-scheme:light;--line:#2f202824;--hover:#2f20280d;--panel:#f7f7f4;--deep:#e8e6e2;--ink:#2f2028;--soft:#60545a;--card:#f7f7f4;--cardink:#2f2028;--cardsoft:#60545a;--cardhover:#e8e6e2;--link:#0d5b45;--ok:#0d5b45;--blue:#f7f7f4;--halo:#2f2028;--tag:#ffffff;--page:#151315;--sel:#2f2028;--selink:#f7f7f4;--act:#2f2028;--actink:#f7f7f4;--base:#f7f7f4;--baseink:#2f2028;--basesoft:#60545a;--clay:#2a725a;--clayink:#ffffff;--thumb:#2f2028}
+[data-look=zellij][data-tone=black][data-time=night]{color-scheme:dark;--line:#ffffff24;--hover:#ffffff10;--panel:#1d1a1c;--deep:#332f31;--ink:#f1f0ec;--soft:#b7aeb3;--card:#1d1a1c;--cardink:#f1f0ec;--cardsoft:#b7aeb3;--cardhover:#332f31;--link:#88d7b9;--ok:#7ad4a5;--blue:#1d1a1c;--sel:#f1f0ec;--selink:#1d1a1c;--act:#f1f0ec;--actink:#1d1a1c;--base:#1d1a1c;--baseink:#f1f0ec;--basesoft:#b7aeb3;--clay:#63b899;--clayink:#1d1a1c;--thumb:#ffffff}
+[data-look=zellij][data-tone=honey]{--font:Fustat;color-scheme:light;--line:#2f202824;--hover:#2f20280d;--panel:#f7f7f4;--deep:#e8e6e2;--ink:#2f2028;--soft:#60545a;--card:#f7f7f4;--cardink:#2f2028;--cardsoft:#60545a;--cardhover:#e8e6e2;--link:#0d5b45;--ok:#0d5b45;--blue:#f7f7f4;--halo:#2f2028;--tag:#ffffff;--page:#151315;--sel:#2f2028;--selink:#f7f7f4;--act:#2f2028;--actink:#f7f7f4;--base:#e0a53e;--baseink:#2f2028;--basesoft:#44323b;--clay:#2f2028;--clayink:#f7f7f4;--thumb:#2f2028}
+[data-look=zellij][data-tone=honey][data-time=night]{color-scheme:dark;--line:#ffffff24;--hover:#ffffff10;--panel:#1d1a1c;--deep:#332f31;--ink:#f1f0ec;--soft:#b7aeb3;--card:#1d1a1c;--cardink:#f1f0ec;--cardsoft:#b7aeb3;--cardhover:#332f31;--link:#88d7b9;--ok:#7ad4a5;--blue:#1d1a1c;--sel:#f1f0ec;--selink:#1d1a1c;--act:#f1f0ec;--actink:#1d1a1c;--base:#1d1a1c;--baseink:#f1f0ec;--basesoft:#b7aeb3;--clay:#e0a53e;--clayink:#1d1a1c;--thumb:#ffffff}
+[data-look=zellij][data-tone=green]{--font:Fustat;color-scheme:light;--line:#2f202824;--hover:#2f20280d;--panel:#f7f7f4;--deep:#e8e6e2;--ink:#2f2028;--soft:#60545a;--card:#f7f7f4;--cardink:#2f2028;--cardsoft:#60545a;--cardhover:#e8e6e2;--link:#0d5b45;--ok:#0d5b45;--blue:#f7f7f4;--halo:#2f2028;--tag:#ffffff;--page:#151315;--sel:#2f2028;--selink:#f7f7f4;--act:#2f2028;--actink:#f7f7f4;--base:#176f62;--baseink:#ffffff;--basesoft:#e1f3ef;--clay:#f7f7f4;--clayink:#2f2028;--thumb:#ffffff}
+[data-look=zellij][data-tone=green][data-time=night]{color-scheme:dark;--line:#ffffff24;--hover:#ffffff10;--panel:#1d1a1c;--deep:#332f31;--ink:#f1f0ec;--soft:#b7aeb3;--card:#1d1a1c;--cardink:#f1f0ec;--cardsoft:#b7aeb3;--cardhover:#332f31;--link:#88d7b9;--ok:#7ad4a5;--blue:#1d1a1c;--sel:#f1f0ec;--selink:#1d1a1c;--act:#f1f0ec;--actink:#1d1a1c;--base:#0d3e37;--baseink:#f1f0ec;--basesoft:#bad5ce;--clay:#f1f0ec;--clayink:#1d1a1c;--thumb:#ffffff}
 /* shared: surfaces join the edge of the screen instead of floating, words instead of icons, one small radius */
 [data-look] :is(#brand,#lang,#time,#panel,#card,#tour,#now,#hits,#tabs button){border-radius:0}[data-look] body{font-size:16px;line-height:1.4}
 [data-look] :is(button,select,input,#q,.g-main,.go,.g-r,.g-k button,.g-o button,.scene,.row,#say){border-radius:4px!important}[data-look] #track input{border-radius:0!important}
@@ -36,14 +43,14 @@
 
 /* 1. everything stands at the foot of the screen: white houses, and the wall below them */
 @media(min-width:821px){
- [data-look=kasbah] #top{top:auto;inset-inline:0;bottom:60px;height:60px;padding:0 16px;background:var(--blue)}[data-look=kasbah] #find{flex:0 1 330px}[data-look=kasbah] #hits{top:auto;bottom:54px}
- [data-look=kasbah] #tabs{top:auto;bottom:68px;inset-inline-start:520px}[data-look=kasbah] #panel{top:auto;bottom:120px;inset-inline-start:0;width:340px;max-height:min(62vh,560px);border-bottom:1px solid var(--line)}
- [data-look=kasbah] #now{top:18px;inset-inline-end:20px}[data-look=kasbah] #dock{inset-inline:auto 16px;justify-content:flex-end;margin-bottom:62px}[data-look=kasbah] :is(#card,#tour){bottom:190px;inset-inline-end:16px}
+ :is([data-look=kasbah],[data-look=zellij]) #top{top:auto;inset-inline:0;bottom:60px;height:60px;padding:0 16px;background:var(--blue)}:is([data-look=kasbah],[data-look=zellij]) #find{flex:0 1 330px}:is([data-look=kasbah],[data-look=zellij]) #hits{top:auto;bottom:54px}
+ :is([data-look=kasbah],[data-look=zellij]) #tabs{top:auto;bottom:68px;inset-inline-start:520px}:is([data-look=kasbah],[data-look=zellij]) #panel{top:auto;bottom:120px;inset-inline-start:0;width:340px;max-height:min(62vh,560px);border-bottom:1px solid var(--line)}
+ :is([data-look=kasbah],[data-look=zellij]) #now{top:18px;inset-inline-end:20px}:is([data-look=kasbah],[data-look=zellij]) #dock{inset-inline:auto 16px;justify-content:flex-end;margin-bottom:62px}:is([data-look=kasbah],[data-look=zellij]) :is(#card,#tour){bottom:190px;inset-inline-end:16px}
 }
 @media(max-width:820px){
- [data-look=kasbah] #top{top:auto;inset-inline:0;bottom:calc(56px + var(--safe-b));height:104px;padding:6px 12px 52px;background:var(--blue)}[data-look=kasbah] #hits{top:auto;bottom:50px}[data-look=kasbah] #tabs{top:auto;bottom:calc(60px + var(--safe-b));inset-inline-start:2px}
- [data-look=kasbah] #panel{top:auto;bottom:calc(160px + var(--safe-b));inset-inline:0;max-height:58vh;border-bottom:1px solid var(--line)}[data-look=kasbah] :is(#card,#tour){inset-inline:0;bottom:calc(160px + var(--safe-b));border-bottom:1px solid var(--line);max-height:50vh}[data-look=kasbah] #dock{margin-bottom:104px}[data-look=kasbah]:has(#card:not([hidden])) #dock{margin-bottom:0}
- [data-look=kasbah] #now{top:calc(12px + var(--safe-t));inset-inline-end:14px}
+ :is([data-look=kasbah],[data-look=zellij]) #top{top:auto;inset-inline:0;bottom:calc(56px + var(--safe-b));height:104px;padding:6px 12px 52px;background:var(--blue)}:is([data-look=kasbah],[data-look=zellij]) #hits{top:auto;bottom:50px}:is([data-look=kasbah],[data-look=zellij]) #tabs{top:auto;bottom:calc(60px + var(--safe-b));inset-inline-start:2px}
+ :is([data-look=kasbah],[data-look=zellij]) #panel{top:auto;bottom:calc(160px + var(--safe-b));inset-inline:0;max-height:58vh;border-bottom:1px solid var(--line)}:is([data-look=kasbah],[data-look=zellij]) :is(#card,#tour){inset-inline:0;bottom:calc(160px + var(--safe-b));border-bottom:1px solid var(--line);max-height:50vh}:is([data-look=kasbah],[data-look=zellij]) #dock{margin-bottom:104px}:is([data-look=kasbah],[data-look=zellij]):has(#card:not([hidden])) #dock{margin-bottom:0}
+ :is([data-look=kasbah],[data-look=zellij]) #now{top:calc(12px + var(--safe-t));inset-inline-end:14px}
 }
 /* 2. a column of stone with an oxblood head, like the facades of the avenue */
 [data-look=avenue] :is(#brand,#card h2,.scene b,.g-h h2,#load b,.g-t h3){font-family:Kufi,Mada,sans-serif}[data-look=avenue] :is(#top,#tabs){color:#fbeee2}[data-look=avenue] #q{background:#fbeee2;color:#2a100e}[data-look=avenue] #q::placeholder{color:#64433a}[data-look=avenue] #load{--ink:#fbeee2;--soft:#e3c1ab;--line:#ffffff2e}
@@ -75,7 +82,7 @@
 
 /* Chromium leaves parts of the map black behind a fully opaque strip that spans the screen */
 [data-look] :is(#top,#time,#tabs,#panel,#card){opacity:.999}
-[data-look=kasbah] *{font-variant-numeric:normal!important}[data-look] #lang [data-l=ar]{font-size:18px}
+:is([data-look=kasbah],[data-look=zellij]) *{font-variant-numeric:normal!important}[data-look] #lang [data-l=ar]{font-size:18px}
 [data-look=avenue] :is(#brand,#card h2,.scene b,.g-h h2,#load b,.g-t h3){word-spacing:.14em}
 /* the Mausoleum: green roof on top, white marble below it */
 [data-look=marble] :is(#top,#tabs){color:#fff}[data-look=marble] #top{background:#15573c}[data-look=marble][data-time=night] #top{background:#0e3a28}[data-look=marble] #q{background:#fff;color:#16201c}[data-look=marble] #q::placeholder{color:#54625b}[data-look=marble] #load{background:#15573c;--ink:#fff;--soft:#cfe2d8;--line:#ffffff2e;color:#fff}
@@ -83,4 +90,13 @@
 [dir=rtl][data-look] #now:not(.open) h2{text-align:left}
 [data-look] #top:focus-within{z-index:9}[data-look] .g-f input{border-bottom:1px solid var(--soft)!important;border-radius:0!important;padding:0 2px;background:none;color:var(--ink)}
 /* Fustat's joined pairs turn "ابحث" into something that reads as another word */
-[data-look=kasbah] *{font-variant-ligatures:no-common-ligatures no-contextual}
+:is([data-look=kasbah],[data-look=zellij]) *{font-variant-ligatures:no-common-ligatures no-contextual}
+
+/* zellij: plain white wall above, real tiles only where they mean something: the hours of the day, and the panel laid while the map loads */
+[data-look=zellij] #track{height:44px}[data-look=zellij] #track canvas{inset:7px 0;height:30px;width:100%}[data-look=zellij] #track input::-webkit-slider-thumb{width:4px;height:42px;background:var(--thumb);box-shadow:0 0 0 2px var(--base)}[data-look=zellij] #track input::-moz-range-thumb{width:4px;height:42px;background:var(--thumb);box-shadow:0 0 0 2px var(--base)}
+[data-look=zellij] #load{background:var(--panel)}[data-look=zellij] #load>div{width:272px;position:relative;top:-16vh;transform:none}[data-look=zellij] #load i{position:fixed!important;inset:auto 0 0;width:100vw;height:38vh;margin:0;background:none;-webkit-mask:none;mask:none;border-top:2px solid var(--ink);overflow:visible}[data-look=zellij] #load u{background:var(--zel) 0 0/320px;height:100%}[data-look=zellij] #load b{border:0;margin:0;padding-top:8px}
+[data-tone=black]{--zel:url(look/zellij-black.svg)}[data-tone=honey]{--zel:url(look/zellij-honey.svg)}[data-tone=green]{--zel:url(look/zellij-green.svg)}
+@media(max-width:820px){[data-look=zellij] #time{flex-wrap:wrap;padding-top:6px;gap:0 10px;min-height:100px}[data-look=zellij] #track{order:-1;flex:1 0 100%!important}[data-look=zellij] #load u{background-size:240px}
+ [data-look=zellij] .ctl{margin-inline-start:auto}[data-look=zellij] #top{bottom:calc(100px + var(--safe-b))}[data-look=zellij] #tabs{bottom:calc(104px + var(--safe-b))}[data-look=zellij] :is(#panel,#card,#tour){bottom:calc(204px + var(--safe-b))}[data-look=zellij] #dock{margin-bottom:148px}}
+[data-look=zellij] #dock{gap:0}[data-look=zellij] #dock button+button{border-inline-start:1px solid var(--line)}[data-look=zellij] #now:not(.open){font-weight:600;text-shadow:0 0 2px var(--halo),0 0 4px var(--halo),0 0 10px var(--halo),0 0 18px var(--halo)}[data-look=zellij] #q::-webkit-search-cancel-button{filter:grayscale(1)}
+[data-look=zellij] :is(.g-u b,.g-more summary b){background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--soft);border-radius:3px}

@@ -13,7 +13,7 @@ import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } 
 import { startDock, say, watch } from './dock.js';
 import { readLink, startShare, shareText } from './share.js';
 import { startMe, meText, meFrame, leaveMe, here } from './me.js';
-import { L, lookNight } from './look.js';
+import { L, lookNight, drawDay } from './look.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ml = window.maplibregl;
@@ -193,7 +193,7 @@ function drawTime(force) {
   if (!$('clock')) return; const ms = simNow(), d = dayStart(ms), k = Math.round((d - dayStart(Date.now())) / DAY); $('clock').textContent = hhmm(ms);
   $('dl').textContent = k === 0 ? t('today') : k === -1 ? t('yest') : k === 1 ? t('tom') : new Date(ms).toLocaleDateString(getLang() === 'ar' ? 'ar-MA' : getLang(), { weekday: 'long', timeZone: 'UTC' });
   if (document.activeElement !== $('min') || force) $('min').value = Math.floor(secOfDay(ms) / 60); $('golive').textContent = clock.live || innerWidth < 821 ? t('live') : t('now'); $('golive').title = t('now'); $('golive').classList.toggle('on', clock.live); $('play').textContent = clock.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', clock.playing ? t('pause') : t('play')); $('play').title = clock.playing ? t('pause') : t('play'); $('speed').value = clock.speed; $('dp').disabled = k <= -1; $('dn').disabled = k >= 2;
-  if (barDay !== d) { barDay = d; const c = $('track').querySelector('canvas'), g = c.getContext('2d'); for (let x = 0; x < 720; x++) { const a = sun(d + x * 12e4).alt; g.fillStyle = L.track[a > 8 ? 0 : a > 0 ? 1 : a > -6 ? 2 : a > -12 ? 3 : 4]; g.fillRect(x, 0, 1, 14); } }
+  if (L.tiles) drawDay($('track').querySelector('canvas'), f => sun(d + f * 864e5).alt); else if (barDay !== d) { barDay = d; const c = $('track').querySelector('canvas'), g = c.getContext('2d'); for (let x = 0; x < 720; x++) { const a = sun(d + x * 12e4).alt; g.fillStyle = L.track[a > 8 ? 0 : a > 0 ? 1 : a > -6 ? 2 : a > -12 ? 3 : 4]; g.fillRect(x, 0, 1, 14); } }
 }
 
 // --- panels

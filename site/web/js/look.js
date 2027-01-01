@@ -20,9 +20,23 @@ const LOOKS = {
   // white marble and the green roof of the Mausoleum
   marble: { title, mark: MARK, ...dusk, halo: '#10201a', bg: ['#43564f', '#0a0d0c'], land: ['#f2f3f0', '#191d1b'], park: ['#b5d0b4', '#1a2a20'], sand: ['#ece4cf', '#272721'], water: ['#82b0b0', '#0c1717'], track: ['#dfe8e2', '#e0b67c', '#a8694a', '#3d5a50', '#1b3229'] },
 };
+// one layout, three ways of sharing out the same four glazes: tin white, manganese black, copper green, iron honey. tiles = [night, sun low, day, ground]
+const Z = { title, mark: MARK, ...dusk, halo: '#2b2026', bg: ['#4a5654', '#0c0b0c'], land: ['#f0f2ee', '#1c1a1c'], park: ['#c0d3bd', '#1d2622'], sand: ['#ece2cb', '#2a2623'], water: ['#84adb0', '#0f1618'], track: ['#fff', '#e9c48e', '#a8623c', '#4a4045', '#2b2026'] };
+const TONES = { black: [['#2f2028', '#e0a53e', '#2a725a', '#f8f7f4'], ['#6a5a62', '#dba343', '#5cb394', '#1d1a1c']], honey: [['#2f2028', '#a7661f', '#f8f7f4', '#e0a53e'], ['#6a5a62', '#dba343', '#f2f0eb', '#1d1a1c']], green: [['#2f2028', '#8cc9bd', '#f8f7f4', '#007267'], ['#5f5259', '#6fb3a6', '#f2f0eb', '#003c37']] };
+for (const k in TONES) LOOKS['zellij-' + k] = { ...Z, tiles: TONES[k] };
 const name = new URLSearchParams(location.search).get('look');
 export const L = { ...NOW, ...LOOKS[name] };
-const root = document.documentElement; if (LOOKS[name]) { root.dataset.look = name; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'look.css'; document.head.append(l); }
+const root = document.documentElement; if (LOOKS[name]) { [root.dataset.look, root.dataset.tone = ''] = name.split('-'); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'look.css'; document.head.append(l); }
 // light panels by day for reading outdoors, dark ones after dusk; a gap between the two switches keeps it from flickering at the border
 let dark = null;
 export function lookNight(n) { const d = dark ? n > .4 : n > .55; if (d !== dark) { dark = d; root.dataset.time = d ? 'night' : 'day'; } }
+
+// the day as a row of cut tiles: one star for each hour (two on a phone, half on a wide screen), glazed by where the sun is; no two tiles are quite the same
+export function drawDay(c, alt) {
+  const r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, key = [w, h, dark, alt(0)].join(); if (!w || c.key === key) return; c.key = key; c.width = w * r; c.height = h * r;
+  const g = c.getContext('2d'), n = w < 520 ? 12 : w < 1100 ? 24 : 48, s = w / n, [NIGHT, LOW, DAY, GROUND] = L.tiles[+!!dark]; g.scale(r, r);
+  const star = (x, y, R) => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? R * .7654 : R; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } g.fill(); };
+  for (let i = 0; i < n; i++) { const a = alt((i + .5) / n), x = (i + .5) * s, k = Math.sin(i * 127.1) * 43758.5453, v = k - Math.floor(k); g.fillStyle = a > 8 ? DAY : a > -6 ? LOW : NIGHT; star(x, h / 2, s / 2 - .6); g.globalAlpha = .10 * v; g.fillStyle = v > .5 ? '#fff' : '#000'; star(x, h / 2, s / 2 - .6); g.globalAlpha = 1; g.fillStyle = GROUND; star(x, h / 2, s * .2); }
+  // small squares where four tiles meet, cut by the edge of the strip
+  g.fillStyle = L.tiles[+!!dark][1]; for (let i = 0; i <= n; i++) for (const y of [h / 2 - s / 2, h / 2 + s / 2]) { const q = s * .17; g.beginPath(); g.moveTo(i * s - q, y); g.lineTo(i * s, y - q); g.lineTo(i * s + q, y); g.lineTo(i * s, y + q); g.fill(); }
+}
