@@ -39,7 +39,7 @@ export function edge(THREE, K, S, { up, panel, tiled, bx, lite }) {
   area('oLawn', [[162, 197], [165.6, 197], [165.6, 90], [165, -7], [162.5, -120], [165, -198], [162, -202], [162, -120]], .1, 0x5f8a3a); area('oLawn', [[162, -236], [165.5, -236], [163, -271], [162, -271]], .1, 0x5f8a3a); area('oLawn', [[162, -318], [160.8, -458], [162.8, -458], [162.8, -318]], .1, 0x5f8a3a);
   for (const [w, P] of ROADS) strip('oRoad', P, w, .11, 0x5c5f64); for (const [x, v, R, r] of HUBS) { area('oRoad', ring(x, v, R), .11, 0x5c5f64); area('oGreen', ring(x, v, r), .2, 0x5b8a3c); const Q = ring(x, v, r + .2); Q.push(Q[0]); kerb(Q, 0, false); }
   // the junction: asphalt between the lanes, and islands with round corners and a kerb
-  area('oRoad', [[119, 260], [136, 257], [149, 252], [158, 245], [166, 235], [171, 224], [172, 214], [180, 214], [192, 262], [196, 275], [150, 275], [142, 264]], .11, 0x5c5f64);
+  area('oRoad', [[119, 260], [136, 257], [149, 252], [158, 245], [166, 235], [171, 224], [172, 214], [180, 211], [187.3, 240], [192, 255], [198, 275], [150, 275], [142, 264]], .11, 0x5c5f64);
   for (const P of [[[141, 259], [151, 255.4], [157.6, 250.4], [159, 253], [156.6, 259]], [[174.6, 229], [171.7, 247.6], [179.2, 249], [176.6, 238]]]) { const Q = soft(P); area('oGreen', Q, .2, 0x5b8a3c); kerb([...Q, Q[0]], 0, false); }
   const mark = (x, v, d, l, w) => K.put('mark', new THREE.PlaneGeometry(l, w).rotateX(-PI / 2), { x, y: at(x, v) + .19, z: -v, ry: Math.atan2(d[1], d[0]) });
   const clear = (x, v, m = 2) => HUBS.every(([a, b, r]) => Math.hypot(x - a, v - b) > r + m);
