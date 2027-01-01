@@ -7,31 +7,18 @@ const NOW = {
   dome: [.35, .45, .85], amb: [.10, .13, .24], air: [.80, .88, .94], airN: [.055, .10, .20], sea: [.03, .22, .33], seaN: [.008, .03, .075], shine: [.55, .72, .86], shineN: [.03, .07, .16],
   track: ['#7fb7ea', '#f7b27c', '#d9694c', '#4a4a86', '#1c2c5a'],
 };
-const ICONS = {
-  guide: svg('ic', '<path d="M5 21V11a7 7 0 0 1 14 0v10zM12 21v-6"/>'), scenes: svg('ic', '<path d="M12 3l2.3 6.7L21 12l-6.700 2.300L12 21l-2.300-6.700L3 12l6.700-2.300z"/>'),
-  layers: svg('ic', '<path d="M12 3.500 21 8.500l-9 5-9-5zM4 13l8 4.500 8-4.500"/>'), about: svg('ic', '<path d="M4 4h16v16H4zM12 11v5M12 7.600v.8"/>'),
-};
 const title = { en: 'Rabat 3D', fr: 'Rabat 3D', ar: 'الرباط 3D' };
-const star = (c, R, r) => { let d = ''; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, k = i % 2 ? r : R; d += `${i ? 'L' : 'M'}${(c + k * Math.sin(a)).toFixed(2)} ${(c - k * Math.cos(a)).toFixed(2)}`; } return d + 'z'; };
+// Hassan Tower drawn from its real proportions, 16 m wide and 44 m high: flat unfinished top, net of stone, three arches, one large arch, a small door. The feet of the mosque's columns appear while the map loads.
+const MARK = svg('mark', '<path fill="currentColor" fill-rule="evenodd" d="M12 35.500V1.800h4.200v.9h3.300V2H25v33.500zM14 12.800h2.500v-2.300a1.250 1.250 0 0 0-2.500 0zm3.250 0h2.500v-2.300a1.250 1.250 0 0 0-2.500 0zm3.250 0H23v-2.300a1.250 1.250 0 0 0-2.500 0zM15.1 3.9l.8 1.050-.8 1.050-.8-1.050zM17.3 3.9l.8 1.050-.8 1.050-.8-1.050zM19.5 3.9l.8 1.050-.8 1.050-.8-1.050zM21.7 3.9l.8 1.050-.8 1.050-.8-1.050zM16.2 5.15l.8 1.050-.8 1.050-.8-1.050zM18.4 5.15l.8 1.050-.8 1.050-.8-1.050zM20.6 5.15l.8 1.050-.8 1.050-.8-1.050zM15.700 23h5.600v-4a2.800 2.800 0 0 0-5.600 0zM17.600 35.500h1.800v-2.600a.9.9 0 0 0-1.800 0z"/>', 37);
+// the same scene for the loading screen; its columns rise with the progress (look.css)
+const dusk = { sky: ['#5b9bc4', '#5d6f96', '#090c12'], hor: ['#dbe7e6', '#f0a878', '#3a302c', '#171719'], out: [27, 28, 31], hue: 0, dome: [.50, .48, .58], amb: [.125, .125, .145], airN: [.072, .072, .082], seaN: [.014, .026, .038], shineN: [.07, .072, .09] };
 const LOOKS = {
-  // the ramparts and Hassan Tower
-  wall: { title, icons: ICONS, halo: '#2a1405', bg: ['#5b5a48', '#0c0603'], land: ['#f0dcb4', '#21140b'], park: ['#b9bd7c', '#232411'], sand: ['#f8e6bd', '#33200f'], water: ['#5f9f9d', '#0b1716'],
-    sky: ['#6fa9b8', '#a8705a', '#0b0504'], hor: ['#f6e3bf', '#ff9a4a', '#4a2a14', '#1f120a'], out: [38, 27, 19], hue: -14,
-    dome: [.72, .50, .34], amb: [.165, .13, .105], air: [.95, .88, .74], airN: [.105, .068, .045], sea: [.03, .25, .27], seaN: [.018, .034, .034], shine: [.78, .80, .74], shineN: [.16, .09, .045],
-    track: ['#fff0c4', '#f08a2e', '#a5351a', '#5c2a1c', '#2b1708'],
-    mark: svg('mark', '<path fill="currentColor" fill-rule="evenodd" d="M6 31V7.500h20V31zM10 27.500h3.600v-4.200a1.800 1.800 0 0 0-3.600 0zm8.400 0H22v-4.200a1.800 1.800 0 0 0-3.600 0zM13 18h6v-3.700a3 3 0 0 0-6 0z"/><path fill="currentColor" d="M6 6.200V2.400L8 1l2 1.400v3.800zM11.330 6.200V2.400l2-1.400 2 1.400v3.800zM16.670 6.200V2.400l2-1.400 2 1.400v3.800zM22 6.200V2.400L24 1l2 1.400v3.800z"/>', 32) },
-  // zellige and the green roofs of the Mausoleum
-  zellige: { title, icons: ICONS, halo: '#04231a', bg: ['#1c5148', '#03100c'], land: ['#f1f3ee', '#0e2a21'], park: ['#a5d2b0', '#11402e'], sand: ['#efe7cc', '#26362a'], water: ['#4fb0a5', '#06201c'],
-    sky: ['#3fa6b5', '#5f8f9a', '#020d0a'], hor: ['#dcf3ec', '#f5b871', '#12473a', '#0a2a22'], out: [20, 36, 30], hue: 20,
-    dome: [.36, .68, .58], amb: [.085, .145, .14], air: [.84, .94, .91], airN: [.03, .088, .078], sea: [.01, .30, .30], seaN: [.006, .045, .038], shine: [.58, .84, .82], shineN: [.03, .115, .09],
-    track: ['#8ad0b9', '#e9bd5c', '#c4802c', '#2c6b58', '#0b3a2c'],
-    mark: svg('mark', `<path fill="currentColor" d="${star(16, 15.5, 11.9)}"/><path fill="none" stroke="var(--gold)" stroke-width="1.300" d="${star(16, 12, 9.200)}"/><path fill="var(--gold)" d="M12.500 22V12h7v10zM12.500 11V9.500h1.800V11zM15.100 11V9.500h1.800V11zM17.700 11V9.500h1.800V11z"/>`, 32) },
-  // the Rabat carpet
-  carpet: { title, icons: ICONS, halo: '#33060f', bg: ['#4d4a50', '#0d0408'], land: ['#f7e9dc', '#26101a'], park: ['#c3cf9f', '#222417'], sand: ['#f6dcb0', '#38202a'], water: ['#6b98b0', '#10101f'],
-    sky: ['#6e9fc0', '#a86a80', '#0c0410'], hor: ['#fbe0d0', '#ff8a5c', '#4c1b36', '#1f0d18'], out: [38, 22, 30], hue: -20,
-    dome: [.70, .42, .60], amb: [.155, .115, .155], air: [.95, .87, .84], airN: [.10, .05, .085], sea: [.05, .22, .32], seaN: [.03, .02, .05], shine: [.80, .76, .80], shineN: [.15, .055, .10],
-    track: ['#ffd9a0', '#f2a71b', '#d9542b', '#6e1f3a', '#40101f'],
-    mark: svg('mark', '<path fill="var(--w2)" d="M14 1h4v3h3v3h3v3h3v3h3v6h-3v3h-3v3h-3v3h-3v3h-4v-3h-3v-3H8v-3H5v-3H2v-6h3v-3h3V7h3V4h3z"/><path fill="var(--w1)" d="M14 6h4v3h3v3h3v2.500h2v3h-2V20h-3v3h-3v3h-4v-3h-3v-3H8v-2.500H6v-3h2V12h3V9h3z"/><path fill="var(--w3)" d="M14.500 11h3v2h2v1.500h2v3h-2V19h-2v2h-3v-2h-2v-1.500h-2v-3h2V13h2z"/>', 32) },
+  // lime-white houses above the sandstone wall of the kasbah
+  kasbah: { title, mark: MARK, ...dusk, halo: '#1e1b17', bg: ['#46565a', '#0b0c0e'], land: ['#f0ece3', '#1d1c1b'], park: ['#c2cfa8', '#1f241c'], sand: ['#ecdcbc', '#2b2722'], water: ['#86aeb8', '#0e151a'], track: ['#fbfbf8', '#e9c48e', '#a8623c', '#5b4332', '#35271c'] },
+  // sandstone, oxblood and wrought iron of Avenue Mohammed V
+  avenue: { title, mark: MARK, ...dusk, halo: '#2a100e', bg: ['#4b5250', '#0d0b0b'], land: ['#f2e6da', '#1f1a19'], park: ['#b9c9a2', '#1d241b'], sand: ['#ecd6b8', '#2d2521'], water: ['#82a7b3', '#10161a'], track: ['#f3dcc6', '#d99a63', '#a14a35', '#54302f', '#2c1413'] },
+  // white marble and the green roof of the Mausoleum
+  marble: { title, mark: MARK, ...dusk, halo: '#10201a', bg: ['#43564f', '#0a0d0c'], land: ['#f2f3f0', '#191d1b'], park: ['#b5d0b4', '#1a2a20'], sand: ['#ece4cf', '#272721'], water: ['#82b0b0', '#0c1717'], track: ['#dfe8e2', '#e0b67c', '#a8694a', '#3d5a50', '#1b3229'] },
 };
 const name = new URLSearchParams(location.search).get('look');
 export const L = { ...NOW, ...LOOKS[name] };

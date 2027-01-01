@@ -119,7 +119,7 @@ function tags() {
   for (const [id, at, html] of routeTags()) { const [x, y] = toLocal(...at); want.unshift([id, x, y, ground(...at) + 4, html, 'p r']); }
   const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
   for (const [id, x, y, h, html, c] of want) {
-    if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (L.mark && W < 821 ? 156 : o.x < 340 ? 130 : 70) || o.y > H) continue;
+    if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (L.mark && W < 821 ? L.top || 110 : o.x < 340 ? 130 : 70) || o.y > H) continue;
     if (app.walking && id[0] !== 'f' && !app.walk.sees(x, y)) continue;
     if (id[0] === 's') { const r = Math.hypot(x - cx, y - cy); if (r > 1100 || following && r < 90) continue; }
     const w = html.replace(/<.*/, '').length * 7.4 + 8; if (c === 'p r') o.x = clamp(o.x, w / 2 + 10, Math.max(w / 2 + 10, W - w / 2 - 10)); const r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
@@ -183,8 +183,8 @@ $('now').onclick = () => $('now').classList.toggle('open');
 
 // --- time bar
 function buildTime() {
-  $('time').innerHTML = `<div id="clock" dir="ltr"></div><div class="ctl"><button id="golive"></button><button id="play"></button><select id="speed" dir="ltr" aria-label="${t('speed')}">${[1, 10, 60, 180, 300].map(s => `<option value="${s}">${s}×</option>`).join('')}</select></div><div id="track"><canvas width="720" height="14"></canvas><input id="min" type="range" min="0" max="1439" step="1" aria-label="${t('today')}"></div><div id="date"><button id="dp" aria-label="${t('day')}">‹</button><span id="dl"></span><button id="dn" aria-label="${t('dayn')}">›</button></div>`;
-  $('golive').onclick = goLive; $('play').onclick = () => clock.live ? setTime(Date.now(), 1, false) : setTime(simNow(), clock.speed, !clock.playing);
+  $('time').innerHTML = `<${L.mark ? 'button' : 'div'} id="clock" dir="ltr"></${L.mark ? 'button' : 'div'}><div class="ctl"><button id="golive"></button><button id="play"></button><select id="speed" dir="ltr" aria-label="${t('speed')}">${[1, 10, 60, 180, 300].map(s => `<option value="${s}">${s}×</option>`).join('')}</select></div><div id="track"><canvas width="720" height="14"></canvas><input id="min" type="range" min="0" max="1439" step="1" aria-label="${t('today')}"></div><div id="date"><button id="dp" aria-label="${t('day')}">‹</button><span id="dl"></span><button id="dn" aria-label="${t('dayn')}">›</button></div>`;
+  $('golive').onclick = goLive; if (L.mark) { $('clock').setAttribute('aria-label', t('speed')); $('clock').onclick = () => $('time').classList.toggle('more'); } $('play').onclick = () => clock.live ? setTime(Date.now(), 1, false) : setTime(simNow(), clock.speed, !clock.playing);
   $('speed').onchange = e => setTime(simNow(), +e.target.value, true); $('min').oninput = e => setTime(dayStart(simNow()) + e.target.value * 6e4, clock.speed, clock.playing);
   $('dp').onclick = () => setTime(simNow() - DAY); $('dn').onclick = () => setTime(simNow() + DAY); barDay = 0; drawTime(true);
 }
@@ -203,7 +203,7 @@ const note = k => k === 'flights' ? !clock.live ? t('n_off') : status.flights.ok
 const count = k => k === 'flights' ? clock.live ? live.planes.length : '' : k === 'tram' ? live.trams.length : k === 'train' ? live.trains.length : '';
 function counts() { for (const k of LAYERS) { const r = $('r-' + k); if (r) { r.querySelector('output').textContent = count(k); const s = r.querySelector('small'); if (s) s.textContent = note(k); } } }
 function openTab(k) { tab = tab === k ? null : k; drawPanel(); }
-function drawTabs() { $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${L.icons?.[k] || ''}<span>${t(k === 'about' && innerWidth < 821 ? 'about1' : k)}</span></button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
+function drawTabs() { $('tabs').innerHTML = ['guide', 'scenes', 'layers', 'about'].map(k => `<button data-t="${k}" aria-expanded="${tab === k}" aria-controls="panel">${L.icons?.[k] || ''}<span>${t(k === 'about' && (L.mark || innerWidth < 821) ? 'about1' : k)}</span></button>`).join(''); for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t); }
 let panelKey = '';
 function drawPanel() {
   const key = tab + getLang() + base; if (key === panelKey) { if (tab === 'layers') counts(); return; } panelKey = key; drawTabs(); const p = $('panel'); p.hidden = !tab; if (!tab) return;
