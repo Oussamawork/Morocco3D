@@ -163,9 +163,9 @@ export class City {
     for (const [d, id, x, y] of want) { const t = this.tiles.get(id); if (t) t.d = d; else if (this.busy < 3) { this.busy++; const e = { d }; this.tiles.set(id, e); this.build(e, id, x, y).catch(() => this.tiles.delete(id)).finally(() => { this.busy--; }); } }
     for (const [id, t] of this.tiles) {
       if (!t.g) continue; const inn = t.d < R && frustum.intersectsSphere(t.sphere); t.g.visible = inn; if (t.d > R * 1.6) { this.drop(t); this.tiles.delete(id); continue; } if (!inn) continue;
-      const k = this.q.lod, sun = this.shadows && U.shade.value > .03; for (const e of t.parts) {
+      const k = this.q.lod, far = k < .5 ? .6 : Math.max(.85, k), sun = this.shadows && U.shade.value > .03; for (const e of t.parts) {
         const d = Math.hypot(Math.max(0, Math.abs(e.x - eye.x) - SIDE / GRID / 2), Math.max(0, Math.abs(e.y - eye.y) - SIDE / GRID / 2), Math.max(0, eye.z - 60)), on = d < R && frustum.intersectsSphere(e.ball); e.wall.visible = e.roof.visible = on; e.sw.visible = e.sr.visible = on && sun && d < 2600 * k; e.bw.visible = e.br.visible = on && e.loft && d < 1300 * k; if (!on) continue;
-        const f = d < 1500 * k ? 1 : d < 3000 * k ? .62 : d < 5000 * k ? .3 : .13, b = e.a + Math.max(1, Math.floor((e.b - e.a) * f)); e.wall.geometry.instanceCount = t.cw[b] - t.cw[e.a]; for (const q of [e.roof, e.sr]) q.geometry.setDrawRange(t.cr[e.a], t.cr[b] - t.cr[e.a]);
+        const f = d < 2600 * far ? 1 : d < 4000 * far ? .7 : d < 6000 * far ? .4 : .18, b = e.a + Math.max(1, Math.floor((e.b - e.a) * f)); e.wall.geometry.instanceCount = t.cw[b] - t.cw[e.a]; for (const q of [e.roof, e.sr]) q.geometry.setDrawRange(t.cr[e.a], t.cr[b] - t.cr[e.a]);
       }
       const lv = 15; if ((t.lv || 0) < lv && !t.loading && this.busy < 4) { t.loading = true; this.photo(t, id, lv).finally(() => { t.loading = false; }); }
     }
