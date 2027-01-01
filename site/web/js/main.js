@@ -186,7 +186,7 @@ function onClick(e) {
 }
 const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.aim || l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
-function select(s) { if (s) { guide?.close(); if (tab && small()) openTab(tab); if (narrow()) say(''); } if (s?.kind === 'flight') getAir(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); if (s) lead($('card').querySelector('h2')); else rest(); }
+function select(s) { if (s) { guide?.close(); if (tab && small()) openTab(tab); if (narrow() && touched) say(''); } if (s?.kind === 'flight') getAir(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); if (s) lead($('card').querySelector('h2')); else rest(); }
 // Keyboards and screen readers: what was pressed has often gone with its panel, so they go on at the answer, or on the map when there is none. Whoever clicked on the map itself stays there.
 const lost = () => { const a = document.activeElement; return !a || a === document.body || !!a.closest('[hidden]'); }, lead = e => { if (touched && lost()) e?.focus({ preventScroll: true }); }, rest = () => { if (touched) setTimeout(() => { if (lost() && !app.walking) map.getCanvas().focus({ preventScroll: true }); }); };
 
