@@ -5,6 +5,7 @@ import { LANDMARKS } from './models.js';
 import { U, City, flatShadow } from './city.js';
 import { toLocal } from './geo.js';
 import { grab } from './packs.js';
+import './shade.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
