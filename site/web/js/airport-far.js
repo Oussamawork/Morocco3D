@@ -61,7 +61,7 @@ export function farAirport(THREE, { site = null } = {}) {
   flat(THREE, K, 'apron', APRON, .01, PAINT.apron); flat(THREE, K, 'apron', PARK, .01, PAINT.park); flat(THREE, K, 'pave', PLAZA, .02, PAINT.pave); for (const r of LAWNS) flat(THREE, K, 'pave', rect(...r), .06, PAINT.lawn);
   return finish(S, K);
 }
-function farGround(THREE, { site = null } = {}) { const K = kit(THREE), S = stage(THREE, site); K.put('wall', new THREE.ExtrudeGeometry(new THREE.Shape(OLD.map(p => new THREE.Vector2(...p))), { depth: 9.4, bevelEnabled: false }).rotateX(-Math.PI / 2), { y: 1, c: 0xf0ece2 }); return finish(S, K); }
+function farGround(THREE, { site = null } = {}) { const K = kit(THREE), S = stage(THREE, site); K.put('wall', new THREE.ExtrudeGeometry(new THREE.Shape(OLD.map(p => new THREE.Vector2(...p))), { depth: 9.4, bevelEnabled: false }).rotateX(-Math.PI / 2), { y: 1, c: 0xf0ece2 }); S.add(K.done('wall'), S.mat({}, 'vec3(1.,.86,.62)*.06'), 'wall', 1); S.update({}); return { group: S.g, update: S.update }; }
 function farNew(THREE, { site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, w = (a, c) => K.put('glass', sheet(THREE, [a.map(([x, v]) => [x, 0, -v]), a.map(([x, v]) => [x, crest(x, v) - 1.5, -v])], false), { c });
   w([...row(21, i => [-128 + i * 12.8, glassLine(-128 + i * 12.8)]), [128, 57], ...row(20, i => [115.2 - i * 12.8, 57]), [-128, -55]], 0x46545e); K.put('roof', wave(THREE), { c: 0xf0eee8 }); K.put('roof', rim(THREE), { c: 0xf4f2ec });
