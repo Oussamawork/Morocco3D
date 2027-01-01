@@ -5,7 +5,9 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/` the site. The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is not in this repository.
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
+- `web/js/city.js` all ordinary buildings: walls and roofs are drawn in the shaders, one clean colour per roof. `web/js/roofs.js` puts tanks, dishes, washing lines, low walls and courtyards on them; it is fetched only near buildings and everything in it is invented. `web/js/fronts.js` adds balconies, awnings and cornices on the bays that the wall shader draws: `plan()` in `city.js` repeats the shader's sums, so change both together. `AREAS` in `city.js` says which district gets which style. No facade is copied from a real one.
 - `web/js/theatre.js` the Grand Théâtre de Rabat and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
+- `web/js/trees.js` and `web/js/boats.js` trees and boats, fetched after the first view; `build/trees/` makes their data.
 - `server/` the Cloudflare Worker. It needs the secrets `ACCESS_KEY` and `ESRI_KEY`.
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
@@ -15,6 +17,7 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 
 - `web/js/guide.js` the Guide tab, the extra lines on cards and the route on the map; `web/js/guide-data.js` places, opening times, prices and all texts in three languages; `web/js/route.js` the route finder, which runs in the browser.
 - `web/guide/walk.bin` the walking network, made by `build/walknet.py` from Overture data that `build/ovpull.py` downloads. Run both again when new streets or stations open. The Worker can serve it from this repository when a release leaves it out: then update the commit and fingerprint in `server/worker.js`.
+- Share and follow me: `web/js/share.js` makes and reads the links (everything after `#`, so it never reaches the server), `web/js/me.js` shows the position (memory only, never sent), `web/js/dock.js` holds the round buttons and their texts. `node test/share.cjs URL [folder] [link|walk|refused]` checks them.
 - City bus lines: `web/js/bus.js` and `web/guide/bus.json`, made by `build/buslines.py` from OpenStreetMap line relations (ODbL). They have no times and were not compared with ALSA's network. Never add times that nobody published.
 - Tram stops, frequencies and hours are at the top of `web/js/transit.js`; train stations and the airport bus at the top of `web/js/route.js`.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
