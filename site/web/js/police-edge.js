@@ -75,7 +75,7 @@ export function edge(THREE, K, S, { up, panel, tiled, bx, lite }) {
   const { car, officer } = force(THREE, K);
   for (const [x, v, a, k] of [[-48.9, 149, .315, 0], [-42.6, 151, .315, 1], [29, 168.7, .25, 0], [-20, 138.2, 1.4, 0], [20, 138.2, 1.74, 0]]) car(x, 0, -v, a, k);
   for (const [x, v, a, w] of [[-5.6, 96.6, PI / 2, 1], [5.6, 96.6, PI / 2, 1], [-5.6, 103, PI / 2, 1], [5.6, 103, PI / 2, 1], [-17.4, 140.4, 1.5, 0], [-16.2, 140.9, 3.6, 0], [17.6, 139, 2, 0]]) officer(x, 0, -v, a, w);
-  return { jets, flag: [153.9, 181.9, 16.8 + y0] };
+  return { jets, flag: [153.9, 17 + y0, -181.9, 4.2, 9.6 + y0, .07] };
 }
 
 // pictures for the materials that police.js puts on the shapes above

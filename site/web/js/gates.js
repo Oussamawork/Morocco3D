@@ -1,6 +1,7 @@
 // The city walls of Rabat and Salé and their gates, close up. Loaded when someone comes near; until then the simple ones from monuments.js stand there.
 // Wall lines and gate outlines come from OpenStreetMap (walls.json). Known sizes of the Almohad wall: about 2.4 m thick, rammed earth, 74 oblong towers.
 import * as THREE from 'three';
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { U } from './city.js';
 import { state } from './scene.js';
@@ -243,7 +244,7 @@ export function buildSoufara(THREE_, { near = true, site } = {}) {
   for (const c of [-big, big]) for (const s of [-1, 1]) K.put('dark', K.box(.12, 5.6, 1.9), { x: c + s * 1.94, z: -.2 });
   for (const sz of [-1, 1]) for (const sx of [-1, 1]) { const at = { x: sx * (W + .1), z: sz * (D + .1) }; colonnette(K, n, 'stone', { ...at, y: 0, c: 0xe2c4a2 }, 7, 9.7); [[.72, 10.5], [.95, 10.85], [1.2, 11.2]].forEach(([w, y]) => K.put('stone', K.box(w, .36, w), { ...at, y, c: 0xdcbc98 })); [[1, 11.56], [.72, 11.9], [.42, 12.2]].forEach(([w, y]) => K.put('stone', K.box(w, .32, w), { ...at, y, c: 0xdcbc98 })); }
   for (const z of [-D + .2, D - .2]) Y.top('stone', -W + .5, z, W - .5, z, H + .1, { w: .5, gap: .67, h: .56, step: 1, c: 0xd9ba98 }); for (const x of [-W + .2, W - .2]) Y.top('stone', x, -D + .5, x, D - .5, H + .1, { w: .5, gap: .67, h: .56, step: 1, c: 0xd9ba98 });
-  K.put('pole', K.box(.09, 4.2, .09), { y: H }); if (n) { const g = new THREE.PlaneGeometry(2.1, 1.4, 8, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 3) * .12 * (p.getX(i) + 1.05)); g.computeVertexNormals(); K.put('flag', g, { x: 1.08, y: H + 3.3 }); Y.use('flag', canvas(THREE, 96, 64, (c, w, h) => { c.fillStyle = '#c1272d'; c.fillRect(0, 0, w, h); c.strokeStyle = '#0b6b3a'; c.lineWidth = 3.5; c.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * TAU * 2 / 5; c.lineTo(48 + Math.cos(a) * 17, 32 + Math.sin(a) * 17); } c.stroke(); }), { side: THREE.DoubleSide, bumpMap: null }, 0, 'vec3(1.,.8,.6)*.4'); }
+  K.put('pole', K.box(.09, 4.2, .09), { y: H }); if (n) flags(THREE, S, [[0, H + 4.2, 0, 2.1, H + 1, .064]]);
   Y.use('face', face); Y.use('stone', stone); Y.use('dark', null, { color: 0x241a14 }, 0, 'vec3(1.,.7,.4)*.3'); Y.use('pole', null, { color: 0x8a5a42 }, 0); return Y.end();
 }
 
