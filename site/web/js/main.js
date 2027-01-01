@@ -107,7 +107,7 @@ function startFollow(s) { leaveMe(); tally('ride', s.kind); orbit = null; flight
 function stopFollow() { leaveMe(); if (!following) return; const air = following.kind === 'flight'; following = null; chase = null; map.setCenterClampedToGround(true); if (air) { map.setMaxBounds(BOUNDS); map.jumpTo({ zoom: Math.min(map.getZoom(), 12.5), pitch: 55 }); } drawCard(true); }
 
 // --- floating names
-const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum']);
+const MAIN = new Set(['hassan', 'tower', 'udayas', 'chellah', 'theatre', 'stadium', 'pontm6', 'medina', 'medinasale', 'airport', 'agdal', 'rabatville', 'telecom', 'mausoleum', 'police']);
 function ranked() { const z = map.getZoom(), e = city.eye, R = z > 12.4 ? 1 : 0; return LANDMARKS.filter(l => R && !l.quiet).map(l => [Math.hypot(l.x - e.x, l.y - e.y, (l.gz - e.z) * .5) * (MAIN.has(l.id) ? .3 : 1), l]).filter(a => a[0] < 2600).sort((a, b) => (MAIN.has(b[1].id) - MAIN.has(a[1].id)) || a[0] - b[0]).map(a => a[1]); }
 const pool = new Map();
 function tags() {
