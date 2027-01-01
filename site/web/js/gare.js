@@ -55,11 +55,16 @@ export function buildGare(THREE, { near = true, site = null, lite = false } = {}
     const y = D - 2.35, X = x + 3.2, z = s < 0 ? -16.7 : 20.7; bx('board', X - .75, X + .75, z - .06, z + .06, y, y + 1.15, 0x8f2a26); for (const k of [-.6, .6]) bx('steel', X + k - .03, X + k + .03, z - .03, z + .03, y + 1.1, D - .8, STEEL);
     const n = no - 1, u0 = (n % 8) / 8, v0 = 1 - Math.floor(n / 8) / 6, q = f => [0, 1].map(j => [-1, 1].map(k => [X + k * .74 * f, y + .02 + j * 1.11, z + f * .075, u0 + (k + 1) / 16, v0 - (1 - j) / 6])); K.put('number', SH(q(1))); K.put('number', SH(q(-1))); });
   const line = (a, b, w, y, c = 0xe9e8e2) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / L * w / 2, (b[0] - a[0]) / L * w / 2]; K.put('paint', SH([[[a[0] + n[0], y, a[1] + n[1]], [b[0] + n[0], y, b[1] + n[1]]], [[a[0] - n[0], y, a[1] - n[1]], [b[0] - n[0], y, b[1] - n[1]]]]), { c }); };
-  for (const [a, b] of V) line(a, b, .14, .1);
   for (let x = -110; x < 118; x += 6) { line([x, -24], [x + 2.6, -24], .15, .1); if (x > -100) { line([x, 42], [x + 2.6, 42], .15, .1); } } line([-112, -30.2], [118, -30.2], .15, .1);
   bx('red', -104, 120, 32, 36, .05, .22, 0xa8584a); bx('kerb', -104, 120, 31.7, 32, .05, .24, 0xcfcdc6); bx('kerb', -104, 120, 36, 36.3, .05, .24, 0xcfcdc6); bx('kerb', -112, 118, -31.3, -30.9, 0, D, 0xc9c4b8);
   for (let x = -98; x < 118; x += 9) { if (BRIDGES.some(u => Math.abs(u - x) < 8)) continue; K.put('steel', K.box(.16, 2, .16), { x, y: .2, z: 34, c: 0x6b543c }); K.put('leaf', new THREE.IcosahedronGeometry(1.25, 1).scale(1, 1.15, 1), { x, y: 3, z: 34, c: 0x56743c }); }
-  bx('grass', -128, 136, 56, 59, .02, .3, 0x7f8b55);
+  // park for long stays in the north: two blocks of eleven places between lanes, with planted islands
+  const island = (a, b, z0, z1) => { bx('kerb', a, b, z0, z1, 0, .2, 0xc9c6bd); bx('grass', a + .3, b - .3, z0 + .3, z1 - .3, 0, .3, 0x7f8b55); };
+  for (const [a, b, z0, z1] of [[166, 246, 29.5, 36.5], [168, 242, -11.5, -8.5], [166, 173, -6, 18], [245.5, 250, -2, 13], [163, 168, 43, 54], [246.5, 251, 43, 54], [131, 141, 30, 35]]) island(a, b, z0, z1);
+  for (const [z, k] of [[48.6, 1], [5.6, 2]]) { for (let i = 0; i < 12; i++) V.push([[172.6 + i * 6.05 - (k > 1 ? -3 : 0) * .9, z - 5.4], [180.4 + i * 6.05 - (k > 1 ? -3 : 0) * .9 - 1.2, z + 5.4]]); for (let i = 0; i < 11; i++) if (hash(i, k * 41) < .72) coaches.push([179.3 + i * 6.05 + (k > 1 ? 2.7 : 0), .12, z, 1, 1, -1 + (hash(i, k * 5) > .6 ? Math.PI : 0), [[.96, .96, .95], [.95, .95, .93], [.25, .42, .68], [.72, .2, .18], [.9, .88, .8], [.28, .5, .42]][hash(i, k * 13) * 6 | 0]]); }
+
+
+  for (const [a, b] of V) line(a, b, .14, .1);
 
   // --- offices: windows, doors under the overhang
   for (let x = -38; x < 45; x += 3.3) bx('steel', x - .08, x + .08, 45.86, 45.96, 7, 9.4, 0xd5d7d5); for (let x = -38; x < 45; x += 5) for (const y of [1.2, 7]) bx('dark', x - 1.7, x + 1.7, 53.45, 53.56, y, y + 2, 0x4a5b60);

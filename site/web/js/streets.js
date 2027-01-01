@@ -8,6 +8,7 @@ import { AT, TURN } from './parliament-far.js';
 import { inMosque } from './sale-far.js';
 import { gareSite, inGare } from './gare-far.js';
 import { kamraSite, inKamra } from './kamra-far.js';
+import { marinaSite, moleSite, clubSite, inMarina, marinaCars } from './marina-far.js';
 import { PAVED } from './assounna-far.js';
 import { archeoSite } from './archeo-far.js';
 import { mmviSites } from './mmvi-far.js';
@@ -15,7 +16,7 @@ import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
-const LEVEL = [.05, .05, .19, .19, .19, .05, .1];        // road, tram bed, pavement, lawn, park path, medina lane, basin: metres above the ground
+const LEVEL = [.05, .05, .19, .19, .19, .05, .1, .08];   // road, tram bed, pavement, lawn, park path, medina lane, basin, empty plot: metres above the ground
 const bell = new MessageChannel(), calls = []; bell.port1.onmessage = () => calls.shift()?.();
 const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
   hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -38,7 +39,7 @@ export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, 
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   // the same for outlines of other sites that bring their own ground
   hole = P => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<460.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${[archeoSite(), ...mmviSites()].map(hole).join('||')}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${[marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites()].map(hole).join('||')}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
@@ -57,6 +58,7 @@ const GROUND = () => mat(`attribute vec2 kind; uniform vec3 eye; varying vec3 w;
     else if(kd<3.5){ float g=vn(p*vec2(9.,9.))*.5+h3(vec3(floor(p*vec2(38.,38.)),4.))*.5; g=mix(.5,g,mid*(.45+.55*fine)); c=mix(vec3(.235,.345,.125),vec3(.40,.47,.20),smoothstep(.25,.85,big*.75+g*.35)); c*=.72+.56*g; }
     else if(kd<4.5){ c=vec3(.76,.655,.505)*(.86+.18*big+.10*(spot-.5)+.36*(grit-.5)); }
     else if(kd<5.5){ vec2 s=slabs(q,vec2(.22,.11),.004); c=mix(vec3(.60,.565,.51),vec3(.50,.475,.44),s.y); c=mix(vec3(.55,.52,.475),c,mid)*(.86+.2*big+.16*(grit-.5)); c*=1.-.5*s.x*(1.-smoothstep(.01,.06,f)); }
+    else if(kd>6.5){ a*=smoothstep(.15,.75,1.25-k.y/90.*1.3+(vn(p*.45)*.6+vn(p*1.6)*.4-.5)*.9); if(a<.01) discard; float dry=smoothstep(.42,.72,vn(p*.045+3.)*.55+vn(p*.19)*.45),tuft=smoothstep(.56,.74,vn(p*.8+11.)*.6+vn(p*3.1)*.4)*dry,peb=mix(.5,vn(p*13.),1.-smoothstep(.02,.09,f)); c=mix(vec3(.80,.685,.525),vec3(.68,.555,.405),smoothstep(.25,.8,big)); c=mix(c,vec3(.70,.645,.43),dry*.5); c=mix(c,mix(vec3(.37,.40,.19),vec3(.62,.56,.33),vn(p*1.7+5.)),tuft*.85*mid+tuft*.35*(1.-mid)); c*=.90+.18*(spot-.5)+.16*(peb-.5)+.22*(grit-.5); }
     else { vec2 v=vec2(vn(p*2.1),vn(p*2.1+7.))-.5; n=normalize(vec3(v*.25,1.)); vec3 r=reflect(normalize(w-eye),n); c=mix(vec3(.10,.30,.36),skyc*1.1,.25+.6*pow(1.-max(r.z,0.),3.)); }
     vec3 o=shadeit(c,n,1.)+c*street(w,n)*(kd<.5||kd>4.5?.30:.10); gl_FragColor=vec4(air(o,w),a); }`, FLAT);   // night.js brightens the ground too, but dark asphalt needs more
 // ground that nobody mapped keeps its photo, sharpened with grain, joints and patches (the picture below times 0 to 2)
@@ -109,6 +111,7 @@ const FRONT = () => mat(`attribute vec4 at; attribute vec4 size; varying vec3 w,
       if(H>4.3){ float m=floor(max(1.,L/2.2)),u=L/m,x=mod(p.x,u)-u*.5; float wn=bx(vec2(x,p.y),vec2(-.36,3.35),vec2(.36,min(4.35,H-.4)),f),wf=bx(vec2(x,p.y),vec2(-.46,3.25),vec2(.46,min(4.45,H-.3)),f)-wn; c=mix(c,vec3(.98,.97,.94),wf*.6); float gr=max(ln(fract(x/.12+.5)*.12-.06,.008,f.x),ln(fract(p.y/.25)*.25-.125,.008,f.y))*mid; vec3 gl=mix(vec3(.12,.15,.17),vec3(.10,.10,.10),gr); c=mix(c,gl,wn); em+=vec3(1.,.70,.36)*wn*(1.-gr)*night*step(1.-lit,h1(s*19.+floor(p.x/u)*7.))*.8; } 
       c=mix(c,c*.86,step(H-.22,p.y)); }
     vec3 o=shadeit(c,N,mix(.62,1.,smoothstep(0.,3.,q.y)))+c*street(w,N)+em; gl_FragColor=vec4(air(o,w),1.); }`);
+const SLAT = () => mat('attribute vec4 tint; varying vec3 w,n,c; void main(){ c=tint.rgb; n=normal; w=position; gl_Position=projectionMatrix*vec4(w,1.); }', LIGHT + 'varying vec3 w,n,c; void main(){ vec3 N=normalize(n); gl_FragColor=vec4(air(shadeit(c,N,.8)+c*street(w,N),w),1.); }');
 const BOXG = (() => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0, .5); return g; })();
 
 // --- street-name signs at the corners: white on blue, Arabic above French, drawn into one picture per square
@@ -162,12 +165,17 @@ export class Streets {
     if (D.m.length) { const N = D.m.length, a = new Float32Array(N * 4), h = new Float32Array(N * 4), t = new Float32Array(N * 3); D.m.forEach(([kd, x0, y0, x1, y1, w, s], q) => { const p = [ax(x0), ay(y0), ax(x1), ay(y1)], l = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1, W = w / 200, nx = -(p[3] - p[1]) / l * W, ny = (p[2] - p[0]) / l * W, e = (x, y) => earth(x, y) + .06; a.set(p, q * 4); h.set([e(p[0] - nx, p[1] - ny), e(p[2] - nx, p[3] - ny), e(p[0] + nx, p[1] + ny), e(p[2] + nx, p[3] + ny)], q * 4); t.set([kd, w / 100, s / 100], q * 3); });
       const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new F32([0, -.5, 0, 1, -.5, 0, 0, .5, 0, 1, .5, 0], 3)); q.setIndex([0, 1, 2, 2, 1, 3]); q.setAttribute('a4', new IA(a, 4)); q.setAttribute('h4', new IA(h, 4)); q.setAttribute('t3', new IA(t, 3)); q.instanceCount = N; g.add(c.paint = own(new THREE.Mesh(q, this.mats.paint), .2)); } await rest();
     // parked cars: [x, y, height, angle, kind, colour]
-    c.cars = D.c.filter(([x, y]) => !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y))).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
+    c.cars = D.c.filter(([x, y]) => !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y)) && !inMarina(ax(x), ay(y))).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
+    for (const [x, y, t, z] of marinaCars()) if (x >= X && x < X + T && y >= Y && y < Y + T) { const p = hash(x * .37 + y); c.cars.push([x, y, z, t, p < .3 ? 1 : 0, PAINTS[Math.floor(hash(x + y * .71) * PAINTS.length)], 0]); }
     D.f = D.f.filter(([x, y]) => !inMosque(ax(x), ay(y)));
     if (D.f.length) { const N = D.f.length, at = new Float32Array(N * 4), sz = new Float32Array(N * 4); D.f.forEach(([x, y, a, l, d, h, s], q) => { const wx = ax(x), wy = ay(y); at.set([wx, wy, earth(wx, wy) + LEVEL[5], a / 1800 * Math.PI], q * 4); sz.set([l / 10, d / 10, h / 10, s + .01 + .97 * hash(x + y * 1.7)], q * 4); });
       const q = new THREE.InstancedBufferGeometry(); for (const b of ['position', 'normal']) q.setAttribute(b, BOXG.attributes[b]); q.index = BOXG.index; q.setAttribute('at', new IA(at, 4)); q.setAttribute('size', new IA(sz, 4)); q.instanceCount = N; up.push(own(new THREE.Mesh(q, this.mats.front), 1)); c.fronts = [at, sz]; }
     if (D.r.length) { const s = new Shape(), WOOD = [.36, .25, .16]; for (const r of D.r) { const w = r[0] / 10 + .15; for (let q = 1; q + 3 < r.length; q += 2) { const A = [ax(r[q]), ay(r[q + 1])], B = [ax(r[q + 2]), ay(r[q + 3])], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .3) continue; const d = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], N = [-d[1], d[0]], za = earth(...A) + 3.95, zb = earth(...B) + 3.95; for (const e of [-1, -.33, .33, 1]) s.bar([A[0] + N[0] * w * e, A[1] + N[1] * w * e, za], [B[0] + N[0] * w * e, B[1] + N[1] * w * e, zb], .12, WOOD); for (let u = .2; u < l; u += .42) { const x = A[0] + d[0] * u, y = A[1] + d[1] * u, z = za + (zb - za) * u / l + .1; s.bar([x - N[0] * (w + .1), y - N[1] * (w + .1), z], [x + N[0] * (w + .1), y + N[1] * (w + .1), z], .09, WOOD.map(v => v * (.8 + .5 * hash(u * 9)))); } } await rest(); }
-      const m = this.mats.slat ||= mat('attribute vec4 tint; varying vec3 w,n,c; void main(){ c=tint.rgb; n=normal; w=position; gl_Position=projectionMatrix*vec4(w,1.); }', LIGHT + 'varying vec3 w,n,c; void main(){ vec3 N=normalize(n); gl_FragColor=vec4(air(shadeit(c,N,.8)+c*street(w,N),w),1.); }'), o = own(new THREE.Mesh(s.done(), m), 1), sh = flatShadow(); sh.uniforms.base.value = c.z; up.push(o); }
+      const m = this.mats.slat ||= SLAT(), o = own(new THREE.Mesh(s.done(), m), 1), sh = flatShadow(); sh.uniforms.base.value = c.z; up.push(o); }
+    // walls round some empty plots: 4 m fields between pillars (the walls are invented)
+    if (D.e) { const s = new Shape(), H = 2.1, quad = (A, B, C, E, n, t) => { s.tri(A, B, C, n, n, n, t); s.tri(A, C, E, n, n, n, t); }; c.walls = D.e.map(([x0, y0, x1, y1]) => { const a = [ax(x0), ay(y0)], b = [ax(x1), ay(y1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [-u[1], u[0], 0], k = .92 + .1 * hash(x0 + y1), t = [.83 * k, .775 * k, .68 * k], top = [.72, .68, .61], za = earth(...a), zb = earth(...b), at = (p, e, z) => [p[0] + n[0] * .1 * e, p[1] + n[1] * .1 * e, z];
+        for (const e of [-1, 1]) quad(at(a, e, za - .4), at(b, e, zb - .4), at(b, e, zb + H), at(a, e, za + H), n.map(v => v * e), t); quad(at(a, -1, za + H), at(b, -1, zb + H), at(b, 1, zb + H), at(a, 1, za + H), [0, 0, 1], top); for (const [p, z] of [[a, za], [b, zb]]) s.box(.34, .34, H + .65, p[0], p[1], z - .4 + (H + .65) / 2, [.78, .72, .62]); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(u[1], u[0]), l / 2]; });
+      up.push(own(new THREE.Mesh(s.done(), this.mats.slat ||= SLAT()), 1)); await rest(); }
     c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }); c.plates = D.p.map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
     g.visible = false; for (const o of up) { o.visible = false; this.city.scene.add(o); } c.up = up; this.scene.add(g); c.g = g; this.moved = true; this.city.soil = earth; if (this.city.nightly) this.city.nightly.sunk = true;
   }
