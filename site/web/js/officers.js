@@ -7,7 +7,8 @@ const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 31
 export const starPath = (g, x, y, r, in_ = .382) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, k = i % 2 ? r * in_ : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k, y + Math.sin(a) * k); } g.closePath(); };
 export const pentagram = (g, x, y, r, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * PI * 4 / 5; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.stroke(); };
 // the shield of the emblem, in units of half its width; y up
-const HALF = [[0, -1.32], [.3, -1.08], [.6, -.68], [.82, -.18], [.92, .3], [.94, .72], [.97, .84], [.62, .78], [.28, .84], [0, .96]], SHIELD = [...HALF, ...HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
+const HALF = [[0, -1.32], [.3, -1.08], [.6, -.68], [.82, -.18], [.92, .3], [.94, .72], [.97, .84], [.62, .78], [.28, .84], [0, .96]];
+export const SHIELD = [...HALF, ...HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
 export function emblem(g, w, h, crown = true) {   // centre of the shield at 62 % of the height
   const u = w * .47, X = x => w / 2 + x * u, Y = y => h * .6 - y * u, trace = k => { g.beginPath(); SHIELD.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x * k), Y(y * k))); g.closePath(); };
   trace(1); g.fillStyle = '#b79a62'; g.fill(); trace(.93); g.fillStyle = '#e0c68e'; g.fill(); trace(.83); g.fillStyle = '#b5202b'; g.fill();

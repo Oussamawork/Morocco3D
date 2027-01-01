@@ -9,7 +9,7 @@ import { BLOCKS, LOW, LAMPS, SHIFT, WALL, ground, lit, world, POLICE } from './p
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
 import { edge, skins as around } from './police-edge.js';
-import { emblem, pentagram } from './officers.js';
+import { emblem, pentagram, SHIELD } from './officers.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const WHITE = 0xf5f3ee, STONE = 0xffffff, GREY = 0x858990, DARK = 0x1b202a, F = 4.05;
