@@ -4,8 +4,8 @@
 // Not visible there and therefore assumed: the main building's garden side, the outer side of its west wing, the roofs' details. The buildings south of the avenue are plain volumes.
 // Left out on purpose: everything about guarding the place. The portrait on the front and in the garden is a plain tiled panel here.
 import { kit, stage, canvas } from './hassan.js';
-import { sheet, palms } from './shapes.js';
-import { BLOCKS, LOW, PALMS, TREES, SHIFT, ground } from './police-far.js';
+import { sheet } from './shapes.js';
+import { BLOCKS, LOW, LAMPS, SHIFT, ground } from './police-far.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const WHITE = 0xf5f3ee, STONE = 0xffffff, GREY = 0x858990, DARK = 0x1b202a, F = 4.05;
@@ -76,7 +76,7 @@ export function buildPolice(THREE, { near = true, site = null, lite = false } = 
   for (const s of [-1, 1]) bx('dark', s * 8, s * 10.25, 84, 89.6, 0, 21.9, DARK); bx('dark', -10.25, 10.25, 84, 89.6, 19.6, 21.9, DARK); panel('flag', 0, 87.6, .9, 16, 18.7); for (const s of [-1, 1]) bx('dark', s * 3.1, s * 3.9, 87, 90.6, .9, 8.2, 0x2c323d); bx('dark', -3.9, 3.9, 87, 90.6, 7.4, 8.2, 0x2c323d); tiled('win', 0, 88.1, .9, 6.2, 6.5, 0);
   for (let i = 0; i < 6; i++) bx('pave', -10 - (i < 1 ? 0 : 0), 10, 87, 95.5 - i * .9, i * .15, i * .15 + .15, 0xd6ccba);
   // what is written on the stone of the two wings
-  panel('motto', 38, 121.06, 2.6, 17, 17.6); panel('emblem', 38, 121.12, 2.2, 3.4, 5.1); bx('dark', 34.2, 41.8, 121, 121.3, 7.8, 17.2, 0x23262c); panel('zellige', 38, 121.36, 8.1, 7, 8.8); panel('name', -38, 104.06, 4.4, 17, 15.6);
+  panel('motto', 38, 121.06, 2.6, 17, 17.6); panel('emblem', 38, 121.12, 2.2, 3.4, 5.1); bx('dark', 34.8, 41.2, 121, 121.12, 7.8, 17.2, 0x23262c); panel('zellige', 38, 121.16, 8.1, 5.8, 8.8); panel('name', -38, 104.06, 4.4, 17, 15.6);
   // plants along the terraces
   const bush = []; for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) bush.push([s * (41.8 - (i % 2) * .6), 35.9, 56 + i * 4, .9]); for (let i = 0; i < 4; i++) bush.push([s * (30 + i * 3.2), 35.6, 78.6, .8]); } for (let i = 0; i < 26; i++) bush.push([-27 + i * 2.16, 21.3, 80.6 + hash(i) * 2, .4 + hash(i, 2) * .25]);
 
@@ -116,10 +116,11 @@ export function buildPolice(THREE, { near = true, site = null, lite = false } = 
   bx('white', -111, -107, -368, -364, 0, 18.5, WHITE); for (const f of range(4, i => i)) { const a = f * PI / 2; K.put('win', new THREE.PlaneGeometry(.9, 15).translate(0, 9, 2.04), { x: -109, z: 366, ry: a, c: 0x6fae8c }); } bx('white', -110.1, -107.9, -367.1, -364.9, 18.5, 21, WHITE); K.put('white', new THREE.SphereGeometry(1, 10, 6), { x: -109, y: 21, z: 366, c: WHITE }); K.put('gold', K.lathe([[0, 0], [.1, 0], [.05, 1.6], [0, 1.6]], 5), { x: -109, y: 21.9, z: 366, c: 0xcdb488 });
 
   // --- plants and lamps
-  palms(THREE, K, S, PALMS.map(([x, v]) => [x, 0, -v, .9]));
-  K.put('tree', new THREE.IcosahedronGeometry(1.35, 1).scale(1, .9, 1), { y: 2.1, c: 0x4b7333 }); K.put('tree', K.lathe([[0, 0], [.12, 0], [.1, 1.6], [0, 1.6]], 5), { c: 0x6d5841 }); S.many(K.done('tree'), S.mat({ flatShading: true }, 'vec3(1.,.9,.6)*.1'), 'trees', TREES.map(([x, v], i) => { const k = .75 + hash(i) * .35; return [x, 0, -v, k, k, i]; }), 1);
-  S.many(new THREE.IcosahedronGeometry(1, 1), S.mat({ vertexColors: false, color: 0x49703a, flatShading: true }, 'vec3(1.,.8,.5)*.25'), 'terrace-plants', bush.map(([x, y, v, k], i) => [x, y, -v, k, k, i]), 1);
-  const lampAt = [...range(12, i => [(i % 2 ? 1 : -1) * 23, 92 + (i >> 1) * 10]), ...range(24, i => [(i % 2 ? 1 : -1) * 110.5, 24 - (i >> 1) * 23]), ...range(14, i => [-98 + i * 15, -256.5])]; for (const [x, v] of lampAt) { K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 5], [0, 5]], 5), { x, z: -v, c: 0x555a5e }); K.put('bulb', K.box(.5, .16, .5), { x, y: 5, z: -v }); } S.lamp(K.done('bulb'), 0xffe3b4, 1.6);
+  // shrubs on the terraces: a small dark heart with sprays of leaves round it (the trees in the garden are in trees.js)
+  const spray = canvas(THREE, 128, 128, (g, w) => { g.clearRect(0, 0, w, w); for (let i = 0; i < 90; i++) { const a = hash(i) * 7, d = Math.sqrt(hash(i, 5)) * 50, k = 150 + hash(i, 9) * 105 | 0; g.save(); g.translate(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); g.rotate(a + hash(i, 3) * 2); g.fillStyle = `rgb(${k},${k},${k})`; g.beginPath(); g.ellipse(0, 0, 9, 3.8, 0, 0, 7); g.fill(); g.restore(); } });
+  K.put('bush', new THREE.IcosahedronGeometry(.62, 0), { c: 0x27401c }); for (let i = 0; i < 22; i++) { const q = 1 - 2 * (i + .5) / 22, a = i * 2.399, e = Math.sqrt(1 - q * q), d = new THREE.Vector3(Math.cos(a) * e, q, Math.sin(a) * e); K.put('spray', new THREE.PlaneGeometry(1, 1).rotateZ(i).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d)).translate(d.x * .68, d.y * .68, d.z * .68), { c: i % 3 ? 0x5a7a3c : 0x486a30 }); }
+  { const at = bush.map(([x, y, v, k], i) => [x, y, -v, k, k, i]); S.many(K.done('bush'), S.mat({}, 'vec3(1.,.8,.5)*.1'), 'shrubs', at, 1); S.many(K.done('spray'), S.mat({ map: spray, alphaTest: .4, side: two }, 'vec3(1.,.8,.5)*.25'), 'shrub-leaves', at); }
+  for (const [x, v] of LAMPS) { K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 5], [0, 5]], 5), { x, z: -v, c: 0x555a5e }); K.put('bulb', K.box(.5, .16, .5), { x, y: 5, z: -v }); } S.lamp(K.done('bulb'), 0xffe3b4, 1.6);
   for (const s of [-1, 1]) for (const [v0, v1] of [[5, 33], [-70, -5], [-144.5, -79.5], [-218, -153.5]]) K.put('strip', K.box(.14, .05, v1 - v0 - 1), { x: s * 37.5, y: 4.12, z: -(v0 + v1) / 2 }); for (const s of [-1, 1]) { const f = s > 0 ? 121 : 104; K.put('strip', K.box(17, .08, .1), { x: s * 38, y: 22.68, z: -f - .25 }); } K.put('strip', K.box(16, .08, .1), { y: 19.5, z: -89.7 }); S.lamp(K.done('strip'), 0xffd9a0, 1.1);
   S.many(K.lathe([[0, 0], [.05, 0], [.1, 1.5], [.3, 2.5], [.16, 2.9], [0, 3]], 7), S.mat({ vertexColors: false, color: 0xf4f8fa, transparent: true, opacity: .5 }, 'vec3(.9,.95,1.)*.8'), 'jets', jets);
 
@@ -138,7 +139,7 @@ export function buildPolice(THREE, { near = true, site = null, lite = false } = 
   // a device without Tifinagh letters draws the same box for each: leave those lines out there
   const knows = (() => { const c = document.createElement('canvas'); c.width = 60; c.height = 30; const g = c.getContext('2d', { willReadFrequently: true }), draw = t => { g.clearRect(0, 0, 60, 30); g.font = `20px ${TIF}`; g.fillText(t, 5, 22); return g.getImageData(0, 0, 60, 30).data.join(); }; return draw('ⵜ') !== draw('ⵔ'); })();
   const letters = (w, h, rows, c = '#fbfaf6') => canvas(THREE, w, h, g => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; for (const [t, x, y, size, font, rtl] of rows) { if (font === TIF && !knows) continue; g.direction = rtl ? 'rtl' : 'ltr'; g.font = `${font === LAT ? 600 : 700} ${size}px ${font}`; g.fillStyle = 'rgba(70,52,30,.4)'; g.fillText(t, x + 2, y + 3, w * .97); g.fillStyle = c; g.fillText(t, x, y, w * .97); } });
-  const motto = letters(512, 530, [['الله', 256, 46, 50, AR, 1], ['الملك', 84, 118, 46, AR, 1], ['الوطن', 428, 118, 46, AR, 1]]);
+  const motto = letters(512, 530, [['الله', 256, 46, 50, AR, 1], ['الملك', 68, 118, 42, AR, 1], ['الوطن', 444, 118, 42, AR, 1]]);
   const name = letters(1024, 940, [['المملكة المغربية', 512, 70, 92, AR, 1], ['وزارة الداخلية', 512, 190, 92, AR, 1], ['المديرية العامة للأمن الوطني', 512, 310, 92, AR, 1], ['ⵜⴰⴳⵍⴷⵉⵜ ⵏ ⵍⵎⵖⵔⵉⴱ', 512, 440, 66, TIF], ['ⵜⴰⵎⴰⵡⴰⵙⵜ ⵏ ⵓⴳⵯⵏⵙ', 512, 530, 66, TIF], ['ⵜⴰⵎⵀⵍⴰ ⵜⴰⵎⴰⵜⴰⵢⵜ ⵏ ⵜⵏⴼⵔⵓⵜ ⵜⴰⵏⴰⵎⵓⵔⵜ', 512, 620, 66, TIF], ['ROYAUME DU MAROC', 512, 730, 60, LAT], ["MINISTERE DE L'INTERIEUR", 512, 810, 60, LAT], ['DIRECTION GENERALE DE LA SURETE NATIONALE', 512, 890, 60, LAT]]);
   const street = letters(768, 680, [['المديرية العامة', 384, 300, 56, AR, 1], ['للأمن الوطني', 384, 366, 56, AR, 1], ['ⵜⴰⵎⵀⵍⴰ ⵜⴰⵎⴰⵜⴰⵢⵜ ⵏ', 384, 432, 44, TIF], ['ⵜⵏⴼⵔⵓⵜ ⵜⴰⵏⴰⵎⵓⵔⵜ', 384, 486, 44, TIF], ['DIRECTION GENERALE', 384, 548, 44, LAT], ['DE LA SURETE NATIONALE', 384, 602, 44, LAT]]); { const g = street.image.getContext('2d'); g.save(); g.translate(300, 0); emblem(g, 168, 252); g.restore(); }
   const hall = letters(768, 384, [['SALLE DE CONFERENCES', 384, 110, 56, LAT]], '#6b6252'); { const g = hall.image.getContext('2d'); g.save(); g.translate(324, 160); emblem(g, 120, 180); g.restore(); }
