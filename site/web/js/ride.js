@@ -77,7 +77,7 @@ export function fly(p, now, up) {
     const [x, y] = toLocal(...TOWER); e = [x, y, TOWER[2]]; const d = Math.hypot(p.x - x, p.y - y), dz = mid - e[2]; D = Math.hypot(d, dz); b = 90 - Math.atan2(p.y - y, p.x - x) / RAD; pt = 90 + Math.atan2(dz, d) / RAD; f = clamp(2 * Math.atan(Math.max(s.L, s.S) * (tall ? 1.9 : 1.1) * w.sz / D) / RAD, .35, 60);
   } else {
     if (w.v === 'beside' && w.side == null) { const t = sun(Date.now()), d = bend(p.shown, t.az); w.side = d > 0 ? 1 : -1; w.yaw = w.sy = -96 * w.side; }   // from the sunny side
-    D = Math.max(s.L, s.S) * { behind: 1.75, beside: 2.15, above: 3.2 }[w.v] * (tall ? 1.55 : 1) * w.sz; b = p.shown + w.sy; let el = w.se; const lo = mid + Math.sin(el * RAD) * D, g = (p.gz || 0) + 2.2; if (lo < g) el = Math.asin(clamp((g - mid) / D, -1, 1)) / RAD; pt = 90 - el; const c = Math.cos(el * RAD) * D; e = [p.x - Math.sin(b * RAD) * c, p.y - Math.cos(b * RAD) * c, mid + Math.sin(el * RAD) * D];
+    D = Math.max(s.L, s.S) * { behind: 1.75, beside: 2.15, above: 3.2 }[w.v] * (tall ? 1.8 : 1) * w.sz; b = p.shown + w.sy; let el = w.se; const lo = mid + Math.sin(el * RAD) * D, g = (p.gz || 0) + 2.2; if (lo < g) el = Math.asin(clamp((g - mid) / D, -1, 1)) / RAD; pt = 90 - el; const c = Math.cos(el * RAD) * D; e = [p.x - Math.sin(b * RAD) * c, p.y - Math.cos(b * RAD) * c, mid + Math.sin(el * RAD) * D];
   }
   if (innerWidth > 820 && w.v !== 'cockpit' && w.v !== 'window') b += Math.atan(150 * (document.documentElement.dir === 'rtl' ? -1 : 1) / (H / 2) * Math.tan(f * RAD / 2)) / RAD;   // the card stands at the side
   if (w.v !== 'cockpit' && up) pt -= Math.atan(up / (H / 2) * Math.tan(f * RAD / 2)) / RAD;
