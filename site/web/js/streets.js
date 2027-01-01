@@ -5,6 +5,7 @@ import { U, LIGHT, flatShadow } from './city.js';
 import { state, show } from './scene.js';
 import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
+import { inMosque } from './sale-far.js';
 import { gareSite, inGare } from './gare-far.js';
 import { kamraSite, inKamra } from './kamra-far.js';
 import { PAVED } from './assounna-far.js';
@@ -162,6 +163,7 @@ export class Streets {
       const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new F32([0, -.5, 0, 1, -.5, 0, 0, .5, 0, 1, .5, 0], 3)); q.setIndex([0, 1, 2, 2, 1, 3]); q.setAttribute('a4', new IA(a, 4)); q.setAttribute('h4', new IA(h, 4)); q.setAttribute('t3', new IA(t, 3)); q.instanceCount = N; g.add(c.paint = own(new THREE.Mesh(q, this.mats.paint), .2)); } await rest();
     // parked cars: [x, y, height, angle, kind, colour]
     c.cars = D.c.filter(([x, y]) => !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y))).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
+    D.f = D.f.filter(([x, y]) => !inMosque(ax(x), ay(y)));
     if (D.f.length) { const N = D.f.length, at = new Float32Array(N * 4), sz = new Float32Array(N * 4); D.f.forEach(([x, y, a, l, d, h, s], q) => { const wx = ax(x), wy = ay(y); at.set([wx, wy, earth(wx, wy) + LEVEL[5], a / 1800 * Math.PI], q * 4); sz.set([l / 10, d / 10, h / 10, s + .01 + .97 * hash(x + y * 1.7)], q * 4); });
       const q = new THREE.InstancedBufferGeometry(); for (const b of ['position', 'normal']) q.setAttribute(b, BOXG.attributes[b]); q.index = BOXG.index; q.setAttribute('at', new IA(at, 4)); q.setAttribute('size', new IA(sz, 4)); q.instanceCount = N; up.push(own(new THREE.Mesh(q, this.mats.front), 1)); c.fronts = [at, sz]; }
     if (D.r.length) { const s = new Shape(), WOOD = [.36, .25, .16]; for (const r of D.r) { const w = r[0] / 10 + .15; for (let q = 1; q + 3 < r.length; q += 2) { const A = [ax(r[q]), ay(r[q + 1])], B = [ax(r[q + 2]), ay(r[q + 3])], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .3) continue; const d = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], N = [-d[1], d[0]], za = earth(...A) + 3.95, zb = earth(...B) + 3.95; for (const e of [-1, -.33, .33, 1]) s.bar([A[0] + N[0] * w * e, A[1] + N[1] * w * e, za], [B[0] + N[0] * w * e, B[1] + N[1] * w * e, zb], .12, WOOD); for (let u = .2; u < l; u += .42) { const x = A[0] + d[0] * u, y = A[1] + d[1] * u, z = za + (zb - za) * u / l + .1; s.bar([x - N[0] * (w + .1), y - N[1] * (w + .1), z], [x + N[0] * (w + .1), y + N[1] * (w + .1), z], .09, WOOD.map(v => v * (.8 + .5 * hash(u * 9)))); } } await rest(); }
