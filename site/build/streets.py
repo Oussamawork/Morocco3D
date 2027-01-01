@@ -1,0 +1,307 @@
+"""Streets for the close-up: road, pavement, kerbs, markings, crossings, parked cars, from OpenStreetMap data (build/osmpull.py) and the map's own houses.
+  python3 build/streets.py OSMDIR        writes web/streets/*.json, one file per 320 m square, plus web/streets/index.json
+Positions are metres east and north of the map's origin. Widths come from the number of lanes and from the mapped pavements beside a road; parked cars, shop fronts and markings are drawn in, not mapped."""
+import zlib, collections, glob, gzip, json, math, multiprocessing, os, random, struct, sys
+import mapbox_earcut, numpy as np
+from shapely import STRtree, box, prepare
+from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry.polygon import orient
+from shapely.ops import linemerge, unary_union
+HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '../web'); OUT = os.path.join(WEB, 'streets')
+R = 6378137 * math.pi; mercY = lambda la: math.log(math.tan(math.pi / 4 + la * math.pi / 360)) / math.pi * R
+OX, OY, S = -6.83 / 180 * R, mercY(34.022), math.cos(math.radians(34.022)); loc = lambda lo, la: ((lo / 180 * R - OX) * S, (mercY(la) - OY) * S)
+TILE, CELL, UNIT = 320, 8, .02
+sys.path.insert(0, HERE); from osmpull import AREAS
+
+# --- input
+N, W, REL = {}, {}, {}
+for f in glob.glob(sys.argv[1] + '/c_*.json'):
+    for e in json.load(open(f))['elements']: {'node': N, 'way': W, 'relation': REL}[e['type']][e['id']] = e
+for n in N.values(): n['p'] = loc(n['lon'], n['lat'])
+area = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS]).buffer(-3)
+def houses():
+    ix = json.load(open(WEB + '/packs/index.json'))['b3']; packs = {}; out = []
+    for t, k in ix['t'].items():
+        name = f"{WEB}/packs/b3-{ix['k'][k]}.bin"
+        if name not in packs: b = open(name, 'rb').read(); h, = struct.unpack('<I', b[:4]); packs[name] = b, json.loads(b[4:4 + h]), 4 + h
+        b, idx, o = packs[name]; d = gzip.decompress(b[o + idx[t][0]:o + sum(idx[t])]); nB, nQ, nV, nJ = struct.unpack('<4I', d[:16]); org = struct.unpack('<2f', d[20:28])
+        B = np.frombuffer(d, '<i2', nB * 5, 28).reshape(-1, 5); p = 28 + nB * 10; Q = np.frombuffer(d, '<u2', nQ, p); V = np.frombuffer(d, '<i2', nV * 2, p + nQ * 2).reshape(-1, 2) / 10 + org; q = v = 0
+        for r in B[:, 0]:
+            rings = []
+            for _ in range(r): rings.append(V[v:v + Q[q]]); v += Q[q]; q += 1
+            if len(rings[0]) > 2 and area.distance(Point(rings[0][0])) < 60: out.append(Polygon(rings[0], [x for x in rings[1:] if len(x) > 2]).buffer(0))
+    return out
+HOUSES = houses(); BT = STRtree(HOUSES); print('houses', len(HOUSES))
+at = lambda x, y, *pts: Polygon([(x + a, y + b) for a, b in pts])
+# the detailed monuments bring their own ground
+hx, hy = loc(-6.82279, 34.02414); sx, sy = loc(-6.88907, 33.95979); tx, ty = loc(-6.81505, 34.02553); cx, cy = loc(-6.8216, 34.0062)
+KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), at(sx, sy, (-450, -310), (-360, -410), (-180, -475), (-100, -440), (180, -60), (250, 60), (292, 165), (262, 200), (262, 310), (165, 356), (110, 330), (60, 240), (40, 200), (-160, 0), (-300, -120)), at(sx, sy, (195, 340), (335, 330), (335, 390), (240, 450), (195, 445)),
+    Polygon([loc(*p) for p in [(-6.8372, 34.0318), (-6.8352, 34.0293), (-6.8325, 34.0312), (-6.8345, 34.0345), (-6.8375, 34.0340)]]), Point(tx, ty).buffer(150), Point(cx, cy + 90).buffer(215)]
+KEEP_ = unary_union(KEEP)
+medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
+
+line = lambda w: LineString([N[n]['p'] for n in w['nodes'] if n in N])
+def poly(w): p = [N[n]['p'] for n in w['nodes'] if n in N]; return Polygon(p).buffer(0) if len(p) > 3 else Polygon()
+def rings(r): L = [line(W[m['ref']]) for m in r['members'] if m['type'] == 'way' and m['ref'] in W and m.get('role') != 'inner' and len(W[m['ref']]['nodes']) > 1]; m = linemerge(L) if L else None; return unary_union([Polygon(g.coords).buffer(0) for g in getattr(m, 'geoms', [m]) if m is not None and g.is_ring]) if L else Polygon()
+CAR = {'motorway': 3.6, 'trunk': 3.5, 'primary': 3.4, 'secondary': 3.3, 'tertiary': 3.3, 'motorway_link': 4.5, 'trunk_link': 4.5, 'primary_link': 4.5, 'secondary_link': 4.5, 'tertiary_link': 4.5, 'residential': 3.1, 'unclassified': 3.1, 'service': 4, 'living_street': 5}
+BIG = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
+cars, walks, lanes, cross, areas, green, lots, tram, POOLS = [], [], [], [], [], [], [], [], []
+for w in W.values():
+    t = w.get('tags') or {}; h = t.get('highway')
+    if len(w['nodes']) < 2: continue
+    if h:
+        under = t.get('tunnel') == 'yes' or t.get('bridge') or t.get('layer', '0') not in ('0', '') or t.get('indoor') == 'yes' or t.get('location') == 'underground'
+        if t.get('area') == 'yes' and h in ('pedestrian', 'footway', 'living_street'): areas.append(poly(w)); continue
+        if under: continue
+        L = line(w)
+        if L.length < .5: continue
+        if t.get('footway') == 'crossing' or t.get('path') == 'crossing': cross.append((L, t))
+        elif medina.contains(L.centroid) and h in ('living_street', 'pedestrian', 'residential', 'footway', 'service', 'unclassified', 'path'): lanes.append((L, 1.25 if h == 'footway' else 2.5 if t.get('name') and h != 'pedestrian' else 2.1, t, w))
+        elif h in CAR: cars.append([w, L, t, h])
+        elif h in ('footway', 'pedestrian', 'path', 'cycleway'): walks.append((L, 3 if h == 'pedestrian' else 1.75, t))
+    elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden'): green.append(poly(w))
+    elif t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey', 'rooftop'): lots.append(poly(w))
+    elif t.get('railway') == 'tram' and not t.get('bridge') and t.get('tunnel') != 'yes': tram.append(line(w))
+    elif t.get('amenity') == 'fountain': POOLS.append(poly(w))
+    elif t.get('place') == 'square': areas.append(poly(w))
+for r in REL.values():
+    t = r.get('tags') or {}
+    if t.get('landuse') in ('grass', 'flowerbed') or t.get('leisure') in ('park', 'garden'): green.append(rings(r))
+    elif t.get('highway') == 'pedestrian' or t.get('place') == 'square': areas.append(rings(r))
+print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', len(cross), 'lots', len(lots), 'green', len(green))
+
+# --- how wide each road is: lanes, but never over a mapped pavement or into a house
+sideT = STRtree([w[0] for w in walks])
+def width(c):
+    w, L, t, h = c; one = t.get('oneway') == 'yes' or t.get('junction') == 'roundabout'
+    try: n = float(t['lanes'])
+    except (KeyError, ValueError): n = {'motorway': 2, 'trunk': 2, 'primary': 2, 'secondary': 2, 'tertiary': 2, 'residential': 2, 'unclassified': 2}.get(h, 1)
+    wide = float(t['width']) if t.get('width', '').replace('.', '').isdigit() else n * CAR[h]
+    if h == 'residential': wide = max(wide, 6.6 if n < 2 else 7.4)
+    if h in ('service',): wide = 3.6 if t.get('service') in ('driveway', 'parking_aisle') or n < 2 else 5.5
+    hw = wide / 2; gaps = []; wall = []
+    for s in np.arange(1, max(L.length, 2), 6):
+        p = L.interpolate(s); q = L.interpolate(min(L.length, s + .5)); o = L.interpolate(max(0, s - .5)); dx, dy = q.x - o.x, q.y - o.y; l = math.hypot(dx, dy) or 1; dx, dy = dx / l, dy / l
+        for k in (1, -1):
+            ray = LineString([(p.x, p.y), (p.x - dy * k * 13, p.y + dx * k * 13)])
+            for i in sideT.query(ray, 'intersects'):
+                a = walks[i][0]; s0 = a.project(p); u, v = a.interpolate(max(0, s0 - .5)), a.interpolate(min(a.length, s0 + .5)); m = math.hypot(v.x - u.x, v.y - u.y) or 1
+                if abs((v.x - u.x) * dx + (v.y - u.y) * dy) / m > .9: gaps.append(a.distance(p))
+            hit = [HOUSES[i].intersection(ray).distance(p) for i in BT.query(ray, 'intersects')]
+            if hit: wall.append(min(hit))
+    if len(gaps) > 1: hw = min(hw, max(2.2, np.percentile(gaps, 25) - 1.3))
+    if wall: hw = min(hw, max(1.7, np.percentile(wall, 10) - (1.3 if h in BIG or h == 'residential' else .3)))
+    return [hw, one, n]
+with multiprocessing.get_context('fork').Pool() as pool: CARS = [c + e for c, e in zip(cars, pool.map(width, cars, 32))]
+LANES, WALKS, CROSS, LOTS, TRAM, GREEN, AREAS_ = lanes, walks, cross, lots, tram, green, areas
+use = collections.defaultdict(list)
+for i, c in enumerate(CARS):
+    for n in c[0]['nodes']: use[n].append(i)
+NODES = {n: v for n, v in use.items() if len(v) > 2 or len(v) == 2 and (n not in (CARS[v[0]][0]['nodes'][0], CARS[v[0]][0]['nodes'][-1]) or n not in (CARS[v[1]][0]['nodes'][0], CARS[v[1]][0]['nodes'][-1]))}
+
+def split(g, x, y, size, into):
+    """pieces of g in squares of `into` metres inside the square at x, y"""
+    if g.is_empty: return
+    if size <= into: yield g, x, y; return
+    h = 5 if size == into * 5 else 2; s = size / h
+    for i in range(h):
+        for j in range(h): yield from split(g.intersection(box(x + i * s, y + j * s, x + i * s + s, y + j * s + s)), x + i * s, y + j * s, s, into)
+def flatten(g): return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .01]
+key = lambda x, y: (math.floor(x / TILE), math.floor(y / TILE)); put = lambda v, o: round((v - o) / UNIT)
+def delta(l): return [l[0]] + [b - a for a, b in zip(l, l[1:])] if l else []
+
+def square(k_):
+    """everything inside one square; what lies up to 45 m around it is worked out too, so that the edges fit"""
+    X, Y = k_[0] * TILE, k_[1] * TILE; sq = box(X, Y, X + TILE, Y + TILE); zone = sq.buffer(45, join_style='mitre'); near_ = lambda g: g.intersects(zone); trim = lambda p: p.intersection(zone.buffer(30))
+    cars = [c for c in CARS if near_(c[1])]; lanes, walks, cross = ([e for e in l if near_(e[0])] for l in (LANES, WALKS, CROSS)); lots, tram = ([g for g in l if near_(g)] for l in (LOTS, TRAM)); green, areas = ([trim(g) for g in l if near_(g)] for l in (GREEN, AREAS_))
+    B = [HOUSES[i] for i in BT.query(zone, 'intersects')]; bld = unary_union(B); nodes = [(n, v) for n, v in NODES.items() if zone.contains(Point(N[n]['p']))]; keep = trim(KEEP_)
+    road = unary_union([c[1].buffer(c[4], cap_style='round' if c[3] != 'service' else 'flat') for c in cars])
+    discs = unary_union([Point(N[n]['p']).buffer(max(CARS[i][4] for i in v) + 6) for n, v in nodes])
+    islands = unary_union([g for g in green]).buffer(0)
+    road = road.union(road.buffer(4.5).buffer(-4.5).intersection(discs).difference(islands).difference(bld.buffer(1)))       # rounded corners at junctions
+    tiny = [Polygon(r) for g in getattr(road, 'geoms', [road]) for r in getattr(g, 'interiors', []) if Polygon(r).area < 9]; road = unary_union([road, *tiny])          # slivers between lanes are no islands
+    lot = unary_union([p for p in lots if p.area > 12]).difference(islands).difference(bld)
+    road = road.union(lot).buffer(.6).buffer(-.6).buffer(-.3).buffer(.3).difference(bld).difference(keep)
+    bed = unary_union([l.buffer(1.75, cap_style='flat') for l in tram]).buffer(1.2).buffer(-1.2).difference(road).difference(bld).difference(keep)
+
+    # --- what lies beside the road
+    lawn = islands.difference(road).difference(bed).difference(bld).difference(keep)
+    walk = unary_union([l.buffer(r, cap_style='round') for l, r, t in walks]); paths = walk.intersection(lawn).difference(unary_union(areas))
+    paths = paths.buffer(-.4).buffer(.4).intersection(paths); pool = unary_union([trim(g) for g in POOLS if near_(g)]).difference(bld).difference(keep).difference(road); lawn = lawn.difference(paths).buffer(-.15).buffer(.15).difference(pool)
+    street = unary_union([c[1].buffer(c[4] + 2.4, cap_style='flat') for c in cars if c[3] not in ('service', 'motorway', 'motorway_link') and not (c[3] in ('trunk', 'trunk_link') and c[1].centroid.y < -3000)])
+    stone = unary_union([walk, street] + areas + [l.buffer(1.4) for l, t in cross]).difference(road).difference(bed)
+    flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
+    stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina)
+    stone = unary_union([g for g in getattr(stone, 'geoms', [stone]) if g.area > 3]).difference(pool); paths = paths.difference(pool)
+    whole = unary_union([stone, flat, bld, lawn, paths, pool]).buffer(.05); holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
+    stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina]))
+    alley = unary_union([l.buffer(r, cap_style='round') for l, r, t, w in lanes]); inner = [b for b in B if medina.intersects(b)]
+    alley = unary_union([alley, unary_union([alley] + inner).buffer(1.6).buffer(-1.6), walk.intersection(medina)]).difference(bld).difference(flat).difference(lawn).difference(paths).difference(keep).intersection(medina.buffer(6))
+    KINDS = [('road', road), ('bed', bed), ('stone', stone), ('lawn', lawn), ('path', paths), ('alley', alley), ('pool', pool)]
+
+    # --- kerbs: every edge of the raised ground that is not a house wall
+    up = unary_union([stone, lawn, paths, pool]).simplify(.06); near = bld.buffer(.35); kerbs = []
+    for g in getattr(up, 'geoms', [up]):
+        for r in [orient(g).exterior, *orient(g).interiors]:
+            if r.length < 4: continue
+            k = LineString(r.coords).difference(near); k = linemerge(k) if k.geom_type == 'MultiLineString' else k
+            kerbs += [l for l in getattr(k, 'geoms', [k]) if l.length > .8]
+
+    # --- markings: [type, ax, ay, bx, by, width, metres along]   types: 0 line, 1 dashes, 2 zebra
+    marks = []; far = area.difference(keep)
+    def paint(kind, l, w, step=8):
+        for g in getattr(l, 'geoms', [l]):
+            if g.geom_type != 'LineString' or g.length < .6: continue
+            s = 0
+            for a, b in zip(g.coords, g.coords[1:]):
+                m = math.dist(a, b); n = max(1, math.ceil(m / step))
+                if m < .05: continue
+                for i in range(n): p, q = [(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n) for j in (i, i + 1)]; marks.append((kind, *p, *q, w, s)); s += m / n
+    zebra = []
+    for l, t in cross:
+        if t.get('crossing:markings') == 'no' or t.get('crossing') == 'unmarked': continue
+        g = l.intersection(road)
+        for q in getattr(g, 'geoms', [g]):
+            if q.geom_type == 'LineString' and 2.5 < q.length < 30 and far.contains(q): zebra.append(LineString([q.coords[0], q.coords[-1]]))
+    ZT = STRtree(zebra); drawn = []
+    for i, z in enumerate(zebra):
+        if any(j < i and zebra[j].distance(z) < 1 and abs(zebra[j].length - z.length) < 1 and zebra[j].centroid.distance(z.centroid) < 3 for j in ZT.query(z.buffer(1))): continue
+        drawn.append(z); paint(2, z, 3.2)
+    hold = unary_union([z.buffer(3.4) for z in drawn])
+    def side(l, d): 
+        try: o = l.offset_curve(d)
+        except Exception: return LineString()
+        return o
+    for w, L, t, h, hw, one, n in cars:
+        if h not in BIG or L.length < 6 or t.get('lane_markings') == 'no': continue
+        ends = [Point(N[k]['p']).buffer(max([CARS[i][4] for i in NODES[k] if CARS[i][0] is not w and CARS[i][3] in BIG] or [0]) + 3) for k in w['nodes'] if k in NODES and any(CARS[i][3] in BIG and CARS[i][2].get('name') != t.get('name') for i in NODES[k])]
+        cut = unary_union([hold, *ends]) if ends else hold; k = max(1, round(n))
+        if t.get('junction') == 'roundabout': k = 1
+        for j in range(1, k):
+            o = hw - 2 * hw * j / k; l = (side(L, o) if abs(o) > .05 else L).intersection(road).difference(cut); mid = not one and j * 2 == k; paint(0 if mid and h in ('primary', 'secondary') else 1, l, .13)
+        if not one and k == 1 and hw > 2.9: paint(1, L.difference(cut), .13)
+    for z in drawn:     # a stop line before a crossing on one-way roads
+        m = z.centroid; best = min(cars, key=lambda c: c[1].distance(m)); L = best[1]
+        if best[3] not in BIG or not best[5] or L.distance(m) > 4: continue
+        s = L.project(m) - 3.4
+        if s < 1: continue
+        p, q = L.interpolate(s), L.interpolate(s + .4); d = math.dist(p.coords[0], q.coords[0]) or 1; nx, ny = -(q.y - p.y) / d, (q.x - p.x) / d; r = best[4] - .3
+        paint(0, LineString([(p.x + nx * r, p.y + ny * r), (p.x - nx * r, p.y - ny * r)]).intersection(road), .35)
+
+    # --- parked cars: along the kerb of smaller streets and in the car parks
+    rnd = random.Random(); parked = []; busy = unary_union([hold.buffer(2.5), *[Point(N[n]['p']).buffer(max(CARS[i][4] for i in v) + 5) for n, v in nodes]]); prepare(busy); prepare(road)
+    rail = bed.buffer(.6)
+    def car(x, y, a, always=.8):
+        c, s = math.cos(a), math.sin(a); b = Polygon([(x + u * c - v * s, y + u * s + v * c) for u, v in ((-2.25, -.95), (2.25, -.95), (2.25, .95), (-2.25, .95))])
+        if rnd.random() > always or not road.covers(b.buffer(-.12)) or b.intersects(keep): return
+        parked.append((x, y, a, b))
+    for w, L, t, h, hw, one, n in cars:
+        if h not in ('residential', 'unclassified', 'tertiary', 'secondary') or t.get('junction') or L.length < 14: continue
+        if h in ('tertiary', 'secondary') and hw < 4.4 and n >= 2: continue
+        both = hw > 3.6; rnd.seed(w['id'])
+        for k in ((1, -1) if both else (rnd.choice((1, -1)),)):
+            s = 3 + rnd.random() * 3
+            while s < L.length - 3:
+                p, q = L.interpolate(s - .6), L.interpolate(s + .6); dx, dy = q.x - p.x, q.y - p.y; l = math.hypot(dx, dy) or 1; dx /= l; dy /= l; o = (hw - 1.12) * k; x, y = (p.x + q.x) / 2 - dy * o, (p.y + q.y) / 2 + dx * o
+                if zone.contains(Point(x, y)) and not busy.intersects(Point(x, y)): car(x, y, math.atan2(dy, dx) + (math.pi if (k > 0) != one and not one or (one and False) else 0), .66)
+                s += 5.3 + rnd.random() * .7
+    for p in lots:
+        rnd.seed(int(p.area * 100))
+        for g in getattr(p, 'geoms', [p]):
+            if g.area < 25: continue
+            r = g.minimum_rotated_rectangle; c = list(r.exterior.coords); e = sorted([(math.dist(c[i], c[i + 1]), c[i], c[i + 1]) for i in (0, 1)], reverse=True); (len1, a, b), (len2, _, _) = e; d = ((b[0] - a[0]) / len1, (b[1] - a[1]) / len1); nrm = (-d[1], d[0]); m = r.centroid; al = math.atan2(d[1], d[0])
+            slim = len2 < 3.4 or g.area / len1 < 3.2; rows = [0] if len2 < 8 else [v for u in np.arange(-len2 / 2 + 2.6, len2 / 2 - 2, 16.5) for v in (u, u + 11) if v < len2 / 2 - 2]
+            aisles = unary_union([c[1].buffer(min(c[4], 2.6)) for c in cars if c[3] == 'service' and c[1].intersects(g)])
+            for v in rows:
+                for u in np.arange(-len1 / 2 + (2.8 if slim else 1.4), len1 / 2 - 1.2, 5.6 if slim else 2.55):
+                    x, y = m.x + d[0] * u + nrm[0] * v, m.y + d[1] * u + nrm[1] * v
+                    if not slim and g.contains(Point(x, y)) and not aisles.intersects(Point(x, y)): paint(0, LineString([(x + d[0] * 1.27 + nrm[0] * k, y + d[1] * 1.27 + nrm[1] * k) for k in (-2.4, 2.4)]).intersection(g), .1)
+                    if g.buffer(.4).contains(Point(x, y)) and not aisles.intersects(Point(x, y).buffer(.8)): car(x, y, (al if slim else al + math.pi / 2) + (math.pi if rnd.random() < .5 else 0), .72)
+    PT = STRtree([c[3] for c in parked]); drop = set()
+    for i, c in enumerate(parked):
+        if i in drop or c[3].intersects(rail) or c[3].intersects(hold): drop.add(i); continue
+        drop |= {int(j) for j in PT.query(c[3], 'intersects') if j > i and parked[j][3].intersection(c[3]).area > .15}
+    parked = [c for i, c in enumerate(parked) if i not in drop]
+
+    # --- the medina: shop fronts where the map has no house beside a lane, and roofs over the covered lanes
+    fronts = []; ways = unary_union([l.buffer(min(r, 1.3)) for l, r, t, w in lanes]); open_ = unary_union([lawn, road, keep, *areas]); FT = []
+    for L, r, t, w in sorted(lanes, key=lambda l: -l[1]):
+        if r < 2: continue
+        rnd.seed(w['id'])
+        for k in (1, -1):
+            s = 1.5
+            while s < L.length - 1:
+                ln = 3.6 + rnd.random() * 1.6; p, q = L.interpolate(max(0, s - ln / 2)), L.interpolate(min(L.length, s + ln / 2)); dx, dy = q.x - p.x, q.y - p.y; l = math.hypot(dx, dy) or 1; dx /= l; dy /= l; dep = 3.2; o = (r + dep / 2) * k; x, y = (p.x + q.x) / 2 - dy * o, (p.y + q.y) / 2 + dx * o; b = Polygon([(x + u * dx - v * dy, y + u * dy + v * dx) for u, v in ((-ln / 2, -dep / 2), (ln / 2, -dep / 2), (ln / 2, dep / 2), (-ln / 2, dep / 2))]); s += ln
+                face = LineString([(x + u * dx + k * dy * dep / 2, y + u * dy - k * dx * dep / 2) for u in (-ln / 2, ln / 2)])
+                if not zone.contains(b) or b.intersection(ways).area > .4 or b.intersection(open_).area > .5 or not medina.contains(b) or bld.intersection(face.buffer(.5)).area > .55 * ln or any(f.intersection(b).area > 1 for f in FT if f.distance(b) < 1): continue
+                FT.append(b); fronts.append((x, y, math.atan2(dy, dx) + (0 if k > 0 else math.pi), ln, dep, 3.4 + rnd.random() * 3.2, 1 if t.get('name') and w['tags']['highway'] in ('living_street', 'pedestrian') else 0))
+    roofs = [(L, min(r, 2.4)) for L, r, t, w in lanes if t.get('covered') == 'yes' or t.get('tunnel') == 'building_passage']
+    alley = alley.difference(unary_union(FT).buffer(-.3))
+    KINDS[5] = ('alley', alley)
+
+    # --- names: for the sign on the screen and the plates at corners
+    def titles(t): fr = t.get('name:fr') or t.get('name:en') or ''; ar = t.get('name:ar') or ''; n = t.get('name', ''); return (fr or (n if not ar else n.replace(ar, '').strip()) or n, ar)
+    named = [(L, titles(t), 0 if h in BIG else 1) for w, L, t, h, *_ in cars if t.get('name')] + [(L, titles(t), 1) for L, r, t, w in lanes if t.get('name')] + [(L, titles(t), 1) for L, r, t in walks if t.get('name') and t.get('highway') == 'pedestrian']
+    plates = []; seen = []
+    for n, v in nodes:
+        p = N[n]['p']; at_ = {}
+        for i in v:
+            w, L, t, h, hw, *_ = CARS[i]
+            if t.get('name') and h != 'service': at_.setdefault(titles(t)[0], (L, titles(t), hw))
+        if len(at_) < 2: continue
+        for name, (L, tt, hw) in list(at_.items())[:2]:
+            s = L.project(Point(p)); u = s + 11 if s + 12 < L.length else s - 11
+            if u < 0: continue
+            a, b = L.interpolate(max(0, u - .5)), L.interpolate(u + .5); l = math.dist(a.coords[0], b.coords[0]) or 1; dx, dy = (b.x - a.x) / l, (b.y - a.y) / l
+            for k in (1, -1):
+                x, y = a.x - dy * (hw + .7) * k, a.y + dx * (hw + .7) * k
+                if stone.contains(Point(x, y).buffer(.3)) and all(math.dist((x, y), e[:2]) > 25 or e[2] != name for e in seen) and all(math.dist((x, y), e[:2]) > 2.5 for e in seen): seen.append((x, y, name)); plates.append((x, y, math.atan2(dy, dx), tt)); break
+
+
+    # --- cut into cells of 8 m, so that the ground can follow the slope
+    angles = [(c[1], ) for c in cars if c[3] != 'service'] + [(l[0], ) for l in lanes]; AT = STRtree([a[0] for a in angles])
+    def heading(x, y):
+        if not angles: return 0
+        i = AT.nearest(Point(x, y)); L = angles[i][0]; s = L.project(Point(x, y)); a, b = L.interpolate(max(0, s - 2)), L.interpolate(min(L.length, s + 2)); return round(math.degrees(math.atan2(b.y - a.y, b.x - a.x)) / 3) * 3 % 90
+    clip = {k: g.simplify(.04).intersection(area) for k, g in KINDS}; groups = {}
+    groups = {}
+    for kn, (k, _) in enumerate(KINDS):
+        for g, a, b in split(clip[k].intersection(sq), X, Y, TILE, CELL):
+            for p in flatten(g):
+                an = heading(a + 4, b + 4) if k in ('stone', 'alley', 'bed') else 0; G = groups.setdefault((kn, an), ({}, [])); V, I = G; rs = [np.array(r.coords)[:-1] for r in [p.exterior, *p.interiors]]; pts = np.vstack(rs); tri = mapbox_earcut.triangulate_float64(pts, np.cumsum([len(r) for r in rs]).astype('uint32')); ids = [V.setdefault((put(q[0], X), put(q[1], Y)), len(V)) for q in pts]
+                for q in range(0, len(tri), 3):
+                    A, C, D = (ids[tri[q + u]] for u in range(3))
+                    if len({A, C, D}) < 3: continue
+                    pa, pc, pd = pts[tri[q]], pts[tri[q + 1]], pts[tri[q + 2]]; I += (A, C, D) if (pc[0] - pa[0]) * (pd[1] - pa[1]) - (pc[1] - pa[1]) * (pd[0] - pa[0]) > 0 else (A, D, C)
+
+    G_ = [[k, a, delta([p[0] for p in V]), delta([p[1] for p in V]), delta(I)] for (k, a), (V, I) in sorted(groups.items())]
+    if not G_: return None
+    KE = []
+    for l in kerbs:
+        c = [l.coords[0]]
+        for a, b in zip(l.coords, l.coords[1:]): n = max(1, math.ceil(math.dist(a, b) / 8)); c += [(a[0] + (b[0] - a[0]) * u / n, a[1] + (b[1] - a[1]) * u / n) for u in range(1, n + 1)]
+        run = []
+        for a, b in zip(c, c[1:]):          # each square keeps the stretches that start in it
+            if key(*a) != k_ or not area.contains(Point(a)):
+                if len(run) > 1: KE.append(run)
+                run = []; continue
+            run = run or [a]; run.append(b)
+        if len(run) > 1: KE.append(run)
+    mine = lambda x, y: key(x, y) == k_ and area.contains(Point(x, y))
+    xs = lambda c: sum(([put(a, X), put(b, Y)] for a, b in c), []); names = []; no = lambda t: names.index(t) if t in names else names.append(t) or len(names) - 1
+    d = dict(g=G_, k=[[*xs(r[:1]), *sum(([put(b[0], X) - put(a[0], X), put(b[1], Y) - put(a[1], Y)] for a, b in zip(r, r[1:])), [])] for r in KE], m=[[m[0], *xs([m[1:3], m[3:5]]), round(m[5] * 100), round(m[6] * 100)] for m in marks if mine(*m[1:3])],
+        c=[[*xs([c[:2]]), round(math.degrees(c[2])) % 360] for c in parked if mine(*c[:2])], f=[[*xs([f[:2]]), round(math.degrees(f[2]) * 10) % 3600, *(round(v * 10) for v in f[3:6]), f[6]] for f in fronts if mine(*f[:2])],
+        r=[[round(w * 10), *xs(L.coords)] for L, w in roofs if mine(*L.centroid.coords[0])], p=[[*xs([p[:2]]), round(math.degrees(p[2])) % 360, no(p[3])] for p in plates if mine(*p[:2])],
+        w=[[no(t), *xs(g.coords)] for L, t, _ in named for q in [L.intersection(sq.buffer(5)).simplify(.5)] for g in getattr(q, 'geoms', [q]) if g.geom_type == 'LineString'])
+    d['n'] = names; return k_, json.dumps(d, ensure_ascii=False, separators=(',', ':')), sum(len(g[4]) // 3 for g in G_)
+
+if __name__ == '__main__':
+    x0, y0, x1, y1 = area.bounds; want = [(i, j) for i in range(math.floor(x0 / TILE), math.ceil(x1 / TILE)) for j in range(math.floor(y0 / TILE), math.ceil(y1 / TILE)) if area.intersects(box(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE))]
+    only = os.environ.get('ONLY'); want = [tuple(map(int, w.split('_'))) for w in only.split(',')] if only else want
+    os.makedirs(OUT, exist_ok=True); done = []
+    if not only: [os.remove(f) for f in glob.glob(OUT + '/*.json')]
+    with multiprocessing.get_context('fork').Pool() as pool:
+        for r in pool.imap_unordered(square, want):
+            if r: open(f'{OUT}/{r[0][0]}_{r[0][1]}.json', 'w', encoding='utf-8').write(r[1]); done.append((r[0], len(gzip.compress(r[1].encode(), 9)), r[2]))
+    has = sorted([int(v) for v in os.path.basename(f)[:-5].split('_')] for f in glob.glob(OUT + '/*_*.json')); json.dump({'v': '%08x' % zlib.crc32(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(OUT + '/*_*.json')))), 'tile': TILE, 'unit': UNIT, 'kinds': ['road', 'bed', 'stone', 'lawn', 'path', 'alley', 'pool'], 'has': has}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
+    print(len(done), 'squares, %.2f MB zipped, biggest %d kB, triangles %d, most %d' % (sum(d[1] for d in done) / 1e6, max(d[1] for d in done) / 1e3, sum(d[2] for d in done), max(d[2] for d in done)))

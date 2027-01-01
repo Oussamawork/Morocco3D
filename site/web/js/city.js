@@ -21,7 +21,7 @@ const WALLV = `attribute vec4 edge; attribute vec2 lift; attribute vec4 tone; at
 const WALLF = LIGHT + `varying vec3 w,n,col; varying vec4 q; varying vec2 k;
   float box(vec2 p,vec2 lo,vec2 hi,vec2 f){ vec2 a=smoothstep(lo-f,lo+f,p)*(1.-smoothstep(hi-f,hi+f,p)); return a.x*a.y; }
   void main(){
-    float kind=floor(k.x+.5),s=k.y,U=q.x,V=q.y,L=q.z,H=q.w; vec3 c=col,N=normalize(n),em=vec3(0.); bool inside=!gl_FrontFacing; if(inside) N=-N;
+    float kind=floor(k.x+.5),s=floor(k.y*255.+.5)/255.,U=q.x,V=q.y,L=q.z,H=q.w; vec3 c=col,N=normalize(n),em=vec3(0.); bool inside=!gl_FrontFacing; if(inside) N=-N;
     float fh=kind==1.?3.5:3.15, nf=max(1.,floor((H-.9)/fh)), f=V/fh, fi=floor(f); float bay=kind==1.?2.4:kind==4.?3.6:2.7+s*1.2, nb=floor(L/bay), wn=L/max(nb,1.), ci=floor(U/wn); vec2 g=vec2(fract(U/wn),fract(f)), fw=vec2(fwidth(U/wn),fwidth(f)); float blur=smoothstep(.22,.7,max(fw.x,fw.y));
     float r=h3(vec3(ci,fi,s*255.)), ao=mix(.55,1.,smoothstep(-.5,5.,V));
     if(kind==3.) c=mix(vec3(.16,.43,.78),vec3(.97,.97,.95),smoothstep(1.45,1.6,V+sin(U*.7+s*40.)*.12));           // Oudayas: blue below, white above
