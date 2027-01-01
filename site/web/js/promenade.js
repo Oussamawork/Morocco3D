@@ -21,13 +21,13 @@ function steps({ p, w }) {
 function sheet(L) {
   const P = [], K = [], I = [];
   for (const s of L) { const band = (u, v, kind, pull, up) => { s.forEach((q, i) => { const b = P.length / 3; for (const t of [u, v]) { const x = q.x + q.nx * t, y = q.y + q.ny * t; P.push(x, y, earth(x, y) + up); K.push(kind, pull); } if (i) I.push(b - 2, b - 1, b, b, b - 1, b + 1); }); }, w = s[0].w;
-    band(-w, 0, 0, 1.3, .1); band(0, w, 0, 1.3, .1); for (const e of [-w, w]) band(e - .14, e + .14, 7, 1.4, .13); }
+    band(-w, 0, 0, 1.8, .26); band(0, w, 0, 1.8, .26); for (const e of [-w, w]) band(e - .14, e + .14, 7, 1.9, .28); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('kind', new F32(K, 2)); g.setAttribute('field', new F32(new Float32Array(P.length / 3 * 4), 4)); g.setIndex(I); const m = new THREE.Mesh(g, GROUND()); m.frustumCulled = false; m.renderOrder = -.61; return m;
 }
 
 export async function takeOver(city) {
   const all = LINES.flatMap(l => l.p), X = all.map(p => p[0]), Y = all.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); if (!await readEarth(level, x0 - 20, y0 - 20, x1 + 20, y1 + 20)) throw new Error('no heights');
-  const S = LINES.map(steps), g = new THREE.Group(), fine = new THREE.Group(), casts = new THREE.Group(), many = crowd(fine, casts), on = ([x, y, a]) => [x, y, earth(x, y) + .1, a]; const lamps = rows(D.lamp).map(on);
+  const S = LINES.map(steps), g = new THREE.Group(), fine = new THREE.Group(), casts = new THREE.Group(), many = crowd(fine, casts), on = ([x, y, a]) => [x, y, earth(x, y) + .26, a]; const lamps = rows(D.lamp).map(on);
   g.add(sheet(S), fine); many(KIT.lamp(), lamps); many(KIT.bench(), rows(D.bench).map(on)); soil(city, earth); city.scene.add(g, casts); for (const q of [g, casts]) { q.visible = false; q.traverse(o => { o.matrixAutoUpdate = false; }); }
   const flat = S.flat(), seen = new WeakSet(), bad = (x, y) => flat.some(q => Math.abs(q.x - x) < 7 && Math.abs(q.y - y) < 7 && Math.abs((x - q.x) * q.nx + (y - q.y) * q.ny) < q.w + .5 && Math.abs((x - q.x) * q.ny - (y - q.y) * q.nx) < 3.5), BALL = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, 5), Math.hypot(x1 - x0, y1 - y0) / 2 + 20); let told = null;
   // each piece tells the night which street lamps give way, and where its own stand
