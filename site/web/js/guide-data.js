@@ -6,7 +6,7 @@ import './stadium-names.js';   // the Olympic stadium's name
 
 // Places the map did not name yet.
 NAMED.push({ id: 'moulayhassan', at: [-6.82385, 33.9760], h: 24 }, { id: 'almedina', at: [-6.84505, 34.00528], h: 22 },
-  { id: 'parure', at: [-6.83545, 34.03047], h: 8 }, { id: 'essais', at: [-6.84587, 34.00826], h: 10 }, { id: 'consuls', at: [-6.83468, 34.02851], h: 8 }, { id: 'beach', at: [-6.83760, 34.03305], h: 4 });
+  { id: 'parure', at: [-6.83545, 34.03047], h: 8 }, { id: 'essais', at: [-6.84587, 34.00826], h: 10 }, { id: 'consuls', at: [-6.83468, 34.02851], h: 8 });
 Object.assign(PLACES, {
   moulayhassan: { en: ['Moulay El Hassan Stadium', 'Home of FUS Rabat in Hay Nahda, about 22,000 seats'], fr: ['Stade Moulay El Hassan', 'Stade du FUS à Hay Nahda, environ 22 000 places'], ar: ['ملعب مولاي الحسن', 'ملعب الفتح الرباطي بحي النهضة، نحو 22000 مقعد'] },
   almedina: { en: ['Al Medina Stadium (Al Barid)', 'In Agdal, reopened in 2025, about 18,000 seats'], fr: ['Stade Al Medina (Al Barid)', 'À Agdal, rouvert en 2025, environ 18 000 places'], ar: ['ملعب المدينة (البريد)', 'بأكدال، أعيد افتتاحه سنة 2025، نحو 18000 مقعد'] },
@@ -14,6 +14,7 @@ Object.assign(PLACES, {
   essais: { en: ["Jardin d'Essais", 'Botanical garden in Agdal'], fr: ["Jardin d'essais botaniques", 'Jardin botanique à Agdal'], ar: ['حديقة التجارب النباتية', 'حديقة نباتية بأكدال'] },
   consuls: { en: ['Rue des Consuls', 'Carpets and crafts, on the way to the kasbah'], fr: ['Rue des Consuls', 'Tapis et artisanat, sur le chemin de la kasbah'], ar: ['زنقة القناصل', 'زرابي وصناعة تقليدية في الطريق إلى القصبة'] },
   beach: { en: ['Rabat beach', 'Town beach below the kasbah'], fr: ['Plage de Rabat', 'Plage de la ville, sous la kasbah'], ar: ['شاطئ الرباط', 'شاطئ المدينة أسفل القصبة'] },
+  plagesale: { en: ['Salé beach', 'Wide sands between the old town and the river mouth'], fr: ['Plage de Salé', "Large étendue de sable entre la médina et l'embouchure"], ar: ['شاطئ سلا', 'رمال واسعة بين المدينة العتيقة ومصب النهر'] },
 });
 
 const FNM = n => 'https://fnm.ma/museums/' + n;
@@ -42,6 +43,7 @@ export const GUIDE = {
   parure: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 60, src: FNM(39) },
   marina: { cat: 'outdoors', open: 'always', fee: 0 },
   beach: { cat: 'outdoors', open: 'always', fee: 0 },
+  plagesale: { cat: 'outdoors', open: 'always', fee: 0 },
   essais: { cat: 'outdoors', note: { en: 'Check opening times before you go.', fr: "Vérifiez les horaires avant d'y aller.", ar: 'تحقق من أوقات الفتح قبل الذهاب.' } },
   zoo: { cat: 'outdoors', at: [-6.89717, 33.95173], open: ['10:00', '16:30'], fee: 70, note: { en: 'Open until 17:30 from March to October.', fr: "Jusqu'à 17:30 de mars à octobre.", ar: 'إلى 17:30 من مارس إلى أكتوبر.' }, src: 'https://www.visitrabat.com/?p=2481' },
   tower: { cat: 'modern', note: { en: 'Seen best from the river bank. Visiting hours are not confirmed.', fr: "À voir depuis les berges. Pas d'horaires de visite confirmés.", ar: 'أجمل منظر من ضفة النهر. لا أوقات زيارة مؤكدة.' } },
