@@ -40,9 +40,6 @@ function gate({ w, d, h, tw, th = h + 2, td = d, aw, ah, m = 'cut', top = true, 
 function fort(w, d, h, m = 'pale', guns = 0) { return () => { const g = new THREE.Group(), s = mat(m); box(g, w, d, h, s, 0, 0); const q = new THREE.Group(); q.position.z = h; merlons(q, w, d, 0, s, 1.5); g.add(q); if (guns) { const c = col(0x4a5257, .05); for (const x of [-w / 5, w / 5]) { cyl(g, 4, 3.6, 3, c, x, 0, h); const b = new THREE.CylinderGeometry(.5, .8, 14, 10); const o = add(g, b, c, x, d / 3, h + 3); o.rotation.x = .12; } } return g; }; }
 function chellahMinaret() { const g = new THREE.Group(), s = mat('cut'); box(g, 4.2, 4.2, 13, s, 0, 0); box(g, 2.6, 2.6, 3.6, s, 0, 0, 13); const zel = col(0x2f8f86, .2); for (let r = 0; r < 4; r++) { const f = new THREE.Group(); f.rotation.z = r * Math.PI / 2; box(f, 3.2, .2, 3.6, zel, 0, -2.15, 8); g.add(f); } const n = new THREE.CylinderGeometry(1.7, 1, .9, 12); n.rotateX(Math.PI / 2); add(g, n, col(0x6d5a41, 0), 0, 0, 17); cyl(g, .25, .15, 1.1, col(0xffffff, 0), .2, 0, 17.4, 6); return g; }
 function ruins() { const g = new THREE.Group(), s = mat('pale'); let k = 5; const r = () => (k = k * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { const a = r() < .5; box(g, a ? 5 + r() * 14 : .8, a ? .8 : 5 + r() * 12, .8 + r() * 2.2, s, (r() - .5) * 105, (r() - .5) * 62); } for (let i = 0; i < 16; i++) cyl(g, .55, .5, 2.5 + r() * 3.6, s, -40 + i % 8 * 6, 34 + (i / 8 | 0) * 9, 0, 9); return g; }
-function telecom() { const g = new THREE.Group(), n = document.createElement('canvas'); n.width = 64; n.height = 256; const x = n.getContext('2d'); const draw = night => { x.fillStyle = night ? '#04070c' : '#5f7f97'; x.fillRect(0, 0, 64, 256); for (let r = 0; r < 32; r++) for (let c = 0; c < 16; c++) { const f = Math.abs(Math.sin(r * 71.3 + c * 33.7) * 43758.5) % 1; x.fillStyle = night ? f > .5 ? '#ffdfa6' : '#0b1220' : f > .5 ? '#86a7bd' : '#6f91a9'; x.fillRect(c * 4 + .5, r * 8 + 1.5, 3, 5); } const t = new THREE.CanvasTexture(n); t.image = Object.assign(document.createElement('canvas'), { width: 64, height: 256 }); t.image.getContext('2d').drawImage(n, 0, 0); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const m = new THREE.MeshPhongMaterial({ map: draw(0), emissiveMap: draw(1), emissive: 0xffffff, emissiveIntensity: 0, shininess: 80, specular: 0x667788 }); m.userData.k = 1; glow.push(m); const w = col(0xe9ebea, .4); for (const s of [1, -1]) { box(g, 15, 26, 76, m, s * 17, 0); box(g, 3, 27, 82, w, s * 26, 0); } box(g, 50, 26, 13, m, 0, 0, 74); box(g, 55, 27, 2.4, w, 0, 0, 87); box(g, 56, 42, 8, w, 0, 0); return g; }
-
 // d: rotation in degrees from the mapped footprint
 export const MONUMENTS = [
   { id: 'babrouah', at: [-6.83757, 34.01282], z: 36, d: 105, h: 13, build: gate({ w: 28.7, d: 26, h: 12, tw: 8.4, th: 12.6, aw: 6, ah: 8.2, m: 'cut' }) },
@@ -54,11 +51,10 @@ export const MONUMENTS = [
   { id: 'chellahgate', at: [-6.82316, 34.00681], z: 54.2, d: 142, h: 14, build: gate({ w: 13.8, d: 9, h: 9.4, tw: 4.4, th: 11.6, td: 10, aw: 3.6, ah: 6, m: 'ochre' }) },
   { id: 'chellahmin', at: [-6.82032, 34.0069], z: 26.4, d: 49, h: 18, quiet: true, build: chellahMinaret }, { id: 'sala', at: [-6.82028, 34.0073], z: 27.6, d: 38, h: 6, build: ruins },
   { id: 'khanzira', at: [-6.83552, 34.03332], z: 5.5, d: 45, h: 14, build: fort(70, 19, 12, 'ochre') }, { id: 'borjmellah', at: [-6.82057, 34.03259], z: 4.3, d: 15, h: 13, quiet: true, build: fort(11, 10, 11, 'tabia') },
-  { id: 'telecom', at: [-6.8712, 33.958], z: 66.6, d: 161, h: 92, build: telecom },
 ];
 // named on the map, drawn from their real footprints
 export const NAMED = [
-  { id: 'pontm6', at: [-6.7597, 33.93785], h: 200 }, { id: 'ponth2', at: [-6.8195, 34.0262], h: 16 }, { id: 'zoo', at: [-6.8954, 33.9535], h: 12 }, { id: 'medinasale', at: [-6.8225, 34.0415], h: 16 }, { id: 'chellah', at: [-6.8216, 34.0062], h: 24, land: 17 },
+  { id: 'pontm6', at: [-6.7597, 33.93785], h: 200 }, { id: 'ponth2', at: [-6.8195, 34.0262], h: 16 }, { id: 'medinasale', at: [-6.8225, 34.0415], h: 16 }, { id: 'chellah', at: [-6.8216, 34.0062], h: 24, land: 17 },
 ];
 
 export function ramparts(d) {

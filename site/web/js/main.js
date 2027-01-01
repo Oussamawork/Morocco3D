@@ -58,6 +58,7 @@ async function start() {
   startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
+  import('./zoo-names.js').then(({ MARKS }) => { LANDMARKS.push(...MARKS); if (MARKS.some(q => q.id === link?.place)) openLink(link, true); }).catch(e => console.warn('names', e.message));
   names = distinct(await (await grab('data/places.json')).json());
 }
 
@@ -289,6 +290,9 @@ ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوار�
 ABOUT.en[6] += ' The park between the Royal Theatre and the Moulay Youssef bridge is assumed in part: satellite pictures still show a building site there.';
 ABOUT.fr[6] += " Le parc entre le Théâtre Royal et le pont Moulay Youssef est en partie supposé : les photos satellite y montrent encore un chantier.";
 ABOUT.ar[6] += ' المنتزه بين المسرح الملكي وجسر مولاي يوسف مفترض جزئيا: صور الأقمار الصناعية ما زالت تظهر ورشا هناك.';
+ABOUT.en[6] += ' At Rabat Zoo the map shows which animal lives where; how many there are and where they stand is illustration.';
+ABOUT.fr[6] += " Au zoo, la carte indique où vit chaque espèce ; le nombre d'animaux et leur place sont une illustration.";
+ABOUT.ar[6] += ' وفي حديقة الحيوانات تبين الخريطة مكان كل نوع، أما عدد الحيوانات ومواضعها فرسم توضيحي.';
 ABOUT.en.splice(7, 0, '<b>Rabat and Salé beaches:</b> the outline of the promenade building, its roof walks, the steps and the jetties follow OpenStreetMap. Its shop fronts, railings and planting, the café tables, parasols, surfboards, rowing boats and football pitches are illustration, and the waves only follow the size in the sea forecast.');
 ABOUT.fr.splice(7, 0, '<b>Plages de Rabat et de Salé :</b> le contour du bâtiment de la promenade, les allées de son toit, les escaliers et les jetées suivent OpenStreetMap. Ses vitrines, garde-corps et plantations, les tables, parasols, planches de surf, barques et terrains de foot sont des illustrations ; les vagues ne suivent que la hauteur prévue en mer.');
 ABOUT.ar.splice(7, 0, '<b>شاطئا الرباط وسلا:</b> يتبع محيط مبنى الممشى وممرات سطحه والأدراج وحواجز الأمواج OpenStreetMap. أما واجهاته وأسواره ونباتاته والطاولات والمظلات وألواح ركوب الأمواج والقوارب وملاعب الكرة فهي للتوضيح فقط، والأمواج لا تتبع سوى العلو المتوقع في البحر.');

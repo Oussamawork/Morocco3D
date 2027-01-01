@@ -7,8 +7,11 @@ import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
 import { inMosque, saleSteps } from './sale-far.js';
 import { gareSite, inGare } from './gare-far.js';
-import { kamraSite, inKamra } from './kamra-far.js';
+import { kamraSite, inKamra, within } from './kamra-far.js';
 import { avenueSite, inAvenue } from './salesights-far.js';
+import { zooSite } from './zoo-far.js';
+import { nouzhatSite } from './nouzhat-far.js';
+import { telecomSite } from './telecom-far.js';
 import { librarySite, inLibrary } from './library-far.js';
 import { essaisSites, inEssais } from './essais-far.js';
 import { SITE as beachSite } from './plages-far.js';
@@ -20,6 +23,7 @@ import { mmviSites } from './mmvi-far.js';
 import { parkSite, inPark } from './park-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
+const SITES = [zooSite(), nouzhatSite(), telecomSite()];
 
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
 // the made-up medina houses in the squares were also laid over the new quarters of Salé, up to the aqueduct: only those inside the old walls stay. Not needed any more once build/streets.py has run again
@@ -46,8 +50,8 @@ export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   // the same for outlines of other sites that bring their own ground
-  hole = (P, R = 460) => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<${R}.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(beachSite)}||${[avenueSite(), marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites(), librarySite(), ...essaisSites(), ...kasbahSites(), saleSteps()].map(p => hole(p)).join('||')}||${hole(parkSite(), 1700)}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  hole = (P, r = 460) => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<${r}.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(beachSite)}||${hole(zooSite(), 760)}||${[avenueSite(), nouzhatSite(), telecomSite(), marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites(), librarySite(), ...essaisSites(), ...kasbahSites(), saleSteps()].map(p => hole(p)).join('||')}||${hole(parkSite(), 1700)}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 export const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
@@ -177,7 +181,8 @@ export class Streets {
     if (D.m.length) { const N = D.m.length, a = new Float32Array(N * 4), h = new Float32Array(N * 4), t = new Float32Array(N * 3); D.m.forEach(([kd, x0, y0, x1, y1, w, s], q) => { const p = [ax(x0), ay(y0), ax(x1), ay(y1)], l = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1, W = w / 200, nx = -(p[3] - p[1]) / l * W, ny = (p[2] - p[0]) / l * W, e = (x, y) => earth(x, y) + .06; a.set(p, q * 4); h.set([e(p[0] - nx, p[1] - ny), e(p[2] - nx, p[3] - ny), e(p[0] + nx, p[1] + ny), e(p[2] + nx, p[3] + ny)], q * 4); t.set([kd, w / 100, s / 100], q * 3); });
       const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new F32([0, -.5, 0, 1, -.5, 0, 0, .5, 0, 1, .5, 0], 3)); q.setIndex([0, 1, 2, 2, 1, 3]); q.setAttribute('a4', new IA(a, 4)); q.setAttribute('h4', new IA(h, 4)); q.setAttribute('t3', new IA(t, 3)); q.instanceCount = N; g.add(c.paint = own(new THREE.Mesh(q, this.mats.paint), .2)); } await rest();
     // parked cars: [x, y, height, angle, kind, colour]
-    c.cars = D.c.filter(([x, y]) => !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y)) && !inAvenue(ax(x), ay(y)) && !inPark(ax(x), ay(y)) && !inLibrary(ax(x), ay(y)) && !inEssais(ax(x), ay(y)) && !inMarina(ax(x), ay(y)) && stand(ax(x), ay(y)) === null).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
+    const open = SITES.filter(P => P.some(p => Math.abs(p[0] - X - T / 2) < T * 2 && Math.abs(p[1] - Y - T / 2) < T * 2)), own_ = (x, y) => open.some(P => within(P, x, y));   // places that draw their own ground
+    c.cars = D.c.filter(([x, y]) => !own_(ax(x), ay(y)) && !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y)) && !inAvenue(ax(x), ay(y)) && !inPark(ax(x), ay(y)) && !inLibrary(ax(x), ay(y)) && !inEssais(ax(x), ay(y)) && !inMarina(ax(x), ay(y)) && stand(ax(x), ay(y)) === null).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
     for (const [x, y, t, z] of marinaCars()) if (x >= X && x < X + T && y >= Y && y < Y + T) { const p = hash(x * .37 + y); c.cars.push([x, y, z, t, p < .3 ? 1 : 0, PAINTS[Math.floor(hash(x + y * .71) * PAINTS.length)], 0]); }
    const bare = ([x, y]) => stand(ax(x), ay(y)) === null; D.f = D.f.filter(p => bare(p) && !newSale(ax(p[0]), ay(p[1])) && !inMosque(ax(p[0]), ay(p[1]))); D.r = D.r.filter(l => bare([l[1], l[2]]));   // the kasbah brings its own doors and walls
     if (D.f.length) { const N = D.f.length, at = new Float32Array(N * 4), sz = new Float32Array(N * 4); D.f.forEach(([x, y, a, l, d, h, s], q) => { const wx = ax(x), wy = ay(y); at.set([wx, wy, earth(wx, wy) + LEVEL[5], a / 1800 * Math.PI], q * 4); sz.set([l / 10, d / 10, h / 10, s + .01 + .97 * hash(x + y * 1.7)], q * 4); });
@@ -189,7 +194,7 @@ export class Streets {
     if (D.e) { const s = new Shape(), H = 2.1, quad = (A, B, C, E, n, t) => { s.tri(A, B, C, n, n, n, t); s.tri(A, C, E, n, n, n, t); }; c.walls = D.e.map(([x0, y0, x1, y1]) => { const a = [ax(x0), ay(y0)], b = [ax(x1), ay(y1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [-u[1], u[0], 0], k = .92 + .1 * hash(x0 + y1), t = [.83 * k, .775 * k, .68 * k], top = [.72, .68, .61], za = earth(...a), zb = earth(...b), at = (p, e, z) => [p[0] + n[0] * .1 * e, p[1] + n[1] * .1 * e, z];
         for (const e of [-1, 1]) quad(at(a, e, za - .4), at(b, e, zb - .4), at(b, e, zb + H), at(a, e, za + H), n.map(v => v * e), t); quad(at(a, -1, za + H), at(b, -1, zb + H), at(b, 1, zb + H), at(a, 1, za + H), [0, 0, 1], top); for (const [p, z] of [[a, za], [b, zb]]) s.box(.34, .34, H + .65, p[0], p[1], z - .4 + (H + .65) / 2, [.78, .72, .62]); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(u[1], u[0]), l / 2]; });
       up.push(own(new THREE.Mesh(s.done(), this.mats.slat ||= SLAT()), 1)); await rest(); }
-    c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }); c.plates = D.p.map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, stand(wx, wy) ?? earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
+    c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }).filter(([, p]) => !p.some(q => own_(...q))); c.plates = D.p.filter(([x, y]) => !own_(ax(x), ay(y))).map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, stand(wx, wy) ?? earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
     g.visible = false; for (const o of up) { o.visible = false; this.city.scene.add(o); } c.up = up; this.scene.add(g); c.g = g; this.moved = true; this.city.soil = earth; if (this.city.nightly) this.city.nightly.sunk = true;
   }
   // Houses stand on their lowest corner. Where the street climbs along them, doors, shops and windows are counted from the pavement in front of each wall.

@@ -29,6 +29,9 @@ import { farBenAchir, BENACHIR, farAqueduct, AQUEDUCT, farHorloge, HORLOGE, apar
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farTelecom, TELECOM } from './telecom-far.js';
+import { farZoo, ZOO } from './zoo-far.js';
+import { farNouzhat, NOUZHAT } from './nouzhat-far.js';
 import { farMarina, MARINA } from './marina-far.js';
 import { farPhare, PHARE, OLDWALL } from './phare-far.js';
 import { farKasr, KASR } from './kasralbahr-far.js';
@@ -76,6 +79,9 @@ const DETAIL = {
   poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
+  telecom: { build: farTelecom, ...TELECOM },
+  zoo: { build: farZoo, ...ZOO },
+  nouzhat: { build: farNouzhat, ...NOUZHAT },
   beach: { build: farBeach, ...BEACH }, plagesale: { build: farSale, ...SALEBEACH },
   marina: { build: farMarina, ...MARINA },
   ...PLACES3,
@@ -109,16 +115,18 @@ export async function level(url, res) {
 }
 if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load) => add(name, name === 'pack' ? async (q, a) => level(q.url, await load(q, a)) : load); }
 // Plain boxes from the building data that stand where a detailed model now is: fold them away.
-const { build } = City.prototype;
-City.prototype.build = async function (t, ...a) {
-  await build.call(this, t, ...a); const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
-  for (const l of SPOTS) {
-    const D = DETAIL[l.id]; if (!D?.clear) continue; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) continue;
-    const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
-    for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
-    const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) if (inside((p.getX(i) + p.getX(i + 2)) / 2, (p.getY(i) + p.getY(i + 2)) / 2)) { g.lift.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); }   // a box on a roof has four corners and goes as a whole
-  }
-};
+const { build } = City.prototype, BUILT = new Set(); let layer = null;
+City.prototype.build = async function (t, ...a) { await build.call(this, t, ...a); BUILT.add(t); for (const l of SPOTS) fold(t, l); };
+// for places whose far version keeps the map's own houses: take them away once the detailed version is there
+export function foldAway(l, clear) { DETAIL[l.id].clear = clear; for (const t of BUILT) if (!t.g) BUILT.delete(t); else fold(t, l); layer?.closeups.push({ update() {} }); }   // a longer list makes roofs.js look at its houses again
+function fold(t, l) { if (!t.pick) return;
+  const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
+  const D = DETAIL[l.id]; if (!D?.clear) return; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) return;
+  const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
+  for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
+  const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) if (inside((p.getX(i) + p.getX(i + 2)) / 2, (p.getY(i) + p.getY(i + 2)) / 2)) { g.lift.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); }   // a box on a roof has four corners and goes as a whole
+  for (const q of [li, ix, t.sr.geometry.index, g.lift, p]) q.needsUpdate = true;
+}
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
 const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, airport: 17.3, parlement: 17.6, ibnsina: 16.3, hm6: 16, medersa: 19, theatremv: 17.6, gare: 16.9, kamra: 17.3 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
@@ -152,6 +160,7 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long 
 
 const { landmarks, near } = CityLayer.prototype;
 CityLayer.prototype.landmarks = function () {
+  layer = this;
   const mine = LANDMARKS.filter(l => DETAIL[l.id]); for (const l of mine) { const { z, h } = DETAIL[l.id]; Object.assign(l, { z, h, build: null }); }
   landmarks.call(this); this.closeups = mine.flatMap(l => { const D = DETAIL[l.id]; return [closeUp(this, l, D), ...[D.more || []].flat().map(m => closeUp(this, { id: l.id + '-site', x: l.x + (m.at?.[0] || 0), y: l.y + (m.at?.[1] || 0), gz: m.z }, m))]; });
 };
