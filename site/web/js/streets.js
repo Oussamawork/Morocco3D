@@ -23,6 +23,9 @@ async function loadRelief(level, x, y) {
 const px = (i, j) => { const t = relief.get(`12/${i >> 8}/${j >> 8}`); return t?.length ? t[(j & 255) * 256 + (i & 255)] : 0; };
 export function earth(x, y) { const [a, b] = relief12(x, y), u = a * 256, v = b * 256, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j; return (px(i, j) * (1 - p) + px(i + 1, j) * p) * (1 - q) + (px(i, j + 1) * (1 - p) + px(i + 1, j + 1) * p) * q; }
 
+// for other models that lie on the real ground: fetch the heights between two corners (metres), then read earth()
+export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, y1), b = relief12(x1, y0), L = []; for (let i = Math.floor(a[0] - .01); i <= b[0] + .01; i++) for (let j = Math.floor(a[1] - .01); j <= b[1] + .01; j++) L.push(loadRelief(level, i, j)); return (await Promise.all(L)).every(Boolean); }
+
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   FADE = `uniform vec2 fade; bool garden(vec2 p){ p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
@@ -33,8 +36,10 @@ const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); re
 const FLAT = { depthWrite: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const uni = { fade: { value: new THREE.Vector2(500, 700) } };
 const mat = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...uni }, vertexShader, fragmentShader, ...o });
+// the marina basin (as in scene.js, without the quay in the south): the pontoons there come from boats.js, so the paths mapped on them get no paving
+const BASIN = 'bool basin(vec2 m){ return min(min(dot(m-vec2(763.7,1029.5),vec2(.893,-.450)),dot(m-vec2(826.4,999.9),vec2(-.997,.072))),min(dot(m-vec2(763.7,1029.5),vec2(-.427,-.904)),m.y+.47*m.x-1060.))>1.; } ';
 const GROUND = () => mat(`attribute vec2 kind; uniform vec3 eye; varying vec3 w; varying vec2 k; ${PULL} void main(){ w=position; k=kind; gl_Position=pull(w,1.); }`,
-  LIGHT + NOISE + FADE + `varying vec3 w; varying vec2 k; void main(){ float a=gone(w); if(a<.01) discard; float kd=floor(k.x+.5),t=k.y*.0174533,d=length(w-eye); vec2 p=w.xy,q=mat2(cos(t),-sin(t),sin(t),cos(t))*p; vec2 fw=fwidth(p); float f=max(fw.x,fw.y),fine=1.-smoothstep(.006,.03,f),mid=1.-smoothstep(.05,.35,f);
+  LIGHT + NOISE + FADE + BASIN + `varying vec3 w; varying vec2 k; void main(){ float a=gone(w); if(a<.01||basin(w.xy)) discard; float kd=floor(k.x+.5),t=k.y*.0174533,d=length(w-eye); vec2 p=w.xy,q=mat2(cos(t),-sin(t),sin(t),cos(t))*p; vec2 fw=fwidth(p); float f=max(fw.x,fw.y),fine=1.-smoothstep(.006,.03,f),mid=1.-smoothstep(.05,.35,f);
     float big=vn(p*.07)*.6+vn(p*.31)*.4,grit=mix(.5,h3(vec3(floor(p*70.),2.)),fine),spot=mix(.5,vn(p*4.3),mid); vec3 c,n=vec3(0.,0.,1.);
     if(kd<.5){ c=vec3(.305,.305,.31)*(.84+.24*big+.10*(spot-.5)+.30*(grit-.5)); float tar=smoothstep(.035,.0,abs(vn(p*.55+9.)-.5))*smoothstep(.55,.75,vn(p*.09+30.)); c*=1.-.28*tar*mid; }
     else if(kd<1.5){ vec2 s=slabs(q,vec2(2.4,1.2),.012); c=vec3(.60,.585,.555)*(.88+.14*big+.07*(s.y-.5)+.14*(grit-.5)); c*=1.-.35*s.x*mid; }
@@ -49,7 +54,7 @@ const GRAIN = () => mat(`uniform vec3 eye; varying vec3 w; ${PULL} void main(){ 
   LIGHT + NOISE + FADE + `varying vec3 w; void main(){ float d=length(w-eye),a=garden(w.xy)?0.:(1.-smoothstep(70.,190.,d))*smoothstep(.5,1.1,w.z); if(a<.01) discard; vec2 p=w.xy,fw=fwidth(p); float f=max(fw.x,fw.y),fine=1.-smoothstep(.006,.03,f),mid=1.-smoothstep(.05,.35,f);
     float grit=mix(.5,h3(vec3(floor(p*64.),2.)),fine),peb=mix(.5,vn(p*17.),1.-smoothstep(.02,.09,f)),spot=mix(.5,vn(p*3.1),mid),big=vn(p*.23)*.5+vn(p*.9+4.)*.5; vec2 s=slabs(p,vec2(1.6,1.6),.008); float m=.46+.10*(big-.5)+.13*(spot-.5)+.12*(peb-.5)+.17*(grit-.5)-.07*s.x*mid*smoothstep(.4,.6,vn(p*.05+3.)); gl_FragColor=vec4(vec3(mix(.5,m,a)),1.); }`, { ...FLAT, depthWrite: false, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor });
 const KERB = () => mat(`attribute vec3 way; uniform vec3 eye; varying vec3 w,s; ${PULL} void main(){ w=position; s=way; gl_Position=pull(w,1.); }`,
-  LIGHT + NOISE + FADE + `varying vec3 w,s; void main(){ float a=gone(w)*(1.-smoothstep(160.,260.,length(w-eye))); if(a<.01) discard; float top=step(.5,s.y),f=fwidth(s.x); vec3 n=top>.5?vec3(0.,0.,1.):normalize(vec3(normalize(cross(dFdx(w),dFdy(w))).xy+1e-4,.12)); if(top<.5&&dot(n.xy,eye.xy-w.xy)<0.) n.xy=-n.xy;
+  LIGHT + NOISE + FADE + BASIN + `varying vec3 w,s; void main(){ float a=gone(w)*(1.-smoothstep(160.,260.,length(w-eye))); if(a<.01||basin(w.xy)) discard; float top=step(.5,s.y),f=fwidth(s.x); vec3 n=top>.5?vec3(0.,0.,1.):normalize(vec3(normalize(cross(dFdx(w),dFdy(w))).xy+1e-4,.12)); if(top<.5&&dot(n.xy,eye.xy-w.xy)<0.) n.xy=-n.xy;
     vec3 c=vec3(.71,.695,.655)*(.88+.14*h3(vec3(floor(s.x),s.z,3.))+.12*(vn(w.xy*23.)-.5)); c*=1.-.45*ln(fract(s.x+.5)-.5,.008,max(f,.001)); if(top<.5) c*=.62; vec3 o=shadeit(c,n,top>.5?1.:.8)+c*street(w,n)*.10; gl_FragColor=vec4(air(o,w),a); }`, FLAT);
 const PAINT = () => mat(`attribute vec4 a4; attribute vec4 h4; attribute vec3 t3; uniform vec3 eye; varying vec3 w; varying vec4 q; ${PULL} void main(){ vec2 a=a4.xy,b=a4.zw,d=b-a; float l=length(d); d/=max(l,.01); vec2 n=vec2(-d.y,d.x); vec2 p=mix(a,b,position.x)+n*t3.y*position.y; float z=mix(mix(h4.x,h4.y,position.x),mix(h4.z,h4.w,position.x),position.y+.5); w=vec3(p,z); q=vec4(t3.z+position.x*l,position.y*t3.y,t3.x,t3.y); gl_Position=pull(w,1.25); }`,
   LIGHT + NOISE + FADE + `varying vec3 w; varying vec4 q; void main(){ float fu=max(fwidth(q.x),.002),fv=max(fwidth(q.y),.002),a=gone(w)*clamp((q.w*.5-abs(q.y))/fv+.5,0.,1.)*min(1.,q.w/fv);
@@ -58,7 +63,7 @@ const PAINT = () => mat(`attribute vec4 a4; attribute vec4 h4; attribute vec3 t3
 
 // --- parked cars, x forward, wheels on z = 0
 const BODY = [1, 1, 1], GLASS = [.09, .11, .13], TYRE = [.07, .07, .075], RIM = [.55, .56, .57], TRIM = [.12, .12, .125];
-function carShape(kind) {
+export function carShape(kind) {
   const s = new Shape(), van = kind === 1, L = van ? 2.15 : 2.1, side = [[1, 0], [1.02, .35], [1, .72], [.93, .94], [.80, 1], [0, 1.02]], ring = [...side, ...side.slice(0, -1).reverse().map(([a, b]) => [-a, b])], w = .87;
   const hood = van ? .98 : .92, tail = van ? 1.02 : .98; s.skin([[-L, w * .86, .34, tail - .16], [-L + .12, w * .97, .26, tail], [-1.2, w, .22, tail + .02], [.55, w, .22, hood + .05], [1.45, w * .98, .22, hood - .02], [L - .16, w * .93, .25, hood - .16], [L, w * .80, .32, hood - .30]], ring);
   for (let i = 0; i < s.t.length; i += 4) { s.t[i] = s.t[i + 1] = s.t[i + 2] = 1; s.t[i + 3] = 2; }       // takes the paint of each car
@@ -152,7 +157,7 @@ export class Streets {
     if (D.r.length) { const s = new Shape(), WOOD = [.36, .25, .16]; for (const r of D.r) { const w = r[0] / 10 + .15; for (let q = 1; q + 3 < r.length; q += 2) { const A = [ax(r[q]), ay(r[q + 1])], B = [ax(r[q + 2]), ay(r[q + 3])], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .3) continue; const d = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], N = [-d[1], d[0]], za = earth(...A) + 3.95, zb = earth(...B) + 3.95; for (const e of [-1, -.33, .33, 1]) s.bar([A[0] + N[0] * w * e, A[1] + N[1] * w * e, za], [B[0] + N[0] * w * e, B[1] + N[1] * w * e, zb], .12, WOOD); for (let u = .2; u < l; u += .42) { const x = A[0] + d[0] * u, y = A[1] + d[1] * u, z = za + (zb - za) * u / l + .1; s.bar([x - N[0] * (w + .1), y - N[1] * (w + .1), z], [x + N[0] * (w + .1), y + N[1] * (w + .1), z], .09, WOOD.map(v => v * (.8 + .5 * hash(u * 9)))); } } await rest(); }
       const m = this.mats.slat ||= mat('attribute vec4 tint; varying vec3 w,n,c; void main(){ c=tint.rgb; n=normal; w=position; gl_Position=projectionMatrix*vec4(w,1.); }', LIGHT + 'varying vec3 w,n,c; void main(){ vec3 N=normalize(n); gl_FragColor=vec4(air(shadeit(c,N,.8)+c*street(w,N),w),1.); }'), o = own(new THREE.Mesh(s.done(), m), 1), sh = flatShadow(); sh.uniforms.base.value = c.z; up.push(o); }
     c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }); c.plates = D.p.map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
-    g.visible = false; for (const o of up) { o.visible = false; this.city.scene.add(o); } c.up = up; this.scene.add(g); c.g = g; this.moved = true;
+    g.visible = false; for (const o of up) { o.visible = false; this.city.scene.add(o); } c.up = up; this.scene.add(g); c.g = g; this.moved = true; this.city.soil = earth; if (this.city.nightly) this.city.nightly.sunk = true;
   }
   // Houses stand on their lowest corner. Where the street climbs along them, doors, shops and windows are counted from the pavement in front of each wall.
   async feet(t) {
