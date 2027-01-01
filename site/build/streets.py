@@ -39,6 +39,7 @@ KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)
     Polygon([loc(*p) for p in [(-6.8372, 34.0318), (-6.8352, 34.0293), (-6.8325, 34.0312), (-6.8345, 34.0345), (-6.8375, 34.0340)]]), Point(tx, ty).buffer(150), Point(cx, cy + 90).buffer(215)]
 KEEP_ = unary_union(KEEP)
 medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
+sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls
 
 line = lambda w: LineString([N[n]['p'] for n in w['nodes'] if n in N])
 def poly(w): p = [N[n]['p'] for n in w['nodes'] if n in N]; return Polygon(p).buffer(0) if len(p) > 3 else Polygon()

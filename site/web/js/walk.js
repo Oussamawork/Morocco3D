@@ -22,7 +22,7 @@ let W = null;
 // app: what main.js shares. at: [lng, lat], otherwise the middle of the view
 export async function enter(app, at, bearing) {
   if (W) return W; const { map, city } = app; if (!$('walkcss')) { const s = document.createElement('style'); s.id = 'walkcss'; s.textContent = CSS; document.head.append(s); }
-  const say = SAY[getLang()] || SAY.en, c = at || map.getCenter().toArray(), streets = await city.lowDown(); const [x, y] = toLocal(...c);
+  const say = SAY[getLang()] || SAY.en, c = at || map.getCenter().toArray(), streets = await city.lowDown(); const [x, y] = toLocal(...c); await streets?.under(x, y);
   W = { on: false, x, y, z: 0, b: bearing ?? map.getBearing(), p: 88, keys: new Set(), stick: null, vx: 0, vy: 0, streets, city, map, app, say, grids: new Map(), named: 0, saved: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } };
   const w = W; for (const h of HANDLERS) { w[h] = map[h].isEnabled(); map[h].disable(); } map.stop(); overlay(w);
   w.fov = map.getVerticalFieldOfView?.() ?? 36.87; w.max = [map.getMaxZoom(), map.getMaxPitch()]; map.setMaxPitch(120); map.setMaxZoom(25); map.setCenterClampedToGround(false); w.labels = LAB.map(l => [l, map.getLayoutProperty(l, 'visibility') || 'visible']); for (const l of LAB) map.setLayoutProperty(l, 'visibility', 'none');
@@ -120,7 +120,7 @@ function look(w, x, y, z, b, p, f) {                       // the map's own came
 }
 const wide = () => innerWidth < innerHeight ? 68 : 56;
 export function step(now) {                                // called every frame by main.js
-  const w = W; if (!w) return; prepare(w); const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
+  const w = W; if (!w) return; prepare(w); if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
   if (w.state === 'down' || w.state === 'up') {
     const down = w.state === 'down', ready = w.streets?.index && [...w.streets.cells.values()].some(c => c.g && Math.abs(c.x - w.x) < 161 && Math.abs(c.y - w.y) < 161), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
     if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; settle(w); along(w); w.z = floor(w, w.x, w.y); }

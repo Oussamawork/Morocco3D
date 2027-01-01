@@ -2,8 +2,9 @@
   python3 build/osmpull.py OUTDIR        then: python3 build/streets.py OUTDIR"""
 import os, subprocess, sys, time
 grid = lambda X, Y: [(X[i], Y[j], X[i + 1], Y[j + 1]) for i in range(len(X) - 1) for j in range(len(Y) - 1)]
-# the centre (medina, Avenue Mohammed V, Hassan) and the way to the stadium
-AREAS = grid([-6.850, -6.838, -6.826, -6.814], [34.004, 34.014, 34.024, 34.036]) + grid([-6.900, -6.888, -6.876], [33.950, 33.960, 33.970])
+# the centre (medina, Avenue Mohammed V, Hassan), the way to the stadium, Agdal, the riverside and the old town of Salé
+AREAS = grid([-6.850, -6.838, -6.826, -6.814], [34.004, 34.014, 34.024, 34.036]) + grid([-6.900, -6.888, -6.876], [33.950, 33.960, 33.970]) \
+    + grid([-6.862, -6.850, -6.838], [33.988, 33.996, 34.004]) + grid([-6.814, -6.802], [34.014, 34.024, 34.036]) + grid([-6.834, -6.822, -6.810], [34.036, 34.047])
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)
     for b in AREAS:

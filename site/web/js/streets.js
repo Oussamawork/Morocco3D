@@ -148,6 +148,7 @@ export class Streets {
     c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }); c.plates = D.p.map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
     g.visible = false; for (const o of up) { o.visible = false; this.city.scene.add(o); } c.up = up; this.scene.add(g); c.g = g; this.moved = true;
   }
+  under(x, y) { const [a, b] = relief12(x, y), l = []; for (const i of [-.03, .03]) for (const j of [-.03, .03]) l.push(loadRelief(this.level, Math.floor(a + i), Math.floor(b + j))); return Promise.all(l); }   // the heights around a spot
   slope(x, y, a) { const u = Math.cos(a) * 1.3, v = Math.sin(a) * 1.3; return Math.atan2(earth(x + u, y + v) - earth(x - u, y - v), 2.6); }
   // the cars nearest to the eye
   autos(e) {
