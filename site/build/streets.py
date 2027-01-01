@@ -109,6 +109,8 @@ PLOTS = [[(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
 # Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
 YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
+# Nouzhat Hassan Garden as its model draws it (INSIDE in web/js/nouzhat-far.js): the gaps between its edge and the streets are closed, with grass inside a paved edge where there is room
+NOUZHAT = (lambda x, y: Polygon([(x + a, y + b) for a, b in [[111.1, 117.4], [128.7, 78.2], [184.2, 102.3], [202.5, 55.2], [227.3, 63.2], [265.7, 88.3], [324, 3.6], [319, -4.5], [316.5, -47.5], [216.9, -114.3], [202, -110], [180, -118], [171.5, -130.2], [171.1, -145.1], [61.7, -218.5], [49.4, -216.9], [36.1, -200.7], [20.3, -176.1], [31.1, -159.6], [61.6, -144.1], [59.1, -125.2], [53.3, -115.2], [-12.3, -55.7], [-94.4, -.8], [-94.8, 29.5]]]))(*loc(-6.83535, 34.02236))
 COURTS = [poly(w) for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and ((w['tags'].get('surface') in ('clay', 'hard', 'acrylic', 'concrete', 'asphalt')) or w['tags'].get('sport') in ('tennis', 'basketball', 'handball', 'volleyball', 'padel'))]
 VAC, SHUT = [], []
 def ragged(l):
@@ -235,8 +237,11 @@ def square(k_):
     made = stone; flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
     stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina).difference(earth)
     stone = unary_union([g for g in getattr(stone, 'geoms', [stone]) if g.area > 3]).difference(pool); paths = paths.difference(pool)
-    whole = unary_union([stone, flat, bld, lawn, paths, pool, earth]).buffer(.05); holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
-    stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth]))
+    beds = trim(NOUZHAT); whole = unary_union([stone, flat, bld, lawn, paths, pool, earth, beds]).buffer(.05)
+    if not beds.is_empty: near_by = whole.intersection(beds.buffer(40)); slit = near_by.buffer(3.5).buffer(-3.5).difference(whole); stone = unary_union([stone, slit.buffer(.06).difference(beds)]); whole = unary_union([whole, slit]).buffer(.05)      # narrow slits would keep a gap open
+    holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
+    if not beds.is_empty: gaps = [g for g in flatten(holes) if g.distance(beds) < .5]; lawn = unary_union([lawn, *[q for g in gaps for q in flatten(g.buffer(-2.5).buffer(1, join_style='mitre', mitre_limit=2)) if q.area > 40]])
+    stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth, beds.buffer(-.3)]))
     # villa districts: the yards round small houses, which nobody mapped, become gardens with a paved edge
     if sq.intersects(VILLAS):
         small = unary_union([b for b in B if 40 < b.area < 420]); big = unary_union([b for b in B if b.area >= 420])
