@@ -47,7 +47,7 @@ function tools(THREE, S, near) {
   const frame = (cx, cy, ang, y = 0) => { const co = Math.cos(ang), si = Math.sin(ang), at = (x, v) => [cx + x * co - v * si, cy + x * si + v * co]; return { at, ang, box: (bin, x0, x1, v0, v1, y0, y1, c) => { const [e, n] = at((x0 + x1) / 2, (v0 + v1) / 2); K.put(bin, K.box(x1 - x0, y1 - y0, v1 - v0), { x: e, y: y + y0, z: -n, ry: ang, c }); }, poly: l => l.map(q => at(...q)) }; };
   const finish = () => {
     for (const o of all) o.glaze(); const two = THREE.DoubleSide, over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
-    const skin = { wall: [S.mat({}, 'vec3(1.,.86,.64)*(.1+.34*exp(-max(y,0.)/7.))'), 1], roof: [S.mat({}, '.02')], dark: [S.mat({ roughness: .5, side: two }, 'vec3(1.,.9,.7)*.12'), 1], win: [S.mat({ roughness: .18, metalness: .25, ...over }, 'vec3(.7,.85,1.)*.25')], lit: [S.mat({ roughness: .2, metalness: .2, ...over }, 'vec3(18.,7.6,2.9)')], pave: [S.mat({ ...over }, 'vec3(1.,.85,.62)*.14')] };
+    const skin = { wall: [S.mat({}, 'vec3(1.,.8,.55)*(.025+.1*exp(-max(y,0.)/3.))'), 1], roof: [S.mat({}, '.02')], dark: [S.mat({ roughness: .5, side: two }, 'vec3(1.,.9,.7)*.12'), 1], win: [S.mat({ roughness: .18, metalness: .25, ...over }, 'vec3(.7,.85,1.)*.25')], lit: [S.mat({ roughness: .2, metalness: .2, ...over }, 'vec3(18.,7.6,2.9)')], pave: [S.mat({ ...over }, 'vec3(1.,.85,.62)*.14')] };
     for (const k of Object.keys(K.bins)) if (skin[k]) S.add(K.done(k), skin[k][0], k, skin[k][1]); S.update({});
   };
   return { K, all, walls, cap, slab, pane, block, frame, finish };
@@ -125,7 +125,7 @@ function ensias(THREE, S, near) {
   for (const d of [-1, 1]) { const [x, v] = E.at(d * .98, -1.5); K.put('brick', K.plate(arched(2, 3.7, 1), [arched(1.3, 3.25, .65)], .5, near ? 6 : 2), { x, y: .4, z: -v, ry: E.ang, c: 0xa9603f }); E.box('dark', d * .98 - .66, d * .98 + .66, -1.2, -1.05, 0, 2.7, 0x2c363b); }
   E.box('wall', -6.4, 6.4, -1, -.9, -.6, .55, 0x77736b); for (let i = 0; i < 4; i++) E.box('wall', -3.4 - i * .35, 3.4 + i * .35, -2.1 - i * .4, -.9, -.9, .05 - i * .16, 0x8b857a);
   if (near) { sign(THREE, S, E, -4.2, -.95, 8, 4, .95, -1, [['المدرسة الوطنية العليا', .3, .34, 1], ['للمعلوميات وتحليل النظم', .72, .34, 1]], { ink: '#b5312c' }); sign(THREE, S, E, 4.2, -.95, 8, 4, .95, -1, [['ECOLE NATIONALE SUPERIEURE', .3, .25], ["D'INFORMATIQUE ET D'ANALYSE DES SYSTEMES", .7, .18]], { ink: '#b5312c' }); }
-  S.add(K.done('brick'), S.mat({}, 'vec3(1.,.8,.55)*.5'), 'brick', 1);
+  S.add(K.done('brick'), S.mat({}, 'vec3(1.,.8,.55)*.1'), 'brick', 1);
   T.finish();
 }
 
@@ -144,7 +144,7 @@ function emi(THREE, S, near) {
   // the round hall in the garden, with a shallow cone and a lantern; the other lecture halls beside it
   const R = B['4716396']; T.block(R, { n: 2, f: 3.5, c: 0xf0ede5, bay: 2.3, rim: .5 }); K.put('roof', K.lathe([[16.6, 0], [4.2, 3.4], [4.2, 4.6], [0, 5.6]], near ? 36 : 14), { x: 67.3, y: R.top + .2, z: 28.95, c: 0xa9a59c });
   T.block(B['4716400'], { n: 1, f: 6, c: 0xe9dccb, roof: 0xb4533c, win: 'holes', bay: 4, w: 1.4, head: 2.6, rim: .5 }); T.block(B['4716401'], { n: 2, f: 3.5, c: 0xf0ede5 });
-  S.add(K.done('brick'), S.mat({}, 'vec3(1.,.8,.55)*(.12+.4*exp(-max(y,0.)/6.))'), 'brick', 1);
+  S.add(K.done('brick'), S.mat({}, 'vec3(1.,.8,.55)*(.04+.14*exp(-max(y,0.)/5.))'), 'brick', 1);
   T.finish();
 }
 
