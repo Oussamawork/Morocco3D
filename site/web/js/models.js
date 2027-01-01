@@ -76,6 +76,7 @@ export const LANDMARKS = [
   { id: 'airport', at: [-6.74818, 34.03644], h: 16 },
   { id: 'medersa', at: [-6.827233, 34.039942], h: 13 },
   { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
+  { id: 'moulayhassan', at: [-6.823835, 33.975845], h: 27 }, { id: 'almedina', at: [-6.84501, 34.005263], h: 22 },
   { id: 'arribat', at: [-6.8452, 34.0038], h: 23, also: ['Marriott', 'Arribat Mall'] },
 ];
 

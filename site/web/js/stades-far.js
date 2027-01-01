@@ -1,0 +1,33 @@
+// Moulay El Hassan Stadium (Hay Nahda) and Al Medina Stadium (Agdal), opened in 2025, from far away: white shells with their band of dark lozenges and an open roof. The detailed ones are in stades.js, fetched when someone comes near.
+// Frame: x along the pitch towards the north, z towards the east touchline, y up from the grass. Outlines and openings: OpenStreetMap (ODbL). Heights are read from photographs, good to about two metres.
+import { stage } from './hassan.js';
+import { ring, evenAngles, Mesher } from './stadium.js';
+import { toLocal } from './geo.js';
+const load = n => () => import('./stades.js').then(m => m[n]), PI = Math.PI;
+// a, b: half length and width of the shell, n: squareness, off: how far its middle lies from the pitch's; A, B, N: the opening; low: lower edge, mid, top; bays: lozenges
+export const HASSAN = { a: 85, b: 64, n: 4.6, off: 0, A: 61, B: 40, N: 9, low: 4, mid: 13.5, top: 27, lid: 24.6, foot: 8, bays: 42, arch: 6.5 };
+export const MEDINA = { a: 76.6, b: 77, n: 3.3, off: -6.8, A: 57, B: 40, N: 11, low: 4, mid: 11.5, top: 22, lid: 20, foot: 6, bays: 40, arch: 3 };
+// lower edge: lifted in a wide arch over the entrances on the long sides
+export const edge = (D, p) => D.low + D.arch * Math.exp(-((Math.cos(p) * 1.9) ** 2) * 1.6) * (Math.sin(p) < 0 ? 1 : .6);
+// a point of the shell: t 0 lower edge, 1 widest line, 2 top edge, 3 edge of the opening
+export function skin(D, p, t) { const k = (x, y, q) => x + (y - x) * q, at = (i, y) => { const v = ring(p, D.a - i, D.b - i, D.n, y); v[2] += D.off; return v; }, lo = edge(D, p); if (t <= 1) return at(D.foot * (1 - t) ** 1.25, k(lo, D.mid + (lo - D.low) * .3, t)); if (t <= 2) return at((t - 1) ** 1.8 * 7, k(D.mid + (lo - D.low) * .3, D.top, t - 1)); const q = t - 2, a = at(7 + 2 * q, D.top), b = ring(p, D.A, D.B, D.N, D.lid); return a.map((v, i) => i === 1 ? k(D.top, D.lid, q) + .9 * Math.sin(PI * Math.min(1, q * 1.6)) * (1 - q) : k(v, b[i], q)); }
+const spot = (at, turn, z, D, more) => ({ at, turn, z, h: D.top, ball: [115, 12], reach: 640, long: 60, sink: 0, ...more });
+const oval = (D, turn, g) => Array.from({ length: 28 }, (_, i) => { const v = ring(i / 28 * PI * 2, D.a + g, D.b + g, D.n, 0), x = v[0], z = v[2] + D.off; return [x * Math.cos(turn) + z * Math.sin(turn), x * Math.sin(turn) - z * Math.cos(turn)]; });
+const SPOTS = [['moulayhassan', [-6.823835, 33.975845], 1.7264, 88.2, HASSAN, { land: 16.9, face: 42, load: load('buildMoulayHassan') }], ['almedina', [-6.84501, 34.005263], 1.3179, 36.2, MEDINA, { land: 16.9, face: 350, load: load('buildAlMedina') }]];
+export const STADES = Object.fromEntries(SPOTS.map(([id, at, turn, z, D, m]) => [id, spot(at, turn, z, D, { ...m, build: (THREE, o) => far(THREE, D, o), pad: [{ z: z - .25, soft: 16, poly: oval(D, turn, 6) }], clear: [oval(D, turn, 3), ...(id === 'moulayhassan' ? [[[-95, 72], [-58, 72], [-40, -78], [-80, -90]]] : [])] })]));
+export const inStade = (x, y) => SPOTS.some(s => { s.o ||= toLocal(...s[1]); s.p ||= oval(s[4], s[2], 4); const e = x - s.o[0], n = y - s.o[1], P = s.p; if (Math.hypot(e, n) > 130) return false; let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > n) !== (P[j][1] > n) && e < (P[j][0] - P[i][0]) * (n - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; });
+// lozenges with a fold down the middle, white triangles between them
+export function shell(D, w, m) {
+  const ang = evenAngles(D.bays, D.a, D.b, D.n), W = [.93, .925, .91], G = [.57, .5, .41]; for (let i = 0; i < D.bays; i++) {
+    const a = ang[i], b = ang[i + 1], c = (a + b) / 2, d = (b + (ang[i + 2] ?? ang[1] + PI * 2)) / 2, s = (p, t) => skin(D, p, t), L = s(a, 1), R = s(b, 1), T = s(c, 1.88), B = s(c, .12), T2 = s(d, 1.88), B2 = s(d, .12);
+    m.tri(L, T, B, G); m.tri(T, R, B, G.map(v => v * 1.08)); w.tri(T, T2, R, W); w.tri(B, R, B2, W); w.quad(T, s(c, 2), s(d, 2), T2, W); w.quad(s(c, 0), B, B2, s(d, 0), W);
+    for (const [q, r] of [[2, 2.3], [2.3, 2.65], [2.65, 3]]) w.quad(s(c, q), s(c, r), s(d, r), s(d, q), W);
+  }
+}
+function far(THREE, D, { site = null } = {}) {
+  const S = stage(THREE, site), w = new Mesher(), m = new Mesher(), o = new Mesher(), n = 40; shell(D, w, m);
+  for (let i = 0; i < n; i++) { const p = i / n * PI * 2, q = (i + 1) / n * PI * 2, f = (k, y, d = D.off) => [p, q].map(u => { const v = ring(u, k ? D.a - k : 56, k ? D.b - k : 38, k ? D.n : 8, y); v[2] += k ? d : 0; return v; }), Q = (a, b, c) => o.quad(a[0], b[0], b[1], a[1], c); Q(f(13, -2), f(13, 12), [.28, .28, .27]); Q(f(0, 1), f(11, D.top - 5), [.5, .12, .1]); }
+  o.quad([-54, .1, -36], [-54, .1, 36], [54, .1, 36], [54, .1, -36], [.1, .27, .07]);
+  const two = { side: THREE.DoubleSide }; S.add(w.geo(THREE), S.mat(two, 'vec3(1.,.95,.86)*.45'), 'shell', 1); S.add(m.geo(THREE), S.mat(two, 'vec3(1.,.9,.72)*.4'), 'mesh', 1); S.add(o.geo(THREE), S.mat(two, 'vec3(1.,.9,.7)*.5'), 'bowl');
+  S.update({}); return { group: S.g, update: S.update };
+}
