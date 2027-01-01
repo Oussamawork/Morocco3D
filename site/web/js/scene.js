@@ -41,7 +41,7 @@ export class CityLayer {
     this.r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false;
     this.key = new THREE.DirectionalLight(0xffffff, 2); this.sky = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a60, 1.2); this.sky.position.set(0, 0, 1);
     this.scene.add(this.key, this.key.target, this.sky);
-    this.city = new City(this.q); this.city.marks = () => this.closeups?.length; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
+    this.city = new City(this.q); this.city.marks = () => this.closeups?.length + (this.nightly?.lanes ? .5 : 0); this.city.ways = () => this.nightly?.lanes && [...this.nightly.lanes.map(l => [l.p, 2.4]), ...(this.roads || []).map(r => [r.path.p, 6])]; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
     this.vehicles();
     this.landmarks();
     this.sunDisc();
@@ -116,7 +116,7 @@ export class CityLayer {
     }
   }
   heritage(walls, mins, decks) {
-    this.wallData = walls;
+    this.wallData = walls; this.minData = mins;
     const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
     const m6 = decks.filter(d => d.k === 'motorway' && Math.abs(d.p[0][0] + 6.7597) < 4e-4 && d.p[0][1] > 33.93 && d.p[0][1] < 33.945); const prof = m6[0] ? [...m6[0].p].sort((a, b) => a[1] - b[1]) : null;
     still(cableBridge(t => { if (!prof) return 90; const la = 33.93354 + t * .00862; let i = 0; while (i < prof.length - 2 && prof[i + 1][1] < la) i++; const a = prof[i], b = prof[i + 1]; return mix(a[2], b[2], clamp((la - a[1]) / (b[1] - a[1] || 1), 0, 1)); }));
@@ -209,7 +209,7 @@ export class CityLayer {
     D.set(Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)); this.key.position.copy(D).multiplyScalar(1000);
     this.key.color.setRGB(1, mix(.96, .62, low), mix(.9, .36, low)); this.key.intensity = mix(2.7, .12, night) * mix(1, .5, cloud); this.sky.intensity = mix(1.55, .28, night); this.sky.color.setRGB(mix(mix(.86, 1, low), .35, night), mix(mix(.92, .78, low), .45, night), mix(mix(1, .62, low), .85, night)); this.sky.groundColor.setRGB(mix(.62, .1, night), mix(.54, .1, night), mix(.42, .16, night));
     { const hr = secOfDay(state.ms) / 3600, late = hr < 5.5 ? .07 : hr < 7.5 ? .3 : hr > 23 ? .22 : hr > 21.5 ? .4 : .52; U.sun.value.copy(D); if (sun.alt < 0) U.sun.value.set(.3, -.4, .866); const k = this.key.color, a = mix(mix(.86, .62, cloud) * mix(1, .92, low), .05, night); U.sunc.value.setRGB(k.r * a, k.g * a, k.b * a); U.skyc.value.setRGB(mix(mix(.50, .52, low), .10, night), mix(mix(.58, .47, low), .13, night), mix(mix(.70, .52, low), .24, night)); U.gnd.value.setRGB(mix(.44, .085, night), mix(.40, .085, night), mix(.35, .13, night)); if (cloud > .5) for (const c of [U.skyc.value, U.gnd.value]) c.multiplyScalar(1 + (cloud - .5) * .3 * day);
-      U.haze.value.setRGB(mix(mix(mix(.80, .80, cloud), .95, low), .055, night), mix(mix(mix(.88, .83, cloud), .72, low), .10, night), mix(mix(mix(.94, .86, cloud), .56, low), .20, night)); U.far.value = mix(15000, 11000, cloud); U.night.value = night; U.lit.value = late;
+      U.haze.value.setRGB(mix(mix(mix(.80, .80, cloud), .95, low), .055, night), mix(mix(mix(.88, .83, cloud), .72, low), .10, night), mix(mix(mix(.94, .86, cloud), .56, low), .20, night)); U.far.value = mix(15000, 11000, cloud); U.night.value = night; U.lit.value = late; U.shops.value = hr < 6.5 ? .04 : hr < 21 ? .85 : hr < 23 ? .85 - (hr - 21) * .36 : .08;
       U.shade.value = .50 * smooth(1.5, 8, sun.alt) * (1 - cloud * .72); const t = 1 / Math.tan(Math.max(sun.alt, 7) * Math.PI / 180); U.slope.value.set(-Math.sin(a0) * t, -Math.cos(a0) * t); }
     for (const m of glow) m.emissiveIntensity = night * m.userData.k;
     for (const m of [this.tram, this.train, this.plane]) m.material.emissiveIntensity = mix(.12, .32, night); this.car.material.emissiveIntensity = mix(.05, .06, night);
@@ -228,8 +228,11 @@ export class CityLayer {
     for (const p of [this.lamps, this.beams]) if (p) p.material.uniforms.mpp.value = state.mpp / this.map.getPixelRatio();
     this.near();
     this.update(state.ms);
+    if (this.ready && !this.nights && (state.night > .05 || this.map.getZoom() > 16.4 && window.rabat?.ready)) { this.nights = true; import('./night.js').then(m => { this.nightly = new m.Night(this); }).catch(e => { console.warn('night', e.message); setTimeout(() => { this.nights = false; }, 15000); }); }
+    this.nightly?.update(state.night);
     this.r.resetState(); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); this.r.render(this.scene, this.camera); this.r.resetState();
   }
+  middle() { const c = this.map.getCenter(); return toLocal(c.lng, c.lat); }
   ray(px, py) { const c = this.map.getCanvas(), inv = this.camera.projectionMatrixInverse, f = z => { const v = new THREE.Vector4(px / c.clientWidth * 2 - 1, 1 - py / c.clientHeight * 2, z, 1).applyMatrix4(inv); return new THREE.Vector3(v.x / v.w, v.y / v.w, v.z / v.w); }; const a = f(-1), b = f(1); return [a, b.sub(a).normalize()]; }
   project(x, y, z, out) {                                       // local metres -> css pixels
     const c = this.map.getCanvas(), v = new THREE.Vector4(x, y, z, 1).applyMatrix4(this.camera.projectionMatrix); if (v.w <= 0) return null;
