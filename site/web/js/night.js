@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { U, LIGHT } from './city.js';
 import { grab, net } from './packs.js';
+import { policeLamps } from './police-far.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
 const N = 7;                                                         // numbers per lamp: x, y, z of the head, direction from the pole to the road, kind, white or warm
@@ -16,7 +17,7 @@ const able = gl => gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 
 export class Night {
   constructor(city) {
-    this.c = city; this.own = new Map(); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
+    this.c = city; this.own = new Map([['police', policeLamps()]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
     this.weak = city.q.light || city.q.lod < .5; this.able = !!able(city.r.getContext());
     this.heads(); this.poles(); this.maps(); this.floor(); this.build(); this.small();
   }

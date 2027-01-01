@@ -1,6 +1,6 @@
 // Buildings: walls are GPU-expanded from edges, windows are drawn in the shader, roofs carry the photo.
 import * as THREE from 'three';
-import { tileData, tileBitmap, hasTile } from './packs.js';
+import { tileData, tileBitmap, hasTile, grab } from './packs.js';
 import { ORIGIN, SHRINK, clamp } from './geo.js';
 
 const GRID = 4, Z = 14, WORLD = 6378137 * Math.PI * 2, SIDE = WORLD / 2 ** Z * SHRINK;
@@ -148,6 +148,13 @@ const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE
 // middle of an outline and the direction of its longest side
 const heart = (V, v, n) => { let A = 0, x = 0, y = 0, l = 0, d = 0; const ox = V[v * 2], oy = V[v * 2 + 1]; for (let i = 0; i < n; i++) { const a = (v + i) * 2, b = (v + (i + 1) % n) * 2, px = V[a] - ox, py = V[a + 1] - oy, qx = V[b] - ox, qy = V[b + 1] - oy, c = px * qy - qx * py, m = Math.hypot(qx - px, qy - py); A += c; x += c * (px + qx) / 3; y += c * (py + qy) / 3; if (m > l) { l = m; d = Math.atan2(qy - py, qx - px); } } return A ? [ox + x / A, oy + y / A, d * 1000, A / 200] : [ox, oy, 0, 0]; };
 
+// houses for the gaps in the medina, made by build/medina.py from the photo: [kind, ground, height] and one ring each
+const MORE = ['14/7880/6543', '14/7881/6543']; let more;
+async function infill(id) {
+  more ||= grab('guide/medina.txt').then(r => r.text()).then(s => { const [ids, data] = s.trim().split('\n'), b = Uint8Array.from(atob(data), c => c.charCodeAt(0)), out = {}; let i = 0; const get = () => { let n = 0, s = 0, v; do { v = b[i++]; n |= (v & 127) << s; s += 7; } while (v > 127); return n & 1 ? -(n + 1) / 2 : n / 2; };
+    for (const k of ids.split(' ')) { const B = [], R = [], V = []; for (let n = get(); n--;) { B.push(1, 4, get(), get(), 4); const m = get(); R.push(m); let x = 0, y = 0; for (let j = 0; j < m; j++) V.push(x += get(), y += get()); } out[k] = { B, R, V }; } return out; }).catch(() => { more = null; return {}; });
+  return (await more)[id];
+}
 export class City {
   constructor(quality) {
     this.q = quality; this.root = new THREE.Group(); this.tiles = new Map(); this.busy = 0; this.visible = true; this.shadows = true;
@@ -163,9 +170,9 @@ export class City {
     for (const [d, id, x, y] of want) { const t = this.tiles.get(id); if (t) t.d = d; else if (this.busy < 3) { this.busy++; const e = { d }; this.tiles.set(id, e); this.build(e, id, x, y).catch(() => this.tiles.delete(id)).finally(() => { this.busy--; }); } }
     for (const [id, t] of this.tiles) {
       if (!t.g) continue; const inn = t.d < R && frustum.intersectsSphere(t.sphere); t.g.visible = inn; if (t.d > R * 1.6) { this.drop(t); this.tiles.delete(id); continue; } if (!inn) continue;
-      const k = this.q.lod, sun = this.shadows && U.shade.value > .03; for (const e of t.parts) {
+      const k = this.q.lod, far = k < .5 ? .6 : Math.max(.85, k), sun = this.shadows && U.shade.value > .03; for (const e of t.parts) {
         const d = Math.hypot(Math.max(0, Math.abs(e.x - eye.x) - SIDE / GRID / 2), Math.max(0, Math.abs(e.y - eye.y) - SIDE / GRID / 2), Math.max(0, eye.z - 60)), on = d < R && frustum.intersectsSphere(e.ball); e.wall.visible = e.roof.visible = on; e.sw.visible = e.sr.visible = on && sun && d < 2600 * k; e.bw.visible = e.br.visible = on && e.loft && d < 1300 * k; if (!on) continue;
-        const f = d < 1500 * k ? 1 : d < 3000 * k ? .62 : d < 5000 * k ? .3 : .13, b = e.a + Math.max(1, Math.floor((e.b - e.a) * f)); e.wall.geometry.instanceCount = t.cw[b] - t.cw[e.a]; for (const q of [e.roof, e.sr]) q.geometry.setDrawRange(t.cr[e.a], t.cr[b] - t.cr[e.a]);
+        const f = d < 2600 * far ? 1 : d < 4000 * far ? .7 : d < 6000 * far ? .4 : .18, b = e.a + Math.max(1, Math.floor((e.b - e.a) * f)); e.wall.geometry.instanceCount = t.cw[b] - t.cw[e.a]; for (const q of [e.roof, e.sr]) q.geometry.setDrawRange(t.cr[e.a], t.cr[b] - t.cr[e.a]);
       }
       const lv = 15; if ((t.lv || 0) < lv && !t.loading && this.busy < 4) { t.loading = true; this.photo(t, id, lv).finally(() => { t.loading = false; }); }
     }
@@ -179,13 +186,15 @@ export class City {
   drop(t) { this.root.remove(t.g); for (const e of t.parts) for (const k of ['wall', 'roof', 'sr', 'bw', 'br']) e[k].geometry.dispose(); for (const k of ['wall', 'roof', 'sw', 'sr']) t.mat[k].dispose(); t.uni.photo.value?.dispose(); t.g = null; }
 
   async build(t, id, tx, ty) {
-    const buf = await tileData('b3', id); if (!buf) throw 0; const D = new DataView(buf), [nB, nQ, nV, nJ] = [0, 4, 8, 12].map(i => D.getUint32(i, true)), org = [D.getFloat32(20, true), D.getFloat32(24, true)];
+    const [buf, extra] = await Promise.all([tileData('b3', id), MORE.includes(id) ? infill(id) : null]); if (!buf) throw 0; const D = new DataView(buf); let [nB, nQ, nV, nJ] = [0, 4, 8, 12].map(i => D.getUint32(i, true)); const org = [D.getFloat32(20, true), D.getFloat32(24, true)];
     let p = 28, B = new Int16Array(buf, p, nB * 5); p += nB * 10; let Rr = new Uint16Array(buf, p, nQ); p += nQ * 2; let V = new Int16Array(buf, p, nV * 2); p += nV * 4; let names = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, p, nJ)));
+    if (extra) { const join = (a, b) => { const r = new a.constructor(a.length + b.length); r.set(a); r.set(b, a.length); return r; }; B = join(B, extra.B); Rr = join(Rr, extra.R); V = join(V, extra.V); nB += extra.R.length; nQ += extra.R.length; nV += extra.V.length / 2; }
     // buildings in order of a grid of squares, largest first in each, so that only the squares in the picture are drawn
     const starts = new Uint32Array(GRID * GRID + 1); { const at = i => clamp(Math.floor((i * .1 / SIDE + .5) * GRID), 0, GRID - 1), list = []; let q = 0, v = 0; for (let b = 0; b < nB; b++) { const n = B[b * 5]; let m = 0; for (let r = 0; r < n; r++) m += Rr[q + r]; list.push([at(V[v * 2 + 1]) * GRID + at(V[v * 2]), b, q, n, v, m]); q += n; v += m; } list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       const B2 = new Int16Array(nB * 5), R2 = new Uint16Array(nQ), V2 = new Int16Array(nV * 2), N2 = {}; q = v = 0; list.forEach(([c, b, q0, n, v0, m], i) => { starts[c + 1]++; B2.set(B.subarray(b * 5, b * 5 + 5), i * 5); R2.set(Rr.subarray(q0, q0 + n), q); V2.set(V.subarray(v0 * 2, (v0 + m) * 2), v * 2); if (names[b]) N2[i] = names[b]; q += n; v += m; }); for (let i = 0; i < GRID * GRID; i++) starts[i + 1] += starts[i]; B = B2; Rr = R2; V = V2; names = N2; }
     const edge = new Int16Array(nV * 4), lift = new Int16Array(nV * 2), tone = new Uint8Array(nV * 4), info = new Uint8Array(nV * 2), spot = [], low = [], mid = [], idx = [], cw = new Uint32Array(nB + 1), cr = new Uint32Array(nB + 1), bx = [], offs = new Uint32Array(nB + 1); let q = 0, v = 0, e = 0, clock = performance.now();
     for (let b = 0; b < nB; b++) {
+      if (B[b * 5 + 1] === 2 && B[b * 5 + 3] > 220 && Rr[q] < 7) { const r = Array.from({ length: Rr[q] }, (_, i) => [V[(v + i) * 2], V[(v + i) * 2 + 1]]); if (Math.abs(r.reduce((s, p, i) => { const n = r[(i + 1) % r.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) < 24000) B[b * 5 + 3] = 0; }   // a minaret: the one from monuments.js stands here
       const [rings, kind, z, h, src] = B.subarray(b * 5, b * 5 + 5), seed = (Math.sin((V[v * 2] + org[0]) * 12.9898 + (V[v * 2 + 1] + org[1]) * 78.233) * 43758.5453 % 1 + 1) % 1, M4 = heart(V, v, Rr[q]), st = styleOf(kind, V[v * 2] / 10 + org[0], V[v * 2 + 1] / 10 + org[1], h / 10, M4[3], seed), pal = st === 5 ? TOWER : PAINTS[st], c = kind === 5 ? [205, 205, 200] : kind === 2 ? [246, 243, 234] : pal[(seed * 7.3 % 1) * pal.length | 0]; offs[b] = v;
       const all = []; for (let r = 0; r < rings; r++) { const n = Rr[q++], ring = []; for (let i = 0; i < n; i++) { const a = (v + i) * 2, d = (v + (i + 1) % n) * 2; edge.set([V[a], V[a + 1], V[d], V[d + 1]], e * 4); lift[e * 2] = z; lift[e * 2 + 1] = h; tone.set([c[0], c[1], c[2], seed * 255], e * 4); info[e * 2] = kind; info[e * 2 + 1] = st + (r ? 8 : 0); e++; ring.push(new THREE.Vector2(V[a], V[a + 1])); } all.push(ring); v += n; }
       const s0 = spot.length / 4, top = z + h - (h > 40 ? 8 : 0); for (const r of all) for (const a of r) { spot.push(a.x, a.y, top, seed * 100); low.push(z, 0); mid.push(M4[0], M4[1], kind === 4 && M4[3] > 330 ? 12 : kind, M4[2]); } const tri = THREE.ShapeUtils.triangulateShape(all[0], all.slice(1)); for (const f of tri) idx.push(s0 + f[0], s0 + f[1], s0 + f[2]); cw[b + 1] = e; cr[b + 1] = idx.length;
@@ -210,7 +219,7 @@ export class City {
   hit(o, d) {
     let best = null; if (d.z >= -.01) return null; const t1 = Math.min(9000, (o.z + 5) / -d.z), t0 = Math.max(0, (o.z - 260) / -d.z); const list = [...this.tiles.values()].filter(t => t.g?.visible);
     for (const t of list) { const { B, V, Rr, offs, names } = t.pick; let q = 0; for (let b = 0; b < t.n; b++) { const [rings, kind, z, h, src] = B.subarray(b * 5, b * 5 + 5), q0 = q; q += rings; const n = Rr[q0], v = offs[b], top = (z + h) / 10, bot = z / 10, ta = clamp((o.z - top) / -d.z, t0, t1), tb = clamp((o.z - bot) / -d.z, t0, t1); if (best && ta > best.t) continue; const x0 = V[v * 2] / 10 + t.org[0], y0 = V[v * 2 + 1] / 10 + t.org[1]; if (Math.abs(o.x + d.x * ta - x0) > 260 + (tb - ta) || Math.abs(o.y + d.y * ta - y0) > 260 + (tb - ta)) continue;
-        for (let s = ta; s <= tb + .5; s += 1.2) { const x = (o.x + d.x * s - t.org[0]) * 10, y = (o.y + d.y * s - t.org[1]) * 10; let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = V[(v + i) * 2], yi = V[(v + i) * 2 + 1], xj = V[(v + j) * 2], yj = V[(v + j) * 2 + 1]; if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } if (c) { if (!best || s < best.t) best = { t: s, h: h / 10, src: 'ogeo'[src], name: names[b], kind }; break; } } } }
+        for (let s = ta; s <= tb + .5; s += 1.2) { const x = (o.x + d.x * s - t.org[0]) * 10, y = (o.y + d.y * s - t.org[1]) * 10; let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = V[(v + i) * 2], yi = V[(v + i) * 2 + 1], xj = V[(v + j) * 2], yj = V[(v + j) * 2 + 1]; if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } if (c) { if (!best || s < best.t) best = { t: s, h: h / 10, src: 'ogeom'[src], name: names[b], kind }; break; } } } }
     return best;
   }
 }
