@@ -23,7 +23,7 @@ let W = null;
 export async function enter(app, at, bearing) {
   if (W) return W; const { map, city } = app; if (!$('walkcss')) { const s = document.createElement('style'); s.id = 'walkcss'; s.textContent = CSS; document.head.append(s); }
   const say = SAY[getLang()] || SAY.en, c = at || map.getCenter().toArray(), streets = await city.lowDown(); const [x, y] = toLocal(...c); await streets?.under(x, y);
-  W = { on: false, x, y, z: 0, b: bearing ?? map.getBearing(), p: 88, keys: new Set(), stick: null, vx: 0, vy: 0, streets, city, map, app, say, grids: new Map(), named: 0, saved: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } };
+  W = { goal: [x, y], x, y, z: 0, b: bearing ?? map.getBearing(), p: 88, keys: new Set(), stick: null, vx: 0, vy: 0, streets, city, map, app, say, grids: new Map(), named: 0, saved: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } };
   const w = W; for (const h of HANDLERS) { w[h] = map[h].isEnabled(); map[h].disable(); } map.stop(); overlay(w);
   w.fov = map.getVerticalFieldOfView?.() ?? 36.87; w.max = [map.getMaxZoom(), map.getMaxPitch()]; map.setMaxPitch(120); map.setMaxZoom(25); map.setCenterClampedToGround(false); w.labels = LAB.map(l => [l, map.getLayoutProperty(l, 'visibility') || 'visible']); for (const l of LAB) map.setLayoutProperty(l, 'visibility', 'none');
   const e = city.eye; w.from = { x: e.x, y: e.y, z: e.z, b: w.saved.bearing, p: w.saved.pitch, f: w.fov }; app.walking = true; map.triggerRepaint();
@@ -106,6 +106,7 @@ const free = (w, G, x, y, r = BODY) => { for (const s of around(G, x, y)) if (re
 const reach = ([a, b, c, d], x, y) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1), px = x - a - u * t, py = y - b - v * t; return [Math.hypot(px, py), px, py]; };
 // the closest open spot, on a pavement or lane if there is one
 function settle(w) {
+  [w.x, w.y] = w.goal;
   const G = grids(w), ok = (x, y, any) => { const s = w.streets?.surface(x, y); return (any || s && [2, 4, 5].includes(s.kind)) && free(w, G, x, y, .7) && !inside(w, x, y) && (s || earth(x, y) > .8); };
   for (const any of [false, true]) for (let r = 0; r < (any ? 140 : 70); r += r < 12 ? 1.5 : 4) for (let i = 0, n = Math.max(1, Math.ceil(r * 1.6)); i < n; i++) { const a = w.b * RAD + i / n * Math.PI * 2, x = w.x + Math.sin(a) * r, y = w.y + Math.cos(a) * r; if (ok(x, y, any)) { w.x = x; w.y = y; return; } }
 }
@@ -151,3 +152,5 @@ export function sees(x, y) {
 // for test/walk.cjs: turn or be put somewhere, and ask whether you stand inside a house
 export const turn = (b, x = W?.x, y = W?.y) => { if (W) Object.assign(W, { b, x, y, loose: false }); };
 export const stuck = () => !!W && inside(W, W.x, W.y);
+// how close the next wall is
+export const clear = () => { let d = 9; for (const s of around(grids(W), W.x, W.y)) d = Math.min(d, reach(s, W.x, W.y)[0]); return d; };
