@@ -1,6 +1,6 @@
 import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
 import { initPacks, grab } from './packs.js';
-import { askFirst } from './first.js';
+import { askFirst, askPlace } from './first.js';
 import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
 import { CityLayer, state, show, live } from './scene.js';
 import { sharpen } from './photo.js';
@@ -55,6 +55,7 @@ async function start() {
   requestAnimationFrame(frame);
   await firstView(map, city);
   progress(100); ready = true; tallyReady(); $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);
+  const go = map.flyTo; map.flyTo = function (o, ...a) { try { askPlace(city, o); } catch (e) { console.warn('ahead', e.message); } return go.call(this, o, ...a); };
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); const now = { map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }; startShare(now); const broke = remember(() => new URL(makeLink(now)).hash); if (broke) say(broke, null, 9000); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
@@ -79,15 +80,23 @@ function openLink(l, first) {
 let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null, touched = 0, half = 1, skip = false, paint = null;
 // A phone that draws 60 pictures a second all the time gets hot, and a hot phone slows itself down. While nobody moves the map, every second picture is enough for the sea and the traffic.
 for (const e of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, () => { touched = performance.now(); }, { passive: true, capture: true });
-const resting = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && !city.prep.waiting && now - touched > 2000 && now - city.prep.moved > 2000;
+const calmly = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && now - city.prep.moved > 2000, resting = now => calmly(now) && !city.prep.waiting && now - touched > 2000;
+// While the map stands still, a phone draws finer: thin things such as fences and lamp posts no longer break up. At half as many pictures a second, 2 instead of 1.5 points is no more work than moving. A finger on the map brings the usual size back before it moves.
+let fine = false, tooMuch = false, held = 0; for (const e of ['touchstart', 'pointerdown', 'wheel']) addEventListener(e, x => { if (x.target.closest?.('#map')) held = performance.now(); }, { passive: true, capture: true });
+const points = v => { map.setPixelRatio(v); map.redraw(); };   // drawn again at once: a canvas that changes its size is empty
+function finer(now) {
+  if (!sharp || light || steps || tooMuch) { if (fine && sharp && !steps) { fine = false; points(sharp); } return; }
+  const on = fine ? calmly(now) && now - held > 2000 : resting(now) && now - held > 2000 && now - city.prep.moved > 2500; if (on !== fine) { fine = on; points(fine ? Math.max(sharp, Math.min(devicePixelRatio, 2)) : sharp); }
+}
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
-  half = resting(now) ? 2 : 1; if (half === 2 && (skip = !skip)) return;
+  finer(now); half = resting(now) ? 2 : 1; if (half === 2 && (skip = !skip)) return;
   // step down on slower devices. One long frame, such as a building being put together, counts for little, and when the map runs easily again it gets its quality back
   if (ready && prev && city.ready) {
     const d = (now - prev) / half; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
     const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
-    if (by) { steps += by; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
+    if (fine && slow > 24) tooMuch = true;   // too much for this phone: stay with the usual size
+    if (by) { steps += by; fine = false; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
   } prev = now;
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
