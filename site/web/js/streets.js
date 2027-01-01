@@ -7,6 +7,8 @@ import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
 import { gareSite, inGare } from './gare-far.js';
 import { kamraSite, inKamra } from './kamra-far.js';
+import { zooSite } from './zoo-far.js';
+import { nouzhatSite } from './nouzhat-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 
@@ -33,8 +35,8 @@ export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   // the same for outlines of other sites that bring their own ground
-  hole = P => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<460.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}) return true; p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  hole = (P, r = 460) => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<${r}.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(zooSite(), 760)}||${hole(nouzhatSite())}) return true; p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)

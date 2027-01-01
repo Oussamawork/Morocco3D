@@ -37,6 +37,7 @@ export const GUIDE = {
   marina: { cat: 'outdoors', open: 'always', fee: 0 },
   beach: { cat: 'outdoors', open: 'always', fee: 0 },
   essais: { cat: 'outdoors', note: { en: 'Check opening times before you go.', fr: "Vérifiez les horaires avant d'y aller.", ar: 'تحقق من أوقات الفتح قبل الذهاب.' } },
+  nouzhat: { cat: 'outdoors', fee: 0, note: { en: 'A public garden with a swan pond and a play area. Opening hours are not confirmed.', fr: "Jardin public avec un bassin aux cygnes et une aire de jeux. Horaires non confirmés.", ar: 'حديقة عمومية فيها بركة للبجع وفضاء للعب الأطفال. أوقات الفتح غير مؤكدة.' } },
   zoo: { cat: 'outdoors', at: [-6.89717, 33.95173], open: ['10:00', '16:30'], fee: 70, note: { en: 'Open until 17:30 from March to October.', fr: "Jusqu'à 17:30 de mars à octobre.", ar: 'إلى 17:30 من مارس إلى أكتوبر.' }, src: 'https://www.visitrabat.com/?p=2481' },
   tower: { cat: 'modern', note: { en: 'Seen best from the river bank. Visiting hours are not confirmed.', fr: "À voir depuis les berges. Pas d'horaires de visite confirmés.", ar: 'أجمل منظر من ضفة النهر. لا أوقات زيارة مؤكدة.' } },
   theatre: { cat: 'modern', note: { en: 'Open for shows; check the programme.', fr: 'Ouvert lors des spectacles ; consultez le programme.', ar: 'يفتح للعروض، راجع البرنامج.' } },
