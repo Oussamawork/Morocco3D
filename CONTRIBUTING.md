@@ -42,7 +42,7 @@ The sharp aerial photo you see close to the ground on the live site is missing l
 
 ## Send it
 
-Work on your own branch, never on the default branch `claude/project-thread-fzsvob`: releases are made from it.
+Work on your own branch, never on `main`: whatever is merged there goes live on rabat3d.com by itself.
 
 ```
 git add -A
@@ -50,4 +50,4 @@ git commit -m "What changed, in a few words"
 git push -u origin design/my-idea
 ```
 
-Then open a pull request on GitHub into `claude/project-thread-fzsvob`, with pictures of the old and the new look on a computer and on a phone. A draft pull request is fine for an early idea. It goes live only after it has been reviewed, tested and published.
+Then open a pull request on GitHub into `main`, with pictures of the old and the new look on a computer and on a phone. A draft pull request is fine for an early idea. GitHub builds and checks every pull request by itself and keeps pictures of the map on a computer and on a phone (Checks, Short check, Artifacts). Oussama decides about the merge, and the merge puts it live.

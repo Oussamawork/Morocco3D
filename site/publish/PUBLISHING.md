@@ -1,26 +1,48 @@
-# Publishing a release
+# Publishing
 
-Release 34 is live (commit `3d6d699`, 1,073 files). One person or session publishes, so that two releases never cross.
+**A merge into `main` goes live on rabat3d.com by itself.** The workflow is `.github/workflows/live.yml`; its runs are under Actions on GitHub.
 
-The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is kept out of this repository on purpose. Publishing needs a copy: `python3 build/mapdata.py restore BACKUP.tar`, then the newest trees, which are part of the release packs in `live/` of earlier commits.
+1. Open a pull request into `main`. As a draft it gets the short check (build, then the map on a computer and on a phone, with pictures to download). Once it is ready for review, all checks run too. Work in a draft until you are done: every push to a ready pull request starts them again, and GitHub's free minutes for a private repository are limited.
+2. Merge when both are green. For conflicts: `publish/merge/words.py`, then `publish/merge/pick.py`. If both sides changed streets: `publish/merge/streets-index.py`.
+3. The merge is built and checked once more, then `publish/deploy.mjs` sends what differs from the live site and reads the site back. If that is not right, it puts the version from before back and the run turns red. Releases wait for each other; when several wait, only the newest runs, and it holds them all.
 
-## Steps, in the folder `site`
-
-1. Merge the change into the default branch. For conflicts: `publish/merge/words.py`, then `publish/merge/pick.py`. If both sides changed streets: `publish/merge/streets-index.py`.
-2. `bash publish/checks.sh`, about 15 minutes. Expected: func 45, desktop 37, phone 18, arabic 2, share 30, tour 29, walk-consuls 6, walk-stadium 6, walk-hassan 7, planes-desktop 21, planes-phone 21, turn 22, people 15, back 8, drag 4, noise 7. A single failure on a busy machine may be the machine: run that check again alone. New checks raise these numbers, so change them here.
-3. `bash publish/checks.sh /tmp/rabat-checks node publish/roam.cjs http://localhost:8080/`: a round of 12 places without `ERR` lines, and two pictures to look at.
-4. `node build/bundle.mjs` packs what differs from `live/manifest.txt` into `live/release-1.txt` and so on, and prints the list of fingerprints. Commit as "Pack release N" and push.
-5. Fill in COMMIT, SHAS and BASE in `publish/upload.js` and run it with the `execute` tool of Cloudflare's connector. BASE is the number of files live now; the script stops if it is another number. Afterwards `files` is what bundle.mjs counted, and `bindings` holds all five: ACCESS_KEY, ASSETS, BUILD, COUNTS, ESRI_KEY.
-6. `bash publish/record.sh`, before anything new is merged. Change the first line of this page too.
-7. Open the site and look at the places that changed.
+What is live: the last green run of "Publish on rabat3d.com". The live Worker also carries the commit in the first line of its `manifest.txt`.
 
 ## Going back
 
-Not tried yet. Check out the older release, restore the map data, leave `live/manifest.txt` as it is now, and publish it as a new release. Files that did not exist then go into DROP.
+On GitHub, open the merged pull request, press Revert and merge the new pull request: the older state goes live like any other change. In a hurry: Cloudflare, Workers, `rabat-live`, Deployments, roll back to the version before. Then revert on GitHub too, otherwise the next merge brings the fault back.
+
+## Changed map data
+
+The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is kept out of this repository on purpose; only `web/packs/heads.json` is in it. The workflow leaves those files on the live site as they are. If a change needs new ones, such as `data/trees`:
+
+1. `python3 build/mapdata.py list web` rewrites `build/mapdata.txt`. Commit that with the change. From then on the workflow refuses to publish until the files are live.
+2. Send them first, from the computer that has all map data: `bash publish/build.sh`, then `node publish/deploy.mjs dist --map-data` with the two Cloudflare values below in the environment (add `--plan` to see what would change). This publishes that whole working copy, so do it from the finished pull request, right before the merge.
+
+## Keys
+
+The workflow needs two secrets in GitHub, in the environment `live`, or as repository secrets where environments are not available:
+
+- `CLOUDFLARE_API_TOKEN`: an account API token for the Worker `rabat-live` alone, role Editor. Nothing else: no zones, no database.
+- `CLOUDFLARE_ACCOUNT_ID`
+
+Only the job that publishes gets them. The keys of the site itself stay in Cloudflare; `keep_bindings` keeps them without reading them. To replace the token, roll it in Cloudflare and save the new one in GitHub.
+
+## By hand, only while the workflow is down
+
+First switch the workflow off (Actions, Live, the "..." menu, Disable workflow). In the folder `site`:
+
+1. Merge the change into `main`. For conflicts: `publish/merge/words.py`, then `publish/merge/pick.py`. If both sides changed streets: `publish/merge/streets-index.py`.
+2. `bash publish/checks.sh`, about 15 minutes. The expected numbers are in `publish/expected.txt`; `bash publish/expected.sh` compares them. A single failure on a busy machine may be the machine: run that check again alone.
+3. `bash publish/checks.sh /tmp/rabat-checks node publish/roam.cjs http://localhost:8080/`: a round of 12 places without `ERR` lines, and two pictures to look at.
+4. `node build/bundle.mjs` packs what differs from `live/manifest.txt` into `live/release-1.txt` and so on, and prints the list of fingerprints. Commit as "Pack release N" and push.
+5. Fill in COMMIT, SHAS and BASE in `publish/upload.js` and run it with the `execute` tool of Cloudflare's connector. BASE is the number of files live now; the script stops if it is another number. Afterwards `files` is what bundle.mjs counted, and `bindings` holds all five: ACCESS_KEY, ASSETS, BUILD, COUNTS, ESRI_KEY.
+6. `bash publish/record.sh`, before anything new is merged.
+7. Open the site and look at the places that changed.
 
 ## Rules
 
 - This repository may be public or private, so treat it as public. Keys, tokens, account names and mail addresses never go in. The secrets live only in Cloudflare; `keep_bindings` keeps them without reading them.
 - `/api/photo` answers with the key of the photo service: never print it, save it or put it in a picture.
 - The live site works with a private repository: the walking network (`web/guide/walk.bin`) ships with it since release 34. `publish/upload.js` does not: it reads the release packs from the public address of the repository, so it needs the repository to be public for those few minutes.
-- A file type that `build/bundle.mjs` does not list is never published. Add it there.
+- A file type that `publish/deploy.mjs` does not know stops the release. Add it there. (`build/bundle.mjs`, for publishing by hand, leaves it out without a word.)
