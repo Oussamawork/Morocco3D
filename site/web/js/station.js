@@ -3,6 +3,7 @@
 // The outline is from OpenStreetMap. Heights and rib spacing are measured in four photographs of January and February 2026 (Commons, CC0), so they are good to about a metre.
 // A night view from the tram square gives the back: the side vaults are about 20 bays long, the high one stops four bays earlier under a second arch, and a block of several floors closes the row.
 // Not visible in them and therefore assumed: the side towards Rue Zahla (mirrored), the roof and the rear of that block, everything inside, and the canopies on the open platform.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 
@@ -120,7 +121,7 @@ export function buildStation(THREE, { near = true, site = null } = {}) {
 
   // --- on the roof and in front: the flag and the old street lamps
   if (near) {
-    bx('dark', 47, 47.12, -5.06, -4.94, 16, 21.5, 0xd8d8d8); const flag = [0, 1].map(j => range(7, i => [47.1 + i * .06, 21.4 - j * 1.9 + Math.sin(i * 1.1) * .07, 5 - i * .46])); K.put('flag', SH(flag), { c: 0xc1272d });
+    bx('dark', 47, 47.12, -5.06, -4.94, 16, 21.5, 0xd8d8d8); flags(THREE, S, [[47.06, 21.5, 5, 2.85, 17, .085]]);
     const heads = []; for (const [x, v] of [[FRONT + 9.5, 21], [FRONT + 9.5, -12], [FRONT + 6.5, 33]]) { K.put('dark', K.lathe([[0, -1.5], [.42, -1.5], [.42, .8], [.3, 1.1], [.14, 1.4], [.1, 7.6], [0, 7.6]], 8), { x, z: -v, c: 0x1f3a2e }); const hook = range(9, i => { const a = PI * i / 8; return [x, 7.5 + Math.sin(a) * .9, -v - .55 + Math.cos(a) * .55]; }); for (let i = 1; i < 9; i++) { const a = hook[i - 1], b = hook[i], L = Math.hypot(b[1] - a[1], b[2] - a[2]), g = K.box(.09, L, .09); g.rotateX(Math.atan2(b[2] - a[2], b[1] - a[1])); K.put('dark', g, { x, y: a[1], z: a[2], c: 0x1f3a2e }); } heads.push([x, 6.7, -v - 1.1]); K.put('dark', new THREE.ConeGeometry(.36, .35, 6), { x, y: 7.35, z: -v - 1.1, c: 0x1f3a2e }); }
     for (const [x, y, z] of heads) K.put('lantern', new THREE.CylinderGeometry(.27, .17, .6, 6), { x, y: y + .15, z }); S.lamp(K.done('lantern'), 0xffe2b0, .7);
     sconce.forEach(p => K.put('sc', new THREE.BoxGeometry(.26, .06, .26).translate(...p))); S.lamp(K.done('sc'), 0xffd9a0, .8);
@@ -140,7 +141,7 @@ export function buildStation(THREE, { near = true, site = null } = {}) {
   const path = (g, w, p) => { g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
   const skins = {
     wall: [S.mat({ side: two }, GLOW.wall), 1], stone: [S.mat({ map: ashlar }, GLOW.wall)], frieze: [S.mat({ map: carved }, 'vec3(1.,.8,.52)*(.12+.3*exp(-(y-12.)/1.6))'), 1], tile: [S.mat({ side: two }, GLOW.wall)], roof: [S.mat({ side: two })], dark: [S.mat({ roughness: .5, side: two }, 'vec3(.5,.4,.3)')], gold: [S.mat({ metalness: .5, roughness: .4 }, 'vec3(1.,.7,.3)*.8')],
-    pane: [S.mat({ roughness: .15, metalness: .3 }, 'vec3(2.6,1.9,1.1)')], sign: [S.mat({ map: sign, side: two }, GLOW.sign)], steel: [S.mat({ side: two, roughness: .6 }, GLOW.rib), 1], deck: [S.mat({}, GLOW.under), 1], hall: [S.mat({ side: two }, 'vec3(1.,.8,.52)*.9')], paving: [S.mat({ map: ashlar }, GLOW.floor)], back: [S.mat({}, GLOW.floor)], gravel: [S.mat({}, 'vec3(1.,.86,.62)*.14')], shed: [S.mat({ side: two }, GLOW.under), 1], flag: [S.mat({ side: two }, 'vec3(.5)')],
+    pane: [S.mat({ roughness: .15, metalness: .3 }, 'vec3(2.6,1.9,1.1)')], sign: [S.mat({ map: sign, side: two }, GLOW.sign)], steel: [S.mat({ side: two, roughness: .6 }, GLOW.rib), 1], deck: [S.mat({}, GLOW.under), 1], hall: [S.mat({ side: two }, 'vec3(1.,.8,.52)*.9')], paving: [S.mat({ map: ashlar }, GLOW.floor)], back: [S.mat({}, GLOW.floor)], gravel: [S.mat({}, 'vec3(1.,.86,.62)*.14')], shed: [S.mat({ side: two }, GLOW.under), 1],
     floors: [S.mat({ side: two }, 'vec3(1.,.9,.7)*.75'), 1], panel: [near && S.mat({ map: lace, vertexColors: false, color: WHITE, transparent: true, opacity: .9, side: two, depthWrite: false, roughness: .6 }, 'vec3(1.,.97,.88)*.85')],
     knots: [near && open(g => { path(g, 17, [[0, 118], [26, 118], [26, 58], [44, 34], [44, 10]]); path(g, 17, [[128, 118], [102, 118], [102, 58], [84, 34], [84, 10]]); path(g, 15, [[64, 128], [64, 74]]); path(g, 15, [[44, 12], [84, 12]]); })],
     leaves: [near && open(g => { path(g, 16, [[2, 128], [20, 74], [64, 8], [108, 74], [126, 128]]); path(g, 12, [[40, 128], [46, 92], [64, 62], [82, 92], [88, 128]]); })],
