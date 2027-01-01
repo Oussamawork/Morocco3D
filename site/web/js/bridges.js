@@ -3,6 +3,7 @@
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, beam, mix, clamp } from './shapes.js';
 import { toLocal, ground } from './geo.js';
+import { U } from './city.js';
 
 const MID = { hassan2: [-6.8195, 34.0262], m6: [-6.7597, 33.93785], youssef: [-6.8073, 34.0197], fida: [-6.8077, 34.0213], rail: [-6.808, 34.0181] };
 const near2 = (p, q, r) => Math.abs(p[0] - q[0]) < r && Math.abs(p[1] - q[1]) < r;
@@ -116,6 +117,8 @@ export function mohammed6(line) { return (THREE, { near = true, site } = {}) => 
   S.add(K.done('blade'), S.mat({ map: joints, roughness: .8, side: THREE.DoubleSide }, 'vec3(1.,.58,.2)*(.55+.5*exp(-abs(y-60.)/70.))'), 'bridge-towers', 1);
   S.add(K.done('green'), S.mat({ color: 0xcfd2c8, roughness: .6 }, 'vec3(.03,.95,.26)*1.1'), 'green-lights'); S.lamp(K.done('red'), 0xff3b28, 1.6);
   const lm = new THREE.LineBasicMaterial({ color: 0xf4f3ee, transparent: true, opacity: near ? .5 : .75 }), lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); S.g.add(new THREE.LineSegments(lg, lm));
+  // a line is never thinner than a pixel: from far away the cables would close into two white peaks, so they fade with the distance
+  lm.onBeforeCompile = s => { s.uniforms.from = U.eye; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 from; varying float thin;').replace('#include <begin_vertex>', `#include <begin_vertex>\nthin = clamp(${near ? '900.' : '620.'} / length((modelMatrix * vec4(position, 1.)).xyz - from), .05, 1.);`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float thin;').replace('#include <opaque_fragment>', 'diffuseColor.a *= thin; #include <opaque_fragment>'.replace('; #', ';\n#')); };
   if (near) S.add(K.done('cable'), S.mat({ color: 0xf6f5f1, roughness: .5 }, 'vec3(1.,.8,.5)*.25'), 'cables');
   finish(THREE, K, S, near); return { group: S.g, update: o => { S.update(o); lm.color.setScalar(.96 - .5 * (o.night || 0)); } };
 }; }

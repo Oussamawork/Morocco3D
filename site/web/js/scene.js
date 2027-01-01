@@ -10,6 +10,7 @@ import { grab } from './packs.js';
 import { LINES } from './transit.js';
 import { Fleet, setOf } from './vehicles.js';
 import { Rails } from './rails.js';
+import { valley } from './valley.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), D = new THREE.Vector3(), COL = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1);
 export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true, boats: true, people: true };
@@ -157,6 +158,7 @@ export class CityLayer {
     const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); cull(g); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
     const m6 = decks.filter(d => d.k === 'motorway' && Math.abs(d.p[0][0] + 6.7597) < 4e-4 && d.p[0][1] > 33.93 && d.p[0][1] < 33.945); const prof = m6[0] ? [...m6[0].p].sort((a, b) => a[1] - b[1]) : null;
     still(cableBridge(t => { if (!prof) return 90; const la = 33.93354 + t * .00862; let i = 0; while (i < prof.length - 2 && prof[i + 1][1] < la) i++; const a = prof[i], b = prof[i + 1]; return mix(a[2], b[2], clamp((la - a[1]) / (b[1] - a[1] || 1), 0, 1)); }));
+    this.scene.add(valley());
     // shadows of ramparts and minarets, as plain upright panels
     const E = [], L = []; for (const l of walls.w) for (let i = 0; i + 1 < l.length; i++) { E.push(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]); L.push(l[i][2], 9); }
     for (const [x, y, z, h, w, a] of mins) { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, P = [[-c + s, -s - c], [c + s, s - c], [c - s, s + c], [-c - s, -s + c]]; for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; E.push(x + p[0], y + p[1], x + q[0], y + q[1]); L.push(z, h + 5); } }
