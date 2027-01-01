@@ -29,6 +29,7 @@ export const GUIDE = {
   medina: { cat: 'sights', at: [-6.8389, 34.0225], open: 'always', fee: 0 },
   consuls: { cat: 'sights', open: 'always', fee: 0 },
   medinasale: { cat: 'sights', open: 'always', fee: 0 },
+  assounna: { cat: 'sights', note: { en: 'A working mosque. Whether non-Muslim visitors may enter is not confirmed.', fr: "Mosquée en activité. L'accès des visiteurs non musulmans n'est pas confirmé.", ar: 'مسجد تقام فيه الصلاة. دخول الزوار غير المسلمين غير مؤكد.' } },
   medersa: { cat: 'sights', note: { en: 'Check opening times before you go.', fr: "Vérifiez les horaires avant d'y aller.", ar: 'تحقق من أوقات الفتح قبل الذهاب.' } },
   mmvi: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 60, src: FNM(31) },
   archeo: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(27) },

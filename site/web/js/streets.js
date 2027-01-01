@@ -5,6 +5,7 @@ import { U, LIGHT, flatShadow } from './city.js';
 import { state, show } from './scene.js';
 import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
+import { PAVED } from './assounna-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 
@@ -25,7 +26,7 @@ export function earth(x, y) { const [a, b] = relief12(x, y), u = a * 256, v = b 
 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)

@@ -37,6 +37,7 @@ export const PLACES = {
   bnrm: { en: ['National Library', 'Bibliothèque nationale du Royaume du Maroc'], fr: ['Bibliothèque nationale', 'Bibliothèque nationale du Royaume du Maroc'], ar: ['المكتبة الوطنية', 'المكتبة الوطنية للمملكة المغربية'] },
   mmvi: { en: ['Mohammed VI Museum', 'Modern and contemporary art'], fr: ['Musée Mohammed VI', "Art moderne et contemporain"], ar: ['متحف محمد السادس', 'الفن الحديث والمعاصر'] },
   parlement: { en: ['Parliament', 'On Avenue Mohammed V'], fr: ['Parlement', 'Sur l’avenue Mohammed V'], ar: ['البرلمان', 'بشارع محمد الخامس'] },
+  assounna: { en: ['Assounna Mosque', 'Completed in 1785, its minaret closes the view along Avenue Mohammed V'], fr: ['Mosquée Assounna', 'Achevée en 1785, son minaret ferme la perspective de l’avenue Mohammed V'], ar: ['مسجد السنة', 'اكتمل بناؤه سنة 1785، وصومعته في آخر شارع محمد الخامس'] },
   archeo: { en: ['History Museum', 'Volubilis bronzes and Roman finds'], fr: ["Musée de l'Histoire", 'Bronzes de Volubilis et vestiges romains'], ar: ['متحف التاريخ والحضارات', 'برونزيات وليلي ولقى رومانية'] },
   theatremv: { en: ['Mohammed V Theatre', 'National theatre, opened in 1962'], fr: ['Théâtre Mohammed V', 'Théâtre national, ouvert en 1962'], ar: ['مسرح محمد الخامس', 'المسرح الوطني، افتتح سنة 1962'] },
   medersa: { en: ['Marinid Medersa', 'Koranic college of Salé, 14th century'], fr: ['Médersa mérinide', 'Collège coranique de Salé, XIVe siècle'], ar: ['المدرسة المرينية', 'مدرسة من القرن الرابع عشر بسلا'] },

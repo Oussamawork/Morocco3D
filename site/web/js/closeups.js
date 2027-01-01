@@ -20,6 +20,7 @@ import { farStation, STATION } from './station-far.js';
 import { farAgdal, inAgdal, AGDAL } from './agdal-far.js';
 import { farPolice, POLICE } from './police-far.js';
 import { farParliament, PARLIAMENT } from './parliament-far.js';
+import { farAssounna, inAssounna, ASSOUNNA } from './assounna-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -40,6 +41,7 @@ const DETAIL = {
   agdal: { build: farAgdal, ...AGDAL },
   police: { build: farPolice, ...POLICE },
   parlement: { build: farParliament, ...PARLIAMENT },
+  assounna: { build: farAssounna, ...ASSOUNNA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
@@ -78,12 +80,13 @@ City.prototype.build = async function (t, ...a) {
 };
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
-const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, parlement: 17.6 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
+const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, parlement: 17.6, assounna: 17.5 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
 for (const l of LANDMARKS) if (LAND[l.id]) l.land = LAND[l.id];
 LANDMARKS.find(l => l.id === 'rabatville').face = 232;   // arrive looking at the entrance
 LANDMARKS.find(l => l.id === 'agdal').face = 118;
 LANDMARKS.find(l => l.id === 'police').face = 168;
 LANDMARKS.find(l => l.id === 'parlement').face = 248;
+LANDMARKS.find(l => l.id === 'assounna').face = 140;
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
@@ -161,7 +164,7 @@ CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import(
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); const [spans, town, ms] = trim(decks, roads, mins); this.onRails(decks); this.sea(w); this.bridges(spans); this.cars(town); this.lights(town); this.heritage(walls, ms.filter(m => !inAgdal(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); const [spans, town, ms] = trim(decks, roads, mins); this.onRails(decks); this.sea(w); this.bridges(spans); this.cars(town); this.lights(town); this.heritage(walls, ms.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
