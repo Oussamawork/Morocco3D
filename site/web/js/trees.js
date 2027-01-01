@@ -13,8 +13,12 @@ import { inKamra } from './kamra-far.js';
 import { inPolice, garden } from './police-far.js';
 import { inAirport, avenue } from './airport-far.js';
 import { inParliament } from './parliament-far.js';
+import { inMmvi, mmviGarden } from './mmvi-far.js';
+import { inCathedral } from './cathedral-far.js';
 import { inAssounna, mosqueTrees } from './assounna-far.js';
 import { inTheatre } from './theatremv-far.js';
+import { inBank } from './bankmaroc-far.js';
+import { inPoste } from './poste-far.js';
 
 const FILES = '-4_-4 -4_-3 -3_-5 -3_-4 -3_-3 -3_-2 -2_-5 -2_-4 -2_-3 -2_-2 -2_-1 -1_-5 -1_-4 -1_-3 -1_-2 -1_-1 -1_0 0_-5 0_-4 0_-3 0_-2 0_-1 0_0 0_1 1_-5 1_-4 1_-3 1_-2 1_-1 1_0 1_1 2_-5 2_-4 2_-3 2_-2 2_-1 2_0 2_1 3_-4 3_-3 3_-2 3_-1 3_0 3_1'.split(' ');
 const TAU = Math.PI * 2, CELL = 500, hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -79,7 +83,7 @@ export class Trees {
     this.casts.vertexShader = 'attribute vec4 at; attribute vec2 kind; uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec3 w=vec3(at.xy+position.xy*kind.x+slope*max(position.z,0.)*at.w,at.z+.25); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.02*d+.5); gl_Position=projectionMatrix*vec4(w,1.); }';
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
     this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mosqueTrees());
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees());
   }
   t = { value: 0 }; radius = { value: 0 }; stand = { value: new THREE.Vector3(0, 0, 1e6) }; dir = new THREE.Vector3(); look = new THREE.Vector3(); ball = new THREE.Sphere(new THREE.Vector3(), 34); dirty = true;
   async fetch(name, f) {
@@ -87,7 +91,7 @@ export class Trees {
     const n = new Uint32Array(b, 0, 1)[0], H = new Int32Array(b, 4, n * 4); let o = 4 + n * 16;
     for (let i = 0; i < n; i++) {
       const [cx, cy, a, p] = H.subarray(i * 4, i * 4 + 4), m = a + p, X = new Uint16Array(b, o, m), Y = new Uint16Array(b, o + m * 2, m), Z = new Uint16Array(b, o + m * 4, m), h = new Uint8Array(b, o + m * 6, m), K = new Uint8Array(b, o + m * 7, m), at = new Float32Array(m * 4), kind = new Float32Array(m * 2); o += m * 8; let top = 0, low = 1e9;
-      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y) || inAirport(x, y) || inParliament(x, y) || inTheatre(x, y) || inAgdal(x, y) || inHospital(x, y) || inGare(x, y) || inKamra(x, y) || inAssounna(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
+      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y) || inAirport(x, y) || inParliament(x, y) || inTheatre(x, y) || inBank(x, y) || inPoste(x, y) || inAgdal(x, y) || inCathedral(x, y) || inHospital(x, y) || inGare(x, y) || inKamra(x, y) || inMmvi(x, y) || inAssounna(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
       this.grow((cx + .5) * CELL, (cy + .5) * CELL, low, top, at, kind, a, m);
     }
     f.state = 2; this.dirty = true; this.layer.map.triggerRepaint();
