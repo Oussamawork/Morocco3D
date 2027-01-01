@@ -35,6 +35,8 @@ const plain = o => new THREE.ShaderMaterial({ uniforms: U, vertexShader: `attrib
   w=p.xyz; gl_Position=projectionMatrix*p; }`, fragmentShader: LIGHT + `varying vec3 w,n; varying vec4 k; void main(){ vec3 N=normalize(n); if(!gl_FrontFacing) N=-N; vec3 o=shadeit(k.rgb,N,.95); if(k.a>1.5) o=mix(o,k.rgb*.95,night*.9);
   #ifdef STOP
   else o+=(k.rgb+.1)*vec3(1.,.86,.64)*(.46+.4*max(N.z,0.))*night;   // tram stops stand in the light of their own lamps
+  #else
+  else o+=k.rgb*street(w,N)*.7;
   #endif
   gl_FragColor=vec4(air(o,w),1.); }`, side: THREE.DoubleSide, ...o });
 const glow = (s, l, w, h, x, y, z, c = LAMP) => { s.box(l, w, h, x, y, z, c); for (let i = s.t.length - 1, n = 36; n--; i -= 4) s.t[i] = 2; };
@@ -51,7 +53,8 @@ const PART = {
   post: s => { s.box(.24, .24, 8.2, 0, 0, 4.1, [.60, .61, .60]); s.box(.6, .6, .5, 0, 0, .2, [.62, .60, .56]); s.bar([0, 0, 7.5], [0, 3, 7.1], .07, DEEP); s.bar([0, 0, 6.3], [0, 3, 7.1], .06, DEEP); s.bar([0, .6, 6.55], [0, 3.2, 6.0], .05, DEEP); },
 };
 // Buildings that stand over the line (Rabat Ville station, blocks over the railway): no masts, wires or stops inside them. Metres x, y, radius.
-const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], [-2486, -2319, 21], [-2505, -2338, 21], [-2524, -2357, 21], [-2508, -2296, 21], [-2527, -2315, 21], [-2546, -2334, 21], [-2531, -2273, 21], [-2550, -2292, 21], [-2569, -2311, 21], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
+const AGDAL = [-30, 0, 30].flatMap(x => [-200, -175, -150, -125, -100, -75, -50, -25, 0, 25].map(v => [-2527.4 - x * .7055 - v * .7087, -2314.9 + x * .7087 - v * .7055, 21]));   // Rabat Agdal station and the deck north-east of it
+const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], ...AGDAL, [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
 const REACH = { slab: 1100, fence: 700, shelter: 900, totem: 700, panel: 700, lamp: 700, mast: 900, post: 1100 };
 
 export class Rails {
