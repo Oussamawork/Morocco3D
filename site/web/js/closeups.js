@@ -6,6 +6,7 @@ import { U, City, flatShadow } from './city.js';
 import { toLocal, toLngLat, ground } from './geo.js';
 import { PLACES, inPlace } from './people-far.js';
 import { grab } from './packs.js';
+import { carry } from './relief.js';
 import './shade.js';
 import { cull } from './cull.js';
 import { buildStadium } from './stadium.js';
@@ -106,20 +107,19 @@ const ml = window.maplibregl;
 const within = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 const beyond = (p, x, y) => within(p, x, y) ? 0 : Math.min(...p.map(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length], dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - dx * t, y - ay - dy * t); }));
 // The height data still holds the old stadium's hollow and rims. Level the ground under each model that asks for it.
-export async function level(url, res) {
-  const m = /^pack:\/\/dem\/(\d+)\/(\d+)\/(\d+)$/.exec(url); if (!m || m[1] < 10) return res; const [z, x, y] = m.slice(1).map(Number), n = 2 ** z; let ctx, im;
+export function level(url, d) {                      // changes the heights in place
+  const m = /^pack:\/\/dem\/(\d+)\/(\d+)\/(\d+)$/.exec(url); if (!m || m[1] < 10) return d; const [z, x, y] = m.slice(1).map(Number), n = 2 ** z;
   for (const l of LANDMARKS) for (const p of DETAIL[l.id]?.pad || []) {
     const lat = l.at[1], k = Math.cos(lat * Math.PI / 180), px = 40075017 * k / n / 256, lon = l.at[0] + (p.at?.[0] || 0) / 111320 / k, la = lat + (p.at?.[1] || 0) / 110940, far = p.r ?? Math.max(...(p.rects || p.poly).flat().map(Math.abs)) * 1.42, R = (far + p.soft + (p.grow || 0)) / px, co = Math.cos(p.turn || 0), si = Math.sin(p.turn || 0);
     const out = (e, s) => { if (p.r) return Math.hypot(e, s) - p.r; if (p.poly) return beyond(p.poly, e, -s); const u = e * co - s * si, v = e * si + s * co; return Math.min(...p.rects.map(q => Math.hypot(Math.max(q[0] - u, 0, u - q[2]), Math.max(q[1] - v, 0, v - q[3])))); };   // metres outside the levelled area
     const cx = ((lon + 180) / 360 * n - x) * 256, cy = ((.5 - Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / Math.PI / 2) * n - y) * 256; if (cx < -R || cy < -R || cx > 256 + R || cy > 256 + R) continue;
-    if (!ctx) { const b = await createImageBitmap(new Blob([res.data]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = c.height = 256; ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(b, 0, 0); im = ctx.getImageData(0, 0, 256, 256); }
-    const d = im.data, o5 = p.z.call ? 0 : .5, half = p.exact ? 0 : .5; /* exact: read a slope right where the map puts the point, not half a point (16 m) beside it */ for (let j = Math.max(0, Math.floor(cy - R)); j < Math.min(256, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i < Math.min(256, cx + R); i++) {
+    const o5 = p.z.call ? 0 : .5, half = p.exact ? 0 : .5; /* exact: read a slope right where the map puts the point, not half a point (16 m) beside it */ for (let j = Math.max(0, Math.floor(cy - R)); j < Math.min(256, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i < Math.min(256, cx + R); i++) {
       const t = Math.min(1, Math.max(0, 1 - (out((i + o5 - cx) * px, (j + o5 - cy) * px) - (p.grow || 0)) / p.soft)); if (!t) continue; const o = (j * 256 + i) * 4, h = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768, to = p.z.call ? p.z((i + half - cx) * px + (p.at?.[0] || 0), (cy - j - half) * px + (p.at?.[1] || 0), h) : p.z, v = Math.round((h + (to - h) * t + 32768) * 256);
       d[o] = v >> 16; d[o + 1] = v >> 8 & 255; d[o + 2] = v & 255; }
   }
-  if (!ctx) return res; ctx.putImageData(im, 0, 0); return { ...res, data: await (await new Promise(r => ctx.canvas.toBlob(r, 'image/png'))).arrayBuffer() };
+  return d;
 }
-if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load) => add(name, name === 'pack' ? async (q, a) => level(q.url, await load(q, a)) : load); }
+if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load) => add(name, name === 'pack' ? async (q, a) => { const r = await load(q, a); return q.url.startsWith('pack://dem/') ? { data: carry(level(q.url, r.data)) } : r; } : load); }
 // Plain boxes from the building data that stand where a detailed model now is: fold them away.
 const { build } = City.prototype, BUILT = new Set(); let layer = null;
 City.prototype.build = async function (t, ...a) { await build.call(this, t, ...a); if (t.g) BUILT.add(t); for (const l of SPOTS) fold(t, l); };
