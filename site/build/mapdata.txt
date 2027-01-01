@@ -4,8 +4,6 @@
 /data/places.json|417367|ed3463f7
 /data/rail.json|357390|0e6b7e75
 /data/roads.json|383447|302412e1
-/data/trees.bin|1750160|8177c433
-/data/trees.json|5765|c853c7b9
 /data/trees/-1_-1.bin|94443|f23546d1
 /data/trees/-1_-2.bin|206486|33cc6938
 /data/trees/-1_-3.bin|220786|0024e89d
@@ -101,7 +99,6 @@
 /packs/dem-z12-492-409.bin|596940|105fef23
 /packs/dem-z12-493-408.bin|413691|39dcb42e
 /packs/dem-z12-493-409.bin|581428|d2a6921f
-/packs/heads.json|207922|9e8634e3
 /packs/index.json|132569|4419f712
 /packs/osm-12-1968-1634.bin|2075|9200ae4e
 /packs/osm-12-1968-1635.bin|2774|bce8c971
