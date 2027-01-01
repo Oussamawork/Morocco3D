@@ -12,7 +12,10 @@ function stone(base, dark, holes, seed = 1) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const TEX = {}, tex = k => TEX[k] ||= { tabia: () => stone('#c2a07e', '#7b5c40', 1, 3), ochre: () => stone('#b48f6c', '#6d4f35', 1, 9), cut: () => stone('#d0b08a', '#6b5238', 0, 5), pale: () => stone('#dcc7a6', '#8a7355', 0, 11) }[k]();
-const MATS = {}, mat = (k, glowK = .3) => MATS[k] ||= Object.assign(lit(0xffffff, 0xff9c50, glowK), { map: tex(k) });
+// Floodlights at night: bright at the foot, fading upwards, in fans; tops stay dark. tall: metres in one step of the texture, reach: how high the light climbs, raise: for the merlons, which sit on top.
+const flood = (m, tall, reach, raise = 0) => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlood;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvFlood=vec3(uv.x,uv.y*${tall.toFixed(1)},normal.z);\n#ifdef USE_INSTANCING\nvFlood.y+=${raise.toFixed(1)};\n#endif`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlood;').replace('#include <emissivemap_fragment>', `{ float h=max(vFlood.y,0.)/${reach.toFixed(1)}, fan=mix(.45+.55*pow(.5+.5*cos(vFlood.x*6.2832),1.4),1.,min(1.,h*1.3)); totalEmissiveRadiance*=diffuseColor.rgb*(.44+1.6*exp(-h*1.7)*fan)*(1.-.75*abs(vFlood.z)); }`); }; m.customProgramCacheKey = () => `flood${tall}_${reach}_${raise}`; return m; };
+const MATS = {}, mat = (k, glowK = .3) => MATS[k] ||= flood(Object.assign(lit(0xffffff, 0xff9c50, glowK), { map: tex(k) }), 8, 7, 8.6);
 const plain = {}, col = (c, k = .15, e = 0xffd9a0) => plain[c + '_' + k] ||= lit(c, e, k);
 const add = (g, geo, m, x = 0, y = 0, z = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; g.add(o); return o; };
 // box whose texture repeats every 8 m
@@ -74,7 +77,7 @@ export function ramparts(d) {
 }
 export function minarets(list) {
   const g = new THREE.Group(), n = list.length, o = new THREE.Object3D(), c = new THREE.Color(), S = [0xf4efe2, 0xe6cfa9, 0xd9b48a, 0xf7f4ea], cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 256); x.fillStyle = '#b9a284'; for (const [y, h] of [[34, 40], [98, 40], [170, 30]]) for (const i of [0, 1]) { x.fillRect(12 + i * 23, y + 8, 17, h); x.beginPath(); x.arc(20.5 + i * 23, y + 9, 8.5, Math.PI, 0); x.fill(); } x.fillStyle = '#2f8a6c'; x.fillRect(4, 10, 56, 12); x.fillStyle = '#e9e1cf'; for (let i = 0; i < 9; i++) x.fillRect(5 + i * 6.2, 12, 3, 8); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const m = lit(0xffffff, 0xffc070, .42); m.map = t; const w = lit(0xffffff, 0xffc070, .5), gold = lit(0xd9b24a, 0xffc040, .6), mk = (q, k) => { const i = new THREE.InstancedMesh(q, k, n); g.add(i); return i; };
+  const m = flood(lit(0xffffff, 0xffc070, .42), 25, 15); m.map = t; const w = lit(0xffffff, 0xffb868, .26), gold = lit(0xd9b24a, 0xffc040, .6), mk = (q, k) => { const i = new THREE.InstancedMesh(q, k, n); g.add(i); return i; };
   const u = new THREE.BoxGeometry(1, 1, 1), cap = new THREE.SphereGeometry(.5, 10, 7), sh = mk(u, m), rim = mk(u, w), lan = mk(u, w), dome = mk(cap, w), ball = mk(new THREE.SphereGeometry(.5, 7, 5), gold);
   list.forEach(([X, Y, z, H, W, a], i) => { const r = a, set = (im, sx, sy, sz, zz) => { o.position.set(X, Y, z + zz); o.rotation.z = r; o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }; const l = W * .52, lh = W * .95; set(sh, W, W, H + 3, H / 2 - 1.5); set(rim, W * 1.1, W * 1.1, .9, H + .3); set(lan, l, l, lh, H + .6 + lh / 2); set(dome, l * 1.02, l * 1.02, l * 1.1, H + .6 + lh); set(ball, .7, .7, 2.4, H + .6 + lh + l * .5 + 1.1); c.set(S[i * 7 % 4]); sh.setColorAt(i, c); rim.setColorAt(i, c); lan.setColorAt(i, c); }); return g;
 }
