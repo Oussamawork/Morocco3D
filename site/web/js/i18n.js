@@ -46,7 +46,7 @@ export const PLACES = {
   ponth2: { en: ['Hassan II Bridge', 'Carries the tram between Rabat and Salé'], fr: ['Pont Hassan II', 'Le tramway y relie Rabat et Salé'], ar: ['جسر الحسن الثاني', 'يعبره الترامواي بين الرباط وسلا'] },
   zoo: { en: ['Rabat Zoo', 'Home of the Atlas lions'], fr: ['Zoo de Rabat', "Les lions de l'Atlas"], ar: ['حديقة الحيوانات', 'موطن أسود الأطلس'] },
   medinasale: { en: ['Salé medina', 'Old town inside its own ramparts'], fr: ['Médina de Salé', 'Vieille ville dans ses remparts'], ar: ['مدينة سلا العتيقة', 'داخل أسوارها'] },
-  airport: { en: ['Rabat-Salé Airport', 'Runway and terminal'], fr: ['Aéroport Rabat-Salé', 'Piste et terminal'], ar: ['مطار الرباط سلا', 'المدرج والمحطة'] },
+  airport: { en: ['Rabat-Salé Airport', 'Terminal in use since 2012, and the new one'], fr: ['Aéroport Rabat-Salé', 'Aérogare de 2012 et nouveau terminal'], ar: ['مطار الرباط سلا', 'المحطة الحالية منذ 2012 والمحطة الجديدة'] },
   hassan: { en: ['Hassan Tower', 'Unfinished minaret of the 12th century, 44 m high'], fr: ['Tour Hassan', 'Minaret inachevé du XIIe siècle, 44 m'], ar: ['صومعة حسان', 'مئذنة غير مكتملة من القرن الثاني عشر، 44 م'] },
   mausoleum: { en: ['Mausoleum of Mohammed V', 'White marble under a green tiled roof'], fr: ['Mausolée Mohammed V', 'Marbre blanc sous un toit de tuiles vertes'], ar: ['ضريح محمد الخامس', 'رخام أبيض تحت سقف من القرميد الأخضر'] },
   tower: { en: ['Mohammed VI Tower', '55 floors, 250 m, beside the Bouregreg in Salé'], fr: ['Tour Mohammed VI', '55 étages, 250 m, au bord du Bouregreg à Salé'], ar: ['برج محمد السادس', '55 طابقا، 250 م، على ضفة أبي رقراق بسلا'] },
