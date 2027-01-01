@@ -154,7 +154,7 @@ CityLayer.prototype.near = function () {
 };
 
 // Faculties and engineering schools: the plain boxes stand there until someone comes near one; then faculties.js takes over. x, y: metres east and north of the map's zero.
-const SCHOOLS = [[-2475, -4220], [-3405, -4619]], { near: study } = CityLayer.prototype;
+const SCHOOLS = [[-2475, -4220], [-3405, -4619], [-3441, -4196], [-2122, -2560], [-784, -1581], [-1242, -2534], [-2961, -3479], [-3215, -3870], [-3707, -4574]], { near: study } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   study.call(this); const e = this.eye; if (this.schools || !this.ready || this.map.getZoom() < 14 || e.z > 2500 || !SCHOOLS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400 * this.q.lod)) return;
   this.schools = import('./faculties.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('faculties', x); setTimeout(() => { this.schools = null; }, 15000); });

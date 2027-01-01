@@ -1,8 +1,10 @@
 // Rabat's faculties and engineering schools in detail: outsides only, fetched when someone comes near one of them. Until then the map's plain boxes stand there.
 // Frame: x = east, y up, z = -north, zero at the campus's own point (see faculties-plan.js). Outlines: OpenStreetMap.
-// Photographs looked at, not copied (Wikimedia Commons): Faculty of Medicine, 20 May 2014, Yacine Er; INPT, 31 July 2018, Anass Sedrati.
+// Photographs looked at, not copied (Wikimedia Commons): Faculty of Medicine, 20 May 2014, Yacine Er; INPT, 31 July 2018, Anass Sedrati;
+// ENSIAS, 8 October 2011, Nbl, and 4 April 2018, Lucyexams; Mohammadia School of Engineers, 19 August 2004, Aannaque; Scientific Institute, 4 August 2010, Tettawni.
 // Floor counts and heights are read from these pictures, good to a storey. Assumed because no picture shows them: the medical faculty's low pavilions and lecture halls
-// (only their roofs are known, from the air), that its tower is the long building in the west, INPT's teaching blocks, and every back side.
+// (only their roofs are known, from the air), that its tower is the long building in the west, INPT's teaching blocks, where exactly the porch of the Scientific Institute and the entrance of ENSIAS sit in their fronts,
+// the student houses, everything of the faculties marked plain below, and every back side.
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 import { toLocal } from './geo.js';
@@ -103,14 +105,75 @@ function inpt(THREE, S, near) {
   T.finish();
 }
 
-const CAMPUS = { med: { build: medicine, ball: [185, 12] }, inpt: { build: inpt, ball: [165, 10] } };
+const blocks = id => Object.fromEntries(Object.entries(PLAN[id].b).map(([k, v]) => [k, pairs(v)]));
+const arched = (w, h, r = w / 2, n = 7) => [[-w / 2, 0], [w / 2, 0], ...Array.from({ length: n + 1 }, (_, i) => { const a = i / n * PI; return [Math.cos(a) * w / 2, h - r + Math.sin(a) * r]; })];
+
+// --- ENSIAS, the computer science school: plain white blocks with pairs of tall arched niches, windows in threes, barrel vaults on the roofs, and the entrance with its two brick arches
+function ensias(THREE, S, near) {
+  const T = tools(THREE, S, near), { K, pane } = T, B = blocks('ens'), BROWN = 0x8d7f6c, GREEN = 0x8fa694;
+  const front = (o, a, b, n, f) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 4.6) return; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), F = T.frame(a[0], a[1], ang, 0), m = Math.max(1, Math.round(L / 6.6)), s = L / m, top = o.z + n * f;
+    for (let i = 0; i < m; i++) { const x = (i + .5) * s, [e, v] = F.at(x, -.8); if (T.all.some(q => q !== o && q.top > top - 1 && within(q.p, e, v))) continue; const q = Math.round(a[0] * 3 + a[1] * 5) + i;
+      if (L > 6 && (q % 3 + 3) % 3 === 1) for (const d of [-.85, .85]) { const h = n * f - 1.9, [x0, v0] = F.at(x + d, -.16), at = { x: x0, y: o.z + .2, z: -v0, ry: ang }; if (!near) { F.box('dark', x + d - .5, x + d + .5, -.1, 0, o.z + .2, o.z + h, 0x5d564c); continue; }
+        K.put('wall', K.plate(arched(1.5, h), [arched(.86, h - .32).map(([u, y]) => [u, y + .02])], .3, 3), { ...at, c: BROWN }); pane(a, b, x + d - .44, x + d + .44, o.z + .3, o.z + h - .5, .05, q * 7 + d, .25); F.box('wall', x + d - .3, x + d + .3, -.1, 0, o.z + f * .95, o.z + f * 1.32, WHITE); }
+      else for (let j = 0; j < n; j++) for (const [x0, x1] of near ? [[-1.95, -1.45], [-1.2, 1.2], [1.45, 1.95]] : [[-1.9, 1.9]]) pane(a, b, x + x0, x + x1, o.z + j * f + 1, o.z + j * f + 3, .05, q * 13 + j * 5 + x0, .35); } };
+  const vault = (x, v, ang, len, r, y) => { const F = T.frame(x, v, ang, 0), n = near ? 10 : 5, row = d => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * PI, [e, q] = F.at(Math.cos(t) * r, d); return [e, y + Math.sin(t) * r, -q]; }); K.put('dark', sheet(THREE, [row(-len / 2), row(len / 2)]), { c: GREEN }); for (const s of [-1, 1]) { const [e, q] = F.at(0, s * len / 2); K.put('wall', K.plate(arched(2 * r + .5, r + .25, r + .25, n), [], .25, 3), { x: e, y, z: -q, ry: ang + (s > 0 ? PI : 0), c: WHITE }); } };
+  const floors = { 4461744: 4, 5092568: 4, 6424884: 4, 6427370: 4, 6430420: 3, 6430419: 2, 6437677: 1, 6437678: 1, 6438837: 1, 6431855: 1, 6447540: 1, 6449678: 1 };
+  for (const [k, o] of Object.entries(B)) { const n = floors[k] || 2, dorm = n > 2, f = dorm ? 3.2 : 4.1, amphi = ['6431856', '6431857', '6428112'].includes(k); T.block(o, { n: amphi ? 1 : n, f: amphi ? 6.4 : f, c: 0xf6f4ee, win: dorm ? 'holes' : 'none', bay: 3.6, w: 1.7, sill: 1.05, rim: .7, roof: 0xd2cdc2 }); if (!dorm && !amphi && n > 1) { const g = o.glaze; o.glaze = () => { g(); o.p.forEach((a, i) => front(o, a, o.p[(i + 1) % o.p.length], n, f)); }; } }
+  for (const [x, v, l, y] of [[-46, -27, 7, 8.6], [-76, -72, 8, 9.3], [-112, -80, 9, 9.3], [-94, -45, 7, 9.3], [14, 10, 7, 9.3], [-27, 27, 7, 7.7], [22, 64, 8, 7.8], [43, 47, 8, 9], [-36, -62, 8, 10]]) vault(x, v, .927, l, 1.5, y);
+  // the entrance: a wall with a tall window, and two brick arches over the doors
+  const E = T.frame(-62.2, -13.2, Math.atan2(-.8, -.6), .4); E.box('wall', -6.4, 6.4, -.9, 4, -3, 9.1, 0xf7f5ef); E.box('dark', -2, 2, -1, -.9, 0, 7.6, 0x6f8189); if (near) { for (const x of [-2, -.67, .67, 2]) E.box('wall', x - .05, x + .05, -1.06, -.9, 0, 7.6, 0xdfe2e0); for (const y of [3.6, 4.9, 6.2, 7.5]) E.box('wall', -2, 2, -1.06, -.9, y, y + .08, 0xdfe2e0); }
+  for (const d of [-1, 1]) { const [x, v] = E.at(d * .98, -1.5); K.put('brick', K.plate(arched(2, 3.7, 1), [arched(1.3, 3.25, .65)], .5, near ? 6 : 2), { x, y: .4, z: -v, ry: E.ang, c: 0xa9603f }); E.box('dark', d * .98 - .66, d * .98 + .66, -1.2, -1.05, 0, 2.7, 0x2c363b); }
+  E.box('wall', -6.4, 6.4, -1, -.9, -.6, .55, 0x77736b); for (let i = 0; i < 4; i++) E.box('wall', -3.4 - i * .35, 3.4 + i * .35, -2.1 - i * .4, -.9, -.9, .05 - i * .16, 0x8b857a);
+  if (near) { sign(THREE, S, E, -4.2, -.95, 8, 4, .95, -1, [['المدرسة الوطنية العليا', .3, .34, 1], ['للمعلوميات وتحليل النظم', .72, .34, 1]], { ink: '#b5312c' }); sign(THREE, S, E, 4.2, -.95, 8, 4, .95, -1, [['ECOLE NATIONALE SUPERIEURE', .3, .25], ["D'INFORMATIQUE ET D'ANALYSE DES SYSTEMES", .7, .18]], { ink: '#b5312c' }); }
+  S.add(K.done('brick'), S.mat({}, 'vec3(1.,.8,.55)*.5'), 'brick', 1);
+  T.finish();
+}
+
+// --- Ecole Mohammadia d'Ingenieurs: the long curved white block with thin ribbons and small diamonds, its round brick stair tower, and the hall with a flaring white rim on brick walls
+function emi(THREE, S, near) {
+  const T = tools(THREE, S, near), { K, pane } = T, B = blocks('emi'), BRICK = 0xb98a68;
+  const n = { 1706220: 1, 1706221: 2, 1706240: 3, 1706232: 3, 1706231: 3, 1706230: 3, 1706229: 3, 1706228: 3, 1706227: 2, 782478: 3, 1706239: 2, 3158282: 1 }, own = new Set(['9382574', '4716388', '4716396', '4716400', '4716401']);
+  for (const [k, o] of Object.entries(B)) if (!own.has(k)) T.block(o, { n: n[k] || 2, f: 3.7, c: k === '782478' ? CREAM : 0xf0ede5, bay: 3.3, rim: .9, sill: 1.2, head: .9 });
+  const C = B['9382574']; C.z = 1; const f = 3.5, N = 5, bare = T.block(C, { n: N, f, c: 0xf4f2ec, win: 'none', rim: .9 }); bare.glaze = () => C.p.forEach((a, i) => { const b = C.p[(i + 1) % C.p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 5) return; const F = T.frame(a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), C.z), m = Math.round(L / 3.4), s = L / m, [e, v] = F.at(L / 2, -1), low = T.all.some(q => q !== C && within(q.p, e, v));
+    for (let j = low ? 2 : 0; j < N; j++) { const y = j * f + 2.35; if (!near) { pane(a, b, 0, L, C.z + y, C.z + y + .75, .05, i * 7 + j, .2); continue; } for (let k = 0; k < m; k++) { pane(a, b, k * s + .12, (k + 1) * s - .12, C.z + y, C.z + y + .75, .05, i * 31 + j * 7 + k, .3); if (k % 2 === 0) { const q = (x, h) => { const [e, v] = F.at((k + .5) * s + x, -.05); return [e, C.z + y - 1.15 + h, -v]; }; K.put('win', sheet(THREE, [[q(0, -.34), q(.34, 0)], [q(-.34, 0), q(0, .34)]]), { c: GLASS }); } } } });
+  for (const [x, v, r, h] of [[14.5, -46, 2.7, 20.2]]) { K.put('brick', K.lathe([[r, -2], [r, h], [0, h]], near ? 28 : 12), { x, y: 1, z: -v, c: BRICK }); const F = T.frame(x, v, 1.25, 1); F.box('wall', -3, 3.4, .8, 4, h - 2.2, h - 1.9, WHITE); F.box('wall', 3, 9, -3.4, 2, 2.9, 3.3, 0xe7e3d8); F.box('dark', 3.2, 8.8, -1.2, -1, 0, 2.9, 0x2d373c); }
+  // the hall: brick below, glass at the corner, a white rim that leans out, a second white wall behind it, and a grey hipped roof
+  const H = B['4716388'], z = H.z, p = H.p; H.top = z + 9; T.all.push(Object.assign(H, { glaze() {} })); T.walls('brick', p, z - 3, z + 3.4, BRICK); const lean = (q, d0, d1, y0, y1, c) => { const a = grow(q, d0), b = grow(q, d1); a.forEach((u, i) => { const j = (i + 1) % a.length; K.put('wall', sheet(THREE, [[[a[i][0], y0, -a[i][1]], [a[j][0], y0, -a[j][1]]], [[b[i][0], y1, -b[i][1]], [b[j][0], y1, -b[j][1]]]]), { c }); }); };
+  T.cap('wall', grow(p, .5), z + 3.41, 0xe7e3d8); lean(p, .5, 1.25, z + 3.4, z + 6.3, 0xf3f1ea); T.cap('roof', grow(p, 1.25), z + 6.3, 0xbdb8ad); lean(p, -1.6, -2.5, z + 6.3, z + 8.9, 0xf3f1ea); { const e = grow(p, -2.4), m = e.reduce((s, q) => [s[0] + q[0] / e.length, s[1] + q[1] / e.length], [0, 0]), i = e.map(q => [m[0] + (q[0] - m[0]) * .45, m[1] + (q[1] - m[1]) * .45]); e.forEach((u, j) => { const k = (j + 1) % e.length; K.put('roof', sheet(THREE, [[u, e[k]].map(q => [q[0], z + 8.9, -q[1]]), [i[j], i[k]].map(q => [q[0], z + 10.5, -q[1]])]), { c: 0x8c877d }); }); T.cap('roof', i, z + 10.5, 0x98938a); }
+  T.walls('wall', grow(p, .5), z + 3.25, z + 3.42, 0xe7e3d8); p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 12) for (let k = 0; k < 4; k++) pane(a, b, L * .28 + k * 2.3, L * .28 + k * 2.3 + 2.15, z + .8, z + 3.1, .06, i * 7 + k, .6); });
+  // the round hall in the garden, with a shallow cone and a lantern; the other lecture halls beside it
+  const R = B['4716396']; T.block(R, { n: 2, f: 3.5, c: 0xf0ede5, bay: 2.3, rim: .5 }); K.put('roof', K.lathe([[16.6, 0], [4.2, 3.4], [4.2, 4.6], [0, 5.6]], near ? 36 : 14), { x: 67.3, y: R.top + .2, z: 28.95, c: 0xa9a59c });
+  T.block(B['4716400'], { n: 1, f: 6, c: 0xe9dccb, roof: 0xb4533c, win: 'holes', bay: 4, w: 1.4, head: 2.6, rim: .5 }); T.block(B['4716401'], { n: 2, f: 3.5, c: 0xf0ede5 });
+  S.add(K.done('brick'), S.mat({}, 'vec3(1.,.8,.55)*(.12+.4*exp(-max(y,0.)/6.))'), 'brick', 1);
+  T.finish();
+}
+
+// --- the old campus of Agdal: the Scientific Institute with its granite porch, the Faculty of Sciences round its courtyards and the Faculty of Letters, white walls with rows of single windows
+function agdal(THREE, S, near) {
+  const T = tools(THREE, S, near), { K } = T, B = blocks('sci');
+  for (const [k, o] of Object.entries(B)) { const v = o.p.reduce((s, q) => s + q[1], 0) / o.p.length, letters = v > 185, inst = v < -75; T.block(o, { n: inst ? 2 : 3, f: inst ? 4.6 : 3.7, c: letters ? 0xf2eee2 : 0xf3f1ea, win: 'holes', bay: inst ? 4.2 : 3.4, w: inst ? 2.3 : 1.9, sill: 1, head: inst ? 1.5 : .9, rim: .9, roof: 0xd3cec2 }); }
+  // the porch, in the middle of the long front on Avenue Ibn Battouta
+  const a = [-22.4, -99.2], b = [-53.2, -151.8], F = T.frame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), -.1), G = 0x9a9c9b;
+  F.box('wall', -11, 11, -.5, 2, -3, 10.6, 0xf6f4ee); F.box('wall', -11.3, 11.3, -.75, 2, 10, 10.35, 0xe2dfd6); F.box('dark', -5.6, 5.6, -.62, -.4, 5.6, 8.6, 0xcac6bc); for (let i = 0; i < 5; i++) F.box('win', -4.3 + i * 1.9, -3.3 + i * 1.9, -.68, -.6, 5.9, 7.3, GLASS); for (const x of [-9, 9]) { F.box('wall', x - 1.5, x + 1.5, -.62, -.5, 5.7, 8.3, 0xc9b59a); F.box('win', x - 1.3, x + 1.3, -.7, -.6, 5.9, 8.1, GLASS); }
+  for (const [x0, x1] of [[-7.6, -4.4], [4.4, 7.6]]) F.box('wall', x0, x1, -3.2, -.4, -1, 5.4, G); F.box('wall', -7.6, 7.6, -3.2, -.4, 3.9, 5.4, G); F.box('dark', -4.4, 4.4, -1.6, -1.4, 0, 3.9, 0x232c31); for (const x of near ? [-4.3, -2.2, 0, 2.2, 4.3] : []) F.box('dark', x - .06, x + .06, -1.75, -1.55, 0, 3.9, 0x0f1315); F.box('wall', -5.2, 5.2, -4.5, -3.1, 3.85, 4.15, 0xf0eee8); for (let i = 0; i < 4; i++) F.box('wall', -5 - i * .5, 5 + i * .5, -3.9 - i * .42, -1.5, -1, .02 - i * .15, 0xa9a9a5);
+  if (near) sign(THREE, S, F, 0, -.56, 8.72, 11, 1.25, -1, [['UNIVERSITÉ MOHAMMED V   جامعة محمد الخامس', .5, .62]], { ink: '#33373a' }), sign(THREE, S, F, 0, -.66, 7.4, 10, 1.1, -1, [['INSTITUT SCIENTIFIQUE   المعهد العلمي', .5, .7]], { ink: '#1d2022' });
+  T.finish();
+}
+// campuses without a free photograph: their real outlines, with plain fronts in the manner of their neighbours
+const plain = (id, o) => (THREE, S, near) => { const T = tools(THREE, S, near); for (const q of Object.values(blocks(id))) T.block(q, { n: 3, f: 3.6, c: 0xf0ede4, rim: .9, ...o }); T.finish(); };
+
+const CAMPUS = { med: { build: medicine, ball: [185, 12] }, inpt: { build: inpt, ball: [165, 10] }, ens: { build: ensias, ball: [190, 8] }, emi: { build: emi, ball: [330, 10] }, sci: { build: agdal, ball: [370, 8] },
+  law: { build: plain('law', { win: 'holes', bay: 3.4, w: 2 }), ball: [180, 8] }, edu: { build: plain('edu', { n: 2 }), ball: [150, 6] }, eco: { build: plain('eco', { n: 2, f: 3.8 }), ball: [220, 6] }, let: { build: plain('let', { n: 2, win: 'holes', w: 2.1 }), ball: [170, 6] }, den: { build: plain('den', { bay: 3 }), ball: [170, 8] } };
 const make = id => (THREE, { near = true, site = null } = {}) => { const S = stage(THREE, site); CAMPUS[id].build(THREE, S, near); return { group: S.g, update: S.update }; };
 export const builders = Object.fromEntries(Object.keys(CAMPUS).map(id => [id, make(id)]));
 
 // puts the campuses on the map and folds away the plain boxes with the same outlines
 export function takeOver(city, closeUp) {
-  const C = city.city, seen = new WeakSet(), spots = [];
-  for (const [id, { ball }] of Object.entries(CAMPUS)) { const P = PLAN[id], [x, y] = toLocal(...P.at); for (const v of Object.values(P.b)) { const { p } = pairs(v); spots.push([x + p.reduce((s, q) => s + q[0], 0) / p.length, y + p.reduce((s, q) => s + q[1], 0) / p.length]); } city.closeups.push(closeUp(city, { id: 'faculty-' + id, x, y, gz: P.z }, { build: make(id), turn: 0, ball, reach: 700, long: 150, sink: 0 })); }
+  const C = city.city, spots = []; let seen = new WeakSet(), left = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]);
+  // one campus per picture, and only those close by, so that nothing stalls
+  const settle = () => { const e = city.eye, i = left.findIndex(([, x, y]) => Math.hypot(x - e.x, y - e.y) < 2400 * city.q.lod); if (i < 0) return; const [[id, x, y]] = left.splice(i, 1), P = PLAN[id];
+    for (const v of Object.values(P.b)) { const { p } = pairs(v); spots.push([x + p.reduce((s, q) => s + q[0], 0) / p.length, y + p.reduce((s, q) => s + q[1], 0) / p.length]); } seen = new WeakSet();
+    city.closeups.push(closeUp(city, { id: 'faculty-' + id, x, y, gz: P.z }, { build: make(id), turn: 0, ball: CAMPUS[id].ball, reach: 700, long: 150, sink: 0 })); city.map.triggerRepaint(); };
   const fold = t => {
     const { B, V, Rr, offs } = t.pick, [X, Y] = t.org, near = spots.filter(s => Math.hypot(s[0] - X, s[1] - Y) < 1800); if (!near.length) return; const li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, sx = t.sr.geometry.index, hit = []; let q = 0;
     for (let b = 0; b < t.n; b++) { const m = Rr[q], P = []; q += B[b * 5]; if (B[b * 5 + 3] < 0) continue; for (let i = 0; i < m; i++) P.push([V[(offs[b] + i) * 2] / 10 + X, V[(offs[b] + i) * 2 + 1] / 10 + Y]); const e = P.reduce((s, p) => s + p[0], 0) / m, n = P.reduce((s, p) => s + p[1], 0) / m; if (!near.some(s => Math.hypot(s[0] - e, s[1] - n) < 6.5)) continue;
@@ -118,5 +181,5 @@ export function takeOver(city, closeUp) {
     if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (hit.some(P => { const x = p.getX(i) / 10 + X, y = p.getY(i) / 10 + Y; return within(P, x, y) || P.some(c => Math.hypot(c[0] - x, c[1] - y) < .6); })) { lb.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
     for (const a of [li, ix, sx, lb, p]) a.needsUpdate = true;
   };
-  city.closeups.push({ update: () => { for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
+  city.closeups.push({ update: () => { if (left.length) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
 }
