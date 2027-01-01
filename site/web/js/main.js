@@ -56,6 +56,7 @@ async function start() {
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
 }
