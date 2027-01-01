@@ -1,5 +1,5 @@
 // Flying along with a live plane: six views, closer and further, and what is known about the flight. Fetched when a plane is tapped.
-import { toLocal, toLngLat, ground, clamp, mix, sun } from './geo.js';
+import { toLocal, toLngLat, SHRINK, ground, clamp, mix, sun } from './geo.js';
 import { getLang } from './i18n.js';
 import { shape, airlineOf, airlineName } from './jets.js';
 
@@ -90,9 +90,12 @@ export function fly(p, now, up) {
   if (t < 1) { const q = ease(t), o = w.from, l0 = Math.max(1, Math.hypot(...o.rel)), l1 = Math.max(1, Math.hypot(...rel)), l = Math.exp(mix(Math.log(l0), Math.log(l1), q)), v = rel.map((x, i) => mix(o.rel[i] / l0, x / l1, q)), n = Math.hypot(...v) || 1; for (let i = 0; i < 3; i++) rel[i] = v[i] / n * l; rel[2] = Math.max(rel[2], (p.gz || 0) + 2 - p.z); b = o.b + bend(o.b, b) * q; pt = mix(o.pt, pt, q); f = Math.exp(mix(Math.log(o.f), Math.log(f), q)); roll = mix(o.roll, roll, q); D = Math.max(l, 20); } else { w.from = null; w.long = 0; }
   w.now = { rel: [...rel], b, pt, f, roll }; w.f = f; p.inside = inside; look(w, p.x + rel[0], p.y + rel[1], p.z + rel[2], b, clamp(pt, 1, 139), f, D, roll); if (w.v === 'cockpit') panel(w, p, now);
 }
+// The scene is drawn at one scale, that of the middle of the map, and MapLibre counts heights in metres at the latitude it looks at. Both are taken
+// from the scene's own matrix: 15 km away a small difference is already 30 m, enough to lose a plane that fills the picture.
+const ROUND = 2 * Math.PI * 6378137, ROUNDZ = 2 * Math.PI * 6371008.8;   // the earth's girth in our map coordinates, and in MapLibre's heights
 function look(w, x, y, z, b, pt, f, D, roll) {
-  const { map } = w; map.setVerticalFieldOfView(f); const H = map.transform.height, h = D * Math.sin(pt * RAD), [lng, lat] = toLngLat(x + Math.sin(b * RAD) * h, y + Math.cos(b * RAD) * h);
-  map.jumpTo({ center: [lng, lat], elevation: z - D * Math.cos(pt * RAD), bearing: b, pitch: pt, zoom: Math.log2(H / 2 / Math.tan(f * RAD / 2) / D * 40075017 * Math.cos(lat * RAD) / 512), ...'getRoll' in map ? { roll: -roll } : {} });
+  const { map } = w, m = w.city.model.elements, k = m[0] * ROUND * SHRINK; map.setVerticalFieldOfView(f); const H = map.transform.height, h = D * Math.sin(pt * RAD), [lng, lat] = toLngLat((x + Math.sin(b * RAD) * h) * k, (y + Math.cos(b * RAD) * h) * k);
+  map.jumpTo({ center: [lng, lat], elevation: (z - D * Math.cos(pt * RAD)) * m[10] * ROUNDZ * Math.cos(lat * RAD), bearing: b, pitch: pt, zoom: Math.log2(H / 2 / Math.tan(f * RAD / 2) / (D * m[0]) / 512), ...'getRoll' in map ? { roll: -roll } : {} });
 }
 
 // --- cockpit: a plain panel with the plane's own numbers

@@ -1,7 +1,7 @@
 // The Three.js layer that lives inside the MapLibre view: sea, landmarks, vehicles, lights.
 import { cull } from './cull.js';
 import * as THREE from 'three';
-import { ORIGIN, Path, toLocal, ground, clamp, mix, smooth, secOfDay, weekday } from './geo.js';
+import { ORIGIN, SHRINK, Path, toLocal, ground, clamp, mix, smooth, secOfDay, weekday } from './geo.js';
 import { LANDMARKS, geoms, glow } from './models.js';
 import { MONUMENTS, NAMED, ramparts, minarets, cableBridge } from './monuments.js';
 import { City, U, flatShadow } from './city.js';
@@ -213,7 +213,7 @@ export class CityLayer {
 
   // what is close enough to draw, and the light it stands in
   near() {
-    const T = this.map.transform; try { const c = T.getCameraLngLat(), [x, y] = toLocal(c.lng, c.lat); this.eye.set(x, y, T.getCameraAltitude()); } catch { this.eye.copy(this.nearPoint); }
+    const T = this.map.transform; try { const c = T.getCameraLngLat(), [x, y] = toLocal(c.lng, c.lat); this.eye.set(x, y, T.getCameraAltitude() * SHRINK / Math.cos(this.map.getCenter().lat * Math.PI / 180)); } catch { this.eye.copy(this.nearPoint); }
     this.frustum.setFromProjectionMatrix(this.camera.projectionMatrix); U.eye.value.copy(this.eye); const on = this.map.getZoom() > 12.3; this.city.root.visible = on && this.city.visible; if (on) this.city.update(this.eye, this.frustum);
     const e = this.eye;
     for (const l of this.marks) l.shadow.visible = this.city.shadows && U.shade.value > .03 && Math.hypot(l.x - e.x, l.y - e.y) < 3200; if (this.old) for (const g of this.old) g.visible = on && Math.hypot(e.x, e.y) < 7000;
