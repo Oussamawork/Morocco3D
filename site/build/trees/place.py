@@ -93,7 +93,7 @@ z=np.zeros(len(allP),bool); z[a[ha[b]]]=True; z[a[st[b]]]=True; palm|=z&(alld<6.
 r1,r2=rng.random((2,len(allP))); alld=np.where(wood,np.maximum(alld,4.6+3.4*r1*r2+1.2*r2),alld); kind=np.where(palm,1,np.where(wood&(r1<.7),2,np.where(~wood&(r1<.07)&(alld>4),2,np.where((r1>.965)&(alld<5),3,0)))); alld=np.where(kind==1,4.4+r2*1.4,np.where(kind==3,1.6+r2*.9,alld)); h=np.select([kind==1,kind==2,kind==3],[6.5+6*r2,6+1.35*alld*(.8+.4*r2),7+5*r2],1.8+alld*(.78+.3*r2)); say('kinds',np.bincount(kind))
 # off the road as the map draws it (web/streets, about 1 m clear): up to 4 m aside, or gone
 G,x0,y0=drawn.load(SITE+'/web/streets'); xm,ym=TM.transform(allP[:,0],allP[:,1]); x=(np.array(xm)-OX)*K;y_=(np.array(ym)-OY)*K; x,y_,mo=drawn.off(G,x0,y0,x,y_); del G; u_=mo>0; say('on a drawn road: moved',(u_&(mo<=4)).sum(),'dropped',(mo>4).sum())
-allP[u_]=np.c_[TI.transform(x[u_]/K+OX,y_[u_]/K+OY)]; ok=mo<=4; k=np.where(u_)[0]; ok[k[clash(allP[k])]]=False; pr=cKDTree(allP).query_pairs(2.3,output_type='ndarray'); pr=pr[u_[pr].any(1)]; ok[np.where(u_[pr[:,1]],pr[:,1],pr[:,0])]=False
+allP[u_]=np.c_[TI.transform(x[u_]/K+OX,y_[u_]/K+OY)]; ok=mo<=4; k=np.where(u_)[0]; ok[k[clash(allP[k])]]=False; pt=points(allP[k]); a,b=rt.query(pt,predicate='dwithin',distance=7.0); ok[k[a[shapely.distance(pt[a],sg[b])<hw[b]+.3]]]=False; pr=cKDTree(allP).query_pairs(2.3,output_type='ndarray'); pr=pr[u_[pr].any(1)]; ok[np.where(u_[pr[:,1]],pr[:,1],pr[:,0])]=False
 allP,alld,src,palm,kind,h,wood=[q[ok] for q in(allP,alld,src,palm,kind,h,wood)]; say('off the drawn roads',len(allP))
 # 6. the closest to the centre stay when there are too many; then files of 3 km with cells of 500 m
 MX=300000; xm,ym=TM.transform(allP[:,0],allP[:,1]); x=(np.array(xm)-OX)*K;y_=(np.array(ym)-OY)*K
