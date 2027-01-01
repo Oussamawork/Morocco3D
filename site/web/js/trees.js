@@ -27,6 +27,7 @@ import { inTheatre } from './theatremv-far.js';
 import { inBank } from './bankmaroc-far.js';
 import { inPoste } from './poste-far.js';
 import { inChellah, chellahTrees } from './chellah-far.js';
+import { parkTrees } from './theatre-park.js';
 
 const FILES = '-4_-4 -4_-3 -3_-5 -3_-4 -3_-3 -3_-2 -2_-5 -2_-4 -2_-3 -2_-2 -2_-1 -1_-5 -1_-4 -1_-3 -1_-2 -1_-1 -1_0 0_-5 0_-4 0_-3 0_-2 0_-1 0_0 0_1 1_-5 1_-4 1_-3 1_-2 1_-1 1_0 1_1 2_-5 2_-4 2_-3 2_-2 2_-1 2_0 2_1 3_-4 3_-3 3_-2 3_-1 3_0 3_1'.split(' ');
 const TAU = Math.PI * 2, CELL = 500, hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -92,7 +93,7 @@ export class Trees {
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
     this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
     this.grow(...chellahTrees());
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees()); this.grow(...busTrees()); this.grow(...coastPalms());
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms());
   }
   t = { value: 0 }; radius = { value: 0 }; stand = { value: new THREE.Vector3(0, 0, 1e6) }; dir = new THREE.Vector3(); look = new THREE.Vector3(); ball = new THREE.Sphere(new THREE.Vector3(), 34); dirty = true;
   async fetch(name, f) {
