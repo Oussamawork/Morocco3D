@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { toLocal, toLngLat, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { earth } from './streets.js';
+import { deckTop } from './plages-far.js';
 import { marinaTop } from './marina-far.js';
 import { show } from './scene.js';
 
@@ -106,7 +107,7 @@ function ray(w, x, y, z, dx, dy, dz, far) {
   } } } return best;
 }
 // what lies underfoot: the marina's quays, a street, or the ground, which is never lower than the water
-function ground(streets, x, y) { const top = marinaTop(x, y); return top ? { z: top } : streets?.surface(x, y) || { z: Math.max(.2, earth(x, y)) }; }
+function ground(streets, x, y) { const top = marinaTop(x, y) || deckTop(x, y); return top ? { z: top } : streets?.surface(x, y) || { z: Math.max(.2, earth(x, y)) }; }
 function floor(w, x, y) { const s = ground(w.streets, x, y), base = s.z; w.kind = s.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
 const free = (w, G, x, y, r = BODY) => { for (const s of around(G, x, y)) if (reach(s, x, y)[0] < r) return false; return true; };
 const reach = ([a, b, c, d], x, y) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1), px = x - a - u * t, py = y - b - v * t; return [Math.hypot(px, py), px, py]; };

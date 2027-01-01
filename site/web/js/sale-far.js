@@ -15,6 +15,8 @@ const GT = .965, GC = Math.cos(GT), GN = Math.sin(GT);
 export const MOSQUE = { land: 18, face: 325, turn: GT, z: 25.7, h: 40, ball: [62, 14], reach: 560, sink: 1, load: () => import('./mosque-sale.js').then(m => m.buildMosque), clear: [[[-66.5, -46], [-21.5, -46], [-4, -27], [14, -21.5], [14, 10.5], [-4, 17.5], [-8.5, 23], [-34, 23], [-34, 36], [-54, 36], [-54, 21.5], [-66.5, 21.5]].map(placed(GT))] };
 // on the mosque, its courts, the Medersa or the small square between their doors
 export const inMosque = (x, y) => { const e = x - 262.9, n = y - 2058.5, u = e * GC + n * GN, v = e * GN - n * GC; return u > -67 && u < 14 && v > -46 && v < (u < -34 ? 37 : 24); };
+// the round steps of the great gate: streets.js draws no paving over them
+export const saleSteps = () => [0, 1, 2, 3, 4, 5, 6].map(i => placed(GT, 262.9, 2058.5)([-45 + 6 * Math.cos(i * Math.PI / 6), 17.5 + 6 * Math.sin(i * Math.PI / 6)]));
 export function farMosque(THREE, { site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), b = solid(K), W = 0xe9e4da, T = 0xc9b28c, G = 0x3d7f5c, B = 0xd2a878, tip = (x, y, z, r, h, c) => K.put('wall', new THREE.ConeGeometry(r, h, 4).rotateY(Math.PI / 4).translate(0, h / 2, 0), { x, y, z, c });
   b(-66.4, -4.8, -3, 5.9, -14.5, 16.9, W); b(-66.4, -47.3, -3, 5.9, -36.3, -14.5, W); b(-19.5, -4.8, -3, 5.9, -26.4, -14.5, W); b(-66, -5.2, 5.9, 6.5, -14, 16.3, T); b(-66, -47.7, 5.9, 6.5, -36, -14, T); b(-19.2, -5.2, 5.9, 6.5, -26, -14, T); b(-22, -19.5, -3, 4.6, -36.3, -14.5, W);

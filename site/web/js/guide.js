@@ -28,7 +28,10 @@ export function startGuide(a) {
   m.addLayer({ id: 'g-walk', type: 'line', source: 'route', filter: ['==', ['get', 'mode'], 'walk'], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': w, 'line-dasharray': [1.2, .7] } });
   m.addLayer({ id: 'g-rough', type: 'line', source: 'route', filter: ['in', ['get', 'mode'], ['literal', ['bus', 'taxi']]], paint: { 'line-color': '#fff', 'line-width': 3, 'line-dasharray': [3, 2.5] } });
   m.addLayer({ id: 'g-stops', type: 'circle', source: 'busstops', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 17, 9], 'circle-color': '#fff', 'circle-stroke-color': TEAL, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 17, 4] } });
+  routeShown(false);
 }
+// Layers on the ground that come after the 3D city make the map draw the whole ground once more, even when they are empty. So they are off unless there is a route.
+const routeShown = on => { for (const id of ['g-case', 'g-line', 'g-walk', 'g-rough']) app.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
 // Only the stops are drawn: the streets between them are not in the data.
 function showBus(l, stops) {
   busLine = l; const s = l ? [...new Set(l.dirs.flatMap(v => v.stops))] : []; app.map.getSource('busstops').setData({ type: 'FeatureCollection', features: s.map(q => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: q.at } })) });
@@ -38,7 +41,7 @@ function showBus(l, stops) {
 const rough = s => s.mode === 'bus' || s.mode === 'taxi', trace = s => s.geo || (rough(s) ? [s.from?.at || from.at, s.to?.at || to.at] : null);
 function draw() {
   const o = res?.options[opt], f = (o?.steps || []).filter(trace).map(s => ({ type: 'Feature', properties: { mode: s.mode, color: COLOR(s) }, geometry: { type: 'LineString', coordinates: trace(s) } }));
-  app.map.getSource('route').setData({ type: 'FeatureCollection', features: f }); return o ? [from.at, ...f.flatMap(x => x.geometry.coordinates), to.at] : [];
+  app.map.getSource('route').setData({ type: 'FeatureCollection', features: f }); routeShown(f.length > 0); return o ? [from.at, ...f.flatMap(x => x.geometry.coordinates), to.at] : [];
 }
 function frame(pts) {
   if (!pts.length) return; const W = innerWidth, H = innerHeight, small = W < 821, under = document.getElementById('panel').getBoundingClientRect().bottom + 32, over = H - document.getElementById('time').getBoundingClientRect().top + 10, x = pts.map(p => p[0]), y = pts.map(p => p[1]);
