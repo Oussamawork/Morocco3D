@@ -20,7 +20,7 @@ export const GUIDE = {
   stadium: { cat: 'stadiums', at: [-6.88581, 33.96197], note: { en: 'Planned venue for the 2030 World Cup. The route ends at a mapped gate on the north-east side. Your ticket shows your own gate.', fr: "Stade prévu pour la Coupe du monde 2030. L'itinéraire s'arrête à une porte cartographiée au nord-est. Votre billet indique votre porte.", ar: 'ملعب مقرر لكأس العالم 2030. ينتهي المسار عند باب مسجل على الخريطة في الشمال الشرقي. بابك مكتوب في تذكرتك.' } },
   olympic: { cat: 'stadiums', at: [-6.88947, 33.95626], note: { en: 'Your ticket shows your gate.', fr: 'Votre billet indique votre porte.', ar: 'بابك مكتوب في تذكرتك.' } },
   moulayhassan: { cat: 'stadiums', at: [-6.82497, 33.9758], note: { en: 'No tram or train stop is close, so a taxi is easiest.', fr: "Aucun arrêt de tram ni gare à proximité : le taxi est le plus simple.", ar: 'لا توجد محطة ترامواي أو قطار قريبة، وسيارة الأجرة أسهل.' } },
-  almedina: { cat: 'stadiums', at: [-6.84376, 34.00436] },
+  almedina: { cat: 'stadiums', at: [-6.84376, 34.00436], note: { en: 'The colours of the seats and of the light at night are assumed here.', fr: 'Les couleurs des sièges et de la lumière nocturne sont supposées ici.', ar: 'ألوان المقاعد وإضاءة الليل هنا مفترضة.' } },
   hassan: { cat: 'sights', at: [-6.82303, 34.02384], open: ['9:00', '18:00'], fee: 0 },
   mausoleum: { cat: 'sights', open: ['8:00', '18:00'], fee: 0, note: { en: 'Open to all visitors. Dress modestly; it can close for ceremonies.', fr: 'Ouvert à tous. Tenue correcte ; fermeture possible lors de cérémonies.', ar: 'مفتوح لجميع الزوار. يستحسن لباس محتشم، وقد يغلق أثناء المراسم.' } },
   udayas: { cat: 'sights', at: [-6.8362, 34.0308], open: 'always', fee: 0 },

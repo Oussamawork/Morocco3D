@@ -4,13 +4,14 @@
 import { kit, stage, canvas } from './hassan.js';
 import { beam, sheet } from './shapes.js';
 import { ring, evenAngles, Mesher, pitchCanvas, seatCanvas } from './stadium.js';
-import { HASSAN, MEDINA, skin, edge, shell } from './stades-far.js';
+import { HASSAN, MEDINA, skin, edge, shell, STADES } from './stades-far.js';
+import { grounds } from './stades-site.js';
 const PI = Math.PI, TAU = PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + 8.1) * 43758.5453; return s - Math.floor(s); }, mix = (a, b, t) => a + (b - a) * t;
-export const buildMoulayHassan = (THREE, o) => build(THREE, HASSAN, { seats: [[.62, .05, .07], [.5, .03, .05], [.03, .33, .15]], name: ['ملعب مولاي الحسن', 'MOULAY EL HASSAN STADIUM'], glow: 'vec3(1.,.9,.72)*(.34+.3*exp(-y/9.))', ...o });
+export const buildMoulayHassan = (THREE, o) => build(THREE, HASSAN, { id: 'moulayhassan', seats: [[.62, .05, .07], [.5, .03, .05], [.03, .33, .15]], name: ['ملعب مولاي الحسن', 'MOULAY EL HASSAN STADIUM'], glow: 'vec3(1.,.9,.72)*(.17+.5*exp(-y/8.))', ...o });
 // coloured light runs round the shell at night, as its lighting maker describes; the colours here are ours
-export const buildAlMedina = (THREE, o) => build(THREE, MEDINA, { seats: [[.62, .05, .07], [.5, .03, .05], [.03, .33, .15]], name: ['ملعب المدينة', 'AL MEDINA STADIUM'], glow: 'mix(vec3(1.,.95,.9),mix(vec3(1.,.12,.16),vec3(.1,.9,.4),smoothstep(-.35,.35,sin(atan(vLoc.z,vLoc.x)*3.-uTime*.25))),.75)*(.4+.35*exp(-y/10.))', ...o });
+export const buildAlMedina = (THREE, o) => build(THREE, MEDINA, { id: 'almedina', seats: [[.62, .05, .07], [.5, .03, .05], [.03, .33, .15]], name: ['ملعب المدينة', 'AL MEDINA STADIUM'], glow: 'mix(vec3(1.,.95,.9),mix(vec3(1.,.12,.16),vec3(.1,.9,.4),smoothstep(-.35,.35,sin(atan(vLoc.z,vLoc.x)*3.-uTime*.25))),.75)*(.2+.5*exp(-y/9.))', ...o });
 
-function build(THREE, D, { near = true, site = null, lite = false, seats: TINT, name, glow }) {
+function build(THREE, D, { near = true, site = null, lite = false, seats: TINT, name, glow, id }) {
   const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, clock = { value: 0 }, w = new Mesher(), m = new Mesher(), seat = new Mesher(), conc = new Mesher(), st = new Mesher(), lit = new Mesher();
   shell(D, w, m); const out = (p, i, y) => { const v = ring(p, D.a - i, D.b - i, D.n, y); v[2] += D.off; return v; };
   const N = lite ? 84 : 168, strip = (M, A, B, col, k = N, u = 1) => { for (let i = 0; i < k; i++) { const p = i / k * TAU, q = (i + 1) / k * TAU; M.quad(A(p), B(p), B(q), A(q), typeof col === 'function' ? col(i, (p + q) / 2) : col, [[i * u, 0], [i * u, 1], [(i + 1) * u, 1], [(i + 1) * u, 0]]); } };
@@ -38,17 +39,17 @@ function build(THREE, D, { near = true, site = null, lite = false, seats: TINT, 
   // --- ground floor: glass set back behind round columns, doors under the arches, paved square
   strip(lit, p => out(p, D.foot + 7, .1), p => out(p, D.foot + 7, D.low + 5), i => i % 5 === 0 ? [.3, .3, .3] : i % 3 ? [.34, .3, .24] : [.5, .42, .3], lite ? 120 : 200); strip(conc, p => out(p, D.foot + 7.2, D.low + 4.8), p => out(p, D.foot + .4, D.low + 4.6), [.7, .68, .64]);
   for (let i = 0; i < D.bays; i++) { const v = out(A[i], D.foot + 2.8, -.4); K.put('stone', K.box(1.5, edge(D, A[i]) + 1.6, 1), { x: v[0], y: v[1], z: v[2], ry: -Math.atan2(v[2] - D.off, v[0]), c: 0xc9b79d }); }
-  { const g = new THREE.Shape(Array.from({ length: 80 }, (_, i) => { const v = out(i / 80 * TAU, -7, 0); return new THREE.Vector2(v[0], -v[2]); })); g.holes = [new THREE.Path(Array.from({ length: 60 }, (_, i) => { const v = ring(i / 60 * TAU, 55, 37, 9, 0); return new THREE.Vector2(v[0], -v[2]); }))]; K.put('pave', new THREE.ShapeGeometry(g).rotateX(-PI / 2), { y: .06, c: 0xffffff }); }
+  const G = grounds(THREE, { id, turn: STADES[id].turn, K, S, st, near, lite });
 
   // --- the grass, goals, benches, plain boards
   const lawn = new THREE.PlaneGeometry(114, 77).rotateX(-PI / 2); K.put('run', lawn, { y: .05, c: 0x2f7a2c }); K.put('turf', new THREE.PlaneGeometry(105, 68).rotateX(-PI / 2), { y: .09 });
   for (const s of [-1, 1]) { const x = s * 52.5, W = [1, 1, 1]; for (const z of [-3.66, 3.66]) { st.bar([x, 0, z], [x, 2.44, z], .13, W); st.bar([x, 2.44, z], [x + s * 2, 0, z], .05, W); } st.bar([x, 2.44, -3.66], [x, 2.44, 3.66], .13, W); K.put('board', K.box(.2, .95, 62), { x: s * 55, y: .05, c: 0x1f6a46 }); K.put('board', K.box(9, 2.1, 1.5), { x: s * 13, y: .05, z: -36.6, c: 0xdfe3e4 }); } K.put('board', K.box(98, .95, .2), { z: 36.6, y: .05, c: 0x8d2029 });
 
   // --- outside: the name on a stone wall, young trees, lamps with two arms, flags over the main entrance
-  const wallAt = name[1][0] === 'M' ? [-104, -58, -2.3] : [-86, -52, -2.35], [sx, sz, sr] = wallAt; K.put('stone', K.box(15, 2.6, .7), { x: sx, y: -.5, z: sz, ry: sr, c: 0xa9a295 }); K.put('stone', K.box(14.6, 2.3, .8), { x: sx, y: 2.1, z: sz, ry: sr, c: 0x3f3f3d }); K.put('name', new THREE.PlaneGeometry(13.6, 1.95).translate(0, 3.25, .43), { x: sx, z: sz, ry: sr + PI / 2 * 0 }); K.put('name', new THREE.PlaneGeometry(13.6, 1.95).translate(0, 3.25, .43), { x: sx, z: sz, ry: sr + PI });
-  const trees = [], far = near ? 34 : 17; for (let i = 0; i < far; i++) { const p = (i + .5) / far * TAU, v = out(p, -5.2, 0); K.put('stone', K.lathe([[0, 0], [.1, 0], [.07, 2.2], [0, 2.2]], 5), { x: v[0], y: .05, z: v[2], c: 0x6d5a44 }); trees.push([v[0], 2.9, v[2], .95 + hash(i) * .35, 1 + hash(i, 2) * .3, i, [[.09, .17, .04], [.13, .22, .05]][i % 2]]); }
+  { const [sx, sz, sr] = G.sign, at = (w, h, d, y, bin, c) => K.put(bin, K.box(w, h, d), { x: sx, y, z: sz, ry: sr, c }); at(17, 3, .8, -.3, 'stone', 0xa9a295); at(16.6, 2.5, .9, 2.7, 'stone', 0x3f3f3d); K.put('name', new THREE.PlaneGeometry(15, 2.17).translate(0, 3.95, .47), { x: sx, z: sz, ry: sr }); }
+  const trees = [], far = near ? 34 : 17; for (let i = 0; i < far; i++) { const p = (i + .5) / far * TAU, v = out(p, -5.2, 0); if (G.taken(v[0], v[2])) continue; K.put('stone', K.lathe([[0, 0], [.1, 0], [.07, 2.2], [0, 2.2]], 5), { x: v[0], y: .05, z: v[2], c: 0x6d5a44 }); trees.push([v[0], 2.9, v[2], .95 + hash(i) * .35, 1 + hash(i, 2) * .3, i, [[.09, .17, .04], [.13, .22, .05]][i % 2]]); }
   S.many(new THREE.IcosahedronGeometry(1, 1), S.mat({ vertexColors: false }, 'vec3(1.,.9,.6)*.16'), 'trees', trees, 1);
-  for (let i = 0; i < 20; i++) { const p = i / 20 * TAU + .08, v = out(p, -6.4, 0), t = -Math.atan2(v[2] - D.off, v[0]); K.put('pole', K.lathe([[0, 0], [.2, 0], [.16, .9], [.07, 1], [.05, 7], [0, 7]], 6), { x: v[0], z: v[2] }); K.put('pole', K.box(1.9, .07, .07), { x: v[0], y: 6.8, z: v[2], ry: t }); for (const s of [-.9, .9]) K.put('lamp', K.box(.3, .4, .3), { x: v[0] + Math.cos(t) * s, y: 6.3, z: v[2] - Math.sin(t) * s }); }
+  for (let i = 0; i < 20; i++) { const p = i / 20 * TAU + .08, v = out(p, -6.4, 0); if (G.taken(v[0], v[2])) continue; const t = -Math.atan2(v[2] - D.off, v[0]); K.put('pole', K.lathe([[0, 0], [.2, 0], [.16, .9], [.07, 1], [.05, 7], [0, 7]], 6), { x: v[0], z: v[2] }); K.put('pole', K.box(1.9, .07, .07), { x: v[0], y: 6.8, z: v[2], ry: t }); for (const s of [-.9, .9]) K.put('lamp', K.box(.3, .4, .3), { x: v[0] + Math.cos(t) * s, y: 6.3, z: v[2] - Math.sin(t) * s }); }
   for (let i = -3; i <= 3; i++) { const z = -D.b + D.off - 5.5; K.put('pole', K.lathe([[0, 0], [.07, 0], [.04, 9], [0, 9]], 6), { x: i * 5, z }); K.put('flag', sheet(THREE, Array.from({ length: 3 }, (_, j) => Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [i * 5 + 2.1 * t, 8.9 - .7 * j - t * t * .3, z + Math.sin(t * 6 + i) * .14 * t, t, 1 - j / 2]; })))); }
 
   // --- surfaces. Under the roof the sun only comes in through the opening
