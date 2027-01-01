@@ -17,6 +17,12 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
 
+## Outside the city
+
+- `web/js/outside.js` keeps Rabat and Salé in full colour and mutes the rest: one flat layer over photo, roads and drawn map, small grey names, and `quiet()` inside `air()` in `city.js` for everything that stands up. Cars, lamps, trees, motorway bridges and minarets outside are left out.
+- `web/js/outline.js` is the outline, made by `build/outside.py` from the municipal limits in OpenStreetMap (ODbL). The gap along the river between the two cities is closed, so that Mohammed VI Bridge belongs to the city.
+- Aircraft are not muted. A new shader that includes `LIGHT` and ends in `air()` is muted by itself.
+
 ## The city at night
 
 - `web/js/night.js`, fetched when it gets dark or someone comes close: places the street lamps, draws them into two light maps seen from above, lights the ground, and draws posts and glows. `street()` in `web/js/city.js` reads the light maps, so any shader that includes `LIGHT` can use `colour*street(w,n)`. `windowlight()` decides which windows are lit.
