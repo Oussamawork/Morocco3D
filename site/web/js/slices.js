@@ -20,5 +20,5 @@ export class Slices {
     work.kits = KITS.splice(0); prep.built = this.last = performance.now(); this.city.map.triggerRepaint();   // `built`: nothing else big starts in the same moment
   }
   // the same as a promise, for work that waits outside the frames
-  async whole(job) { const work = {}; this.start(work, job); for (;;) { const r = this.free(work) && this.run(work); if (r) return r; await new Promise(r => setTimeout(r, 16)); } }
+  async whole(job) { const work = {}; this.start(work, job); for (;;) { const r = this.free(work) && this.run(work); if (r || !work.job) return r; await new Promise(r => setTimeout(r, 16)); } }
 }

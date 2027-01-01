@@ -1,5 +1,5 @@
 // What the visitor sees while the map is still arriving, and the lighter version for weak phones and slow lines.
-import { net } from './packs.js';
+import { net, askAgain } from './packs.js';
 import { getLang } from './i18n.js';
 import { count } from './count.js';
 
@@ -60,7 +60,7 @@ export function trackLoad() {
 export const firstView = (map, city) => new Promise(done => { const t0 = performance.now(), i = setInterval(() => { const t = performance.now() - t0, ground = map.isSourceLoaded('sat') && map.isSourceLoaded('dem'); if (t > 600 && city.ready && (!city.prep.waiting || t > 12000) && ground && (map.areTilesLoaded() || map.isSourceLoaded('osm') || t > 12000) || t > 60000) { clearInterval(i); done(); } }, 200); });
 // afterwards a small line says when something is still on its way, and offers a new try when it failed
 export function keepTelling(map, city) {
-  let since = 0, first = true, speed = net.got / performance.now(); const again = () => { net.failed.clear(); for (const s of ['sat', 'osm', 'dem', 'sathi']) map.getSource(s)?.setTiles([`pack://${s === 'sathi' ? 'sat' : s}/{z}/{x}/{y}`]); if (!city.ready || !city.groves) city.load().catch(() => {}); };
+  let since = 0, first = true, speed = net.got / performance.now(); const again = () => { askAgain(); for (const s of ['sat', 'osm', 'dem', 'sathi']) map.getSource(s)?.setTiles([`pack://${s === 'sathi' ? 'sat' : s}/{z}/{x}/{y}`]); if (!city.ready || !city.woods) city.load().catch(() => {}); };
   addEventListener('online', () => { if (net.failed.size) again(); });
   setInterval(() => {
     if (net.pending) { since ||= performance.now(); if (performance.now() - since > 1500) pill(say('more')); return; }
