@@ -29,12 +29,12 @@ const textures = THREE => {
   };
 };
 
-export function buildAssounna(THREE, { near = true, site = null, lite = false } = {}) {
-  const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide;
+export function* buildAssounna(THREE, { near = true, site = null, lite = false } = {}) {
+  yield; const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide;
   const bx = (bin, x0, x1, v0, v1, y0, y1, c = STONE) => K.put(bin, K.box(Math.abs(x1 - x0), y1 - y0, Math.abs(v1 - v0)), { x: (x0 + x1) / 2, y: y0, z: -(v0 + v1) / 2, c });
   // upright sheet from a to b, its picture in metres; it faces right of the way from a to b... both sides are drawn
   const quad = (bin, p, uv, c = STONE) => { const g = sheet(THREE, [[[...p[0], ...uv[0]], [...p[1], ...uv[1]]], [[...p[3], ...uv[3]], [...p[2], ...uv[2]]]], false); K.put(bin, g, { c }); };
-  const corbels = [], windows = [], round = (pts, seg, r) => { const g = K.lathe(pts, seg), u = g.attributes.uv, p = g.attributes.position, n = Math.max(1, Math.round(2 * PI * r / .56)) * .56; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * n, p.getY(i) + Math.hypot(p.getX(i), p.getZ(i))); return g; };   // turned pieces with their picture in metres
+  yield; const corbels = [], windows = [], round = (pts, seg, r) => { const g = K.lathe(pts, seg), u = g.attributes.uv, p = g.attributes.position, n = Math.max(1, Math.round(2 * PI * r / .56)) * .56; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * n, p.getY(i) + Math.hypot(p.getX(i), p.getZ(i))); return g; };   // turned pieces with their picture in metres
 
   // --- green roofs
   // a sloping strip of tiles over a wall top from a to b (left of it is outside): reach outwards, rise inwards
@@ -47,7 +47,7 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
     for (const [a, b] of [[A, B]]) if (Math.hypot(a[0] - b[0], a[1] - b[1]) > .5) bx('white', Math.min(a[0], b[0]) - .12, Math.max(a[0], b[0]) + .12, Math.min(a[1], b[1]) - .12, Math.max(a[1], b[1]) + .12, top - .08, top + .16, 0x2c6446);
     for (const [a, b, q, w] of [[x0 - .3, x1 + .3, v0 - .3, v0], [x0 - .3, x1 + .3, v1, v1 + .3], [x0 - .3, x0, v0, v1], [x1, x1 + .3, v0, v1]]) bx('white', a, b, q, w, y - 1.2, y + .22, WHITE);
   };
-  for (const r of ROOFS) hip(...r);
+  yield; for (const r of ROOFS) hip(...r);
 
   // --- outer walls: stone foot, white wall, a row of plaster brackets, tiles, white coping. Written from left to right as seen from outside
   const wall = (a, b, { top = TOP, foot = -1.2, gaps = [], frieze = 1, wins = null, thick = .6 } = {}) => {
@@ -59,17 +59,17 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
   };
   const every = (a, b, step) => range(Math.floor((b - a) / step) + 1, i => a + i * step);
   // west, facing the avenue: from the north corner to the minaret. Gaps for the great gate and the small one
-  wall([-28.3, 36], [-28.3, -28], { gaps: [[33.3, 39.6], [51.6, 55.4, 5.2]], wins: [...every(4, 31, 4.5), 42.4, 47, 59.5] });
-  wall([-28.3, -28], [-25.9, -28], { frieze: 0 }); wall([-17.8, -35.7], [-7.2, -35.7], { top: 7.2, wins: [5] });
-  for (const s of [-1, 1]) wall(...(s < 0 ? [[10.7, -37.6], [44.4, -37.6]] : [[44.4, 36.6], [10.7, 36.6]]), { wins: every(4, 31, 4.5) });
-  wall([7, -35.7], [10.7, -35.7], { top: 7.2, frieze: 0 }); wall([10.7, 36], [7, 36], { top: 7.2, frieze: 0 }); wall([-7.2, 36], [-28.3, 36], { wins: every(4, 18, 4.5) }); wall([44.4, -37.6], [44.4, -24.6], { wins: [4, 9] }); wall([44.4, -24.6], [44.4, 36.6], { wins: [45, 50, 55] });
+  yield; wall([-28.3, 36], [-28.3, -28], { gaps: [[33.3, 39.6], [51.6, 55.4, 5.2]], wins: [...every(4, 31, 4.5), 42.4, 47, 59.5] });
+  yield; wall([-28.3, -28], [-25.9, -28], { frieze: 0 }); yield; wall([-17.8, -35.7], [-7.2, -35.7], { top: 7.2, wins: [5] });
+  yield; for (const s of [-1, 1]) wall(...(s < 0 ? [[10.7, -37.6], [44.4, -37.6]] : [[44.4, 36.6], [10.7, 36.6]]), { wins: every(4, 31, 4.5) });
+  yield; wall([7, -35.7], [10.7, -35.7], { top: 7.2, frieze: 0 }); yield; wall([10.7, 36], [7, 36], { top: 7.2, frieze: 0 }); yield; wall([-7.2, 36], [-28.3, 36], { wins: every(4, 18, 4.5) }); yield; wall([44.4, -37.6], [44.4, -24.6], { wins: [4, 9] }); yield; wall([44.4, -24.6], [44.4, 36.6], { wins: [45, 50, 55] });
   // behind the prayer hall: low rooms and a small walled yard (assumed)
-  wall([44.4, -24.6], [49, -24.6], { top: 5, frieze: 0, gaps: [[1.3, 3.1]] }); wall([49, -24.6], [49, -14.5], { top: 5, frieze: 0 }); wall([49, -14.5], [60, -14.5], { top: 5, frieze: 0 }); wall([60, -14.5], [60, 11.2], { top: 5, frieze: 0, wins: every(5, 22, 5.5).map(v => v) }); wall([60, 11.2], [50, 17.7], { top: 3.4, frieze: 0 }); wall([50, 17.7], [44.4, 19], { top: 3.4, frieze: 0 });
-  bx('roof', 49, 59.6, -14, 9, 4, 4.3, 0xd6cdbb); bx('roof', 44.4, 48.6, -24.2, -14, 4, 4.3, 0xd6cdbb); bx('white', 45.7, 47.6, -24.5, -24.2, -1, 2.9, WOOD);
+  yield; wall([44.4, -24.6], [49, -24.6], { top: 5, frieze: 0, gaps: [[1.3, 3.1]] }); yield; wall([49, -24.6], [49, -14.5], { top: 5, frieze: 0 }); yield; wall([49, -14.5], [60, -14.5], { top: 5, frieze: 0 }); yield; wall([60, -14.5], [60, 11.2], { top: 5, frieze: 0, wins: every(5, 22, 5.5).map(v => v) }); yield; wall([60, 11.2], [50, 17.7], { top: 3.4, frieze: 0 }); yield; wall([50, 17.7], [44.4, 19], { top: 3.4, frieze: 0 });
+  yield; bx('roof', 49, 59.6, -14, 9, 4, 4.3, 0xd6cdbb); yield; bx('roof', 44.4, 48.6, -24.2, -14, 4, 4.3, 0xd6cdbb); yield; bx('white', 45.7, 47.6, -24.5, -24.2, -1, 2.9, WOOD);
 
   // flat roofs of the galleries, with rows of roof lights on the south side
-  const R = 6.9; for (const [x0, x1, v0, v1] of [[-18, -11.9, -25.6, 36], [-28, -18, -27.8, 35.6], [-11.9, 12, 25.6, 36], [-17.6, 12, -35.5, -25.6], [-25.9, -17.6, -31.3, -25.6]]) bx('roof', x0, x1, v0, v1, R - .4, R, 0xcdc2ac); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) bx('roof', -5 + i * 2.8, -3.2 + i * 2.8, -34 + j * 2.7, -32.2 + j * 2.7, R, R + .35, 0xaebbc0);
-  bx('roof', 12, 44, -37, 36, 6.8, 7.4, 0xe9e4d8);
+  const R = 6.9; yield; for (const [x0, x1, v0, v1] of [[-18, -11.9, -25.6, 36], [-28, -18, -27.8, 35.6], [-11.9, 12, 25.6, 36], [-17.6, 12, -35.5, -25.6], [-25.9, -17.6, -31.3, -25.6]]) bx('roof', x0, x1, v0, v1, R - .4, R, 0xcdc2ac); yield; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) bx('roof', -5 + i * 2.8, -3.2 + i * 2.8, -34 + j * 2.7, -32.2 + j * 2.7, R, R + .35, 0xaebbc0);
+  yield; bx('roof', 12, 44, -37, 36, 6.8, 7.4, 0xe9e4d8);
 
   // --- gates. Local frame: x to the right, y up, z outwards; placed on a wall that faces `ry`
   const gate = (x, v, ry, { w, h, a, rise, wood = 0, deep = 3, steps = 3, base = FLOOR, carve = 'carve', back = WOOD, canopy = .7 }) => {
@@ -84,9 +84,9 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
     const o = canopy + (wood ? .35 : 0), W = w / 2 + .15, q = (p, uv) => { quad('tile', p.map(([dx, yy, dz]) => { const t = at(dx, dz); return [t.x, yy, t.z]; }), uv); }; put('white', K.box(w + .5, .28, deep + .6), 0, y, -deep / 2 + .25, wood ? WOOD : WHITE);
     q([[-W - .45, y + .25, o], [W + .45, y + .25, o], [W, y + 1.05, -.35], [-W, y + 1.05, -.35]], [[0, 0], [w + 1.2, 0], [w + .7, 1.3], [.45, 1.3]]); for (const s of [-1, 1]) q([[s * (W + .45), y + .25, o], [s * (W + .45), y + .25, -deep], [s * W, y + 1.05, -deep], [s * W, y + 1.05, -.35]], [[0, 0], [deep + o, 0], [deep + o, .95], [o + .3, .95]]); put('white', K.box(W * 2, 1, deep - .4), 0, y + .25, -deep / 2 - .2, WHITE);
   };
-  gate(-29.4, -.45, -PI / 2, { w: 6.2, h: 7.7, a: 2.7, rise: 3.7, wood: 1.9, deep: 5 });
-  gate(-28.5, -17.5, -PI / 2, { w: 3.7, h: 5.4, a: 1.8, rise: 2.7, deep: 1.6, base: .3, steps: 1, canopy: .45 });
-  for (const s of [-1, 1]) { gate(0, s * 41.5, s > 0 ? PI : 0, { w: 5.3, h: 6.6, a: 2.5, rise: 3.5, deep: 6, base: .4, steps: 2, canopy: .5 }); for (const k of [-1, 1]) { const x0 = k * 2.6, x1 = k * 7.1, e = s * 39.6, f = s * 35.6; bx('white', x0, x1, e, f, 0, 6.3, WHITE); bx('stone', Math.min(x0, x1) - .05, Math.max(x0, x1) + .05, e + s * .06, f, -1.2, 1, STONE); const l = Math.min(x0, x1), r = Math.max(x0, x1); s < 0 ? slope([l, e], [r, e], 6.8, .5, .5) : slope([r, e], [l, e], 6.8, .5, .5); k * s > 0 ? slope([x1, f], [x1, e], 6.8, .5, .5) : slope([x1, e], [x1, f], 6.8, .5, .5); bx('white', l, r, e, f, 6.3, 6.95, WHITE); windows.push([k * 4.9, 3.6, -(e + s * .05), .8, .8, s > 0 ? PI : 0]); } }
+  yield; gate(-29.4, -.45, -PI / 2, { w: 6.2, h: 7.7, a: 2.7, rise: 3.7, wood: 1.9, deep: 5 });
+  yield; gate(-28.5, -17.5, -PI / 2, { w: 3.7, h: 5.4, a: 1.8, rise: 2.7, deep: 1.6, base: .3, steps: 1, canopy: .45 });
+  yield; for (const s of [-1, 1]) { yield; gate(0, s * 41.5, s > 0 ? PI : 0, { w: 5.3, h: 6.6, a: 2.5, rise: 3.5, deep: 6, base: .4, steps: 2, canopy: .5 }); for (const k of [-1, 1]) { const x0 = k * 2.6, x1 = k * 7.1, e = s * 39.6, f = s * 35.6; bx('white', x0, x1, e, f, 0, 6.3, WHITE); bx('stone', Math.min(x0, x1) - .05, Math.max(x0, x1) + .05, e + s * .06, f, -1.2, 1, STONE); const l = Math.min(x0, x1), r = Math.max(x0, x1); s < 0 ? slope([l, e], [r, e], 6.8, .5, .5) : slope([r, e], [l, e], 6.8, .5, .5); k * s > 0 ? slope([x1, f], [x1, e], 6.8, .5, .5) : slope([x1, e], [x1, f], 6.8, .5, .5); bx('white', l, r, e, f, 6.3, 6.95, WHITE); windows.push([k * 4.9, 3.6, -(e + s * .05), .8, .8, s > 0 ? PI : 0]); } }
 
   // --- minaret: sandstone, a net of carved stone high up, windows floor by floor
   const shaft = (w, h, y0, put, far) => {
@@ -94,8 +94,8 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
       const at = d => ({ x: SHAFT.x + Math.sin(ry) * (w / 2 - d), z: -SHAFT.v + Math.cos(ry) * (w / 2 - d), ry }); put(f, (g, d, c = STONE, bin = 'stone') => K.put(bin, g, { ...at(d), y: y0, c }));
     });
   };
-  const sm = lite ? 1.5 : 1;
-  shaft(SHAFT.w, SHAFT.h, 0, (f, put) => {
+  yield; const sm = lite ? 1.5 : 1;
+  yield; shaft(SHAFT.w, SHAFT.h, 0, (f, put) => {
     const W = SHAFT.w, H = SHAFT.h, n0 = 32.4, n1 = H - 1.3, e = 3.05, clear = x => Math.abs(x) < 1.75 ? 35.7 + 1.6 * Math.sqrt(1 - (x / 1.75) ** 2) : n0 + .1;
     const group = (y, k) => range(k, i => arch((i - (k - 1) / 2) * .95, .62, y, y + 1, .7, 0, 1, .1)), F = []; for (let i = 0; i < 6; i++) { const y = 4.6 + i * 4.85, k = i % 2 ? (f % 2 ? (f === 3 ? 3 : 2) : f ? 2 : 3) : 1; F.push({ y, k, holes: group(y, k), frame: rect(-k * .55 - .15, y - .15, k * .55 + .15, y + 2) }); }
     put(K.plate(rect(-W / 2, -1.5, W / 2, H), [rect(-e, n0, e, n1), ...F.map(q => q.frame)], .3), 0);
@@ -104,14 +104,14 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
     for (const s of [-1, 1]) put(K.box(.08, H - 1, .05).translate(s * (W / 2 - .45), 0, 0), -.01, 0xa98a63);
     put(K.box(W + .5, .5, .5).translate(0, H, 0), .1, 0xe8d3b2); for (let i = 0, k = 11; i < k; i++) { const x = (i - (k - 1) / 2) * (W + .3) / k; put(K.box(.56, .45, .34).translate(x, H + .5, 0), .05); put(K.box(.3, .4, .34).translate(x, H + .95, 0), .05); }
   });
-  bx('stone', SHAFT.x - 3.9, SHAFT.x + 3.9, SHAFT.v - 3.9, SHAFT.v + 3.9, SHAFT.h - .3, SHAFT.h + .1, 0xd9c19a);
-  { const w = 3.9, h = 7.4, Y = SHAFT.h; shaft(w, h, Y, (f, put) => { const p = rect(-1.4, 1.9, 1.4, h - .9); put(K.plate(rect(-w / 2, 0, w / 2, h), [p], .25), 0); put(K.plate(p, sebka(-1.38, 1.38, 1.9, h - .9, .7 * sm, .5 * sm), .2), .08, 0xf2dfc4); put(K.plate(p, [], .04), .4, DEEP); put(K.box(w + .3, .3, .35).translate(0, h, 0), .08, 0xe8d3b2); for (let i = 0; i < 6; i++) { const x = (i - 2.5) * (w + .1) / 6; put(K.box(.42, .36, .26).translate(x, h + .3, 0), .04); put(K.box(.22, .3, .26).translate(x, h + .66, 0), .04); } });
-    const { x, v } = SHAFT, top = Y + h, dome = new THREE.SphereGeometry(1.6, 32, 10, 0, PI * 2, 0, PI / 2), p = dome.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - .09 * Math.abs(Math.cos(a * 6)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } dome.computeVertexNormals(); K.put('stone', dome, { x, y: top + .2, z: -v, c: 0xe3c79c }); K.put('stone', K.box(w - .2, .3, w - .2), { x, y: top - .1, z: -v });
-    for (const [y, r] of [[2.3, .68], [3.5, .52], [4.45, .38]]) K.put('metal', new THREE.SphereGeometry(r, 12, 9), { x, y: top + y, z: -v, c: 0x7d9488 }); K.put('metal', K.lathe([[0, 1.4], [.1, 1.4], [.07, 5], [.16, 5.1], [0, 5.9]], 8), { x, y: top, z: -v, c: 0x7d9488 }); bx('metal', x + 2.05, x + 2.13, v + 1.9, v + 1.98, Y, top + 4.2, 0x6c7073); bx('metal', x + 1, x + 2.1, v + 1.9, v + 1.98, top + 1, top + 1.07, 0x6c7073);
+  yield; bx('stone', SHAFT.x - 3.9, SHAFT.x + 3.9, SHAFT.v - 3.9, SHAFT.v + 3.9, SHAFT.h - .3, SHAFT.h + .1, 0xd9c19a);
+  yield; { const w = 3.9, h = 7.4, Y = SHAFT.h; yield; shaft(w, h, Y, (f, put) => { const p = rect(-1.4, 1.9, 1.4, h - .9); put(K.plate(rect(-w / 2, 0, w / 2, h), [p], .25), 0); put(K.plate(p, sebka(-1.38, 1.38, 1.9, h - .9, .7 * sm, .5 * sm), .2), .08, 0xf2dfc4); put(K.plate(p, [], .04), .4, DEEP); put(K.box(w + .3, .3, .35).translate(0, h, 0), .08, 0xe8d3b2); for (let i = 0; i < 6; i++) { const x = (i - 2.5) * (w + .1) / 6; put(K.box(.42, .36, .26).translate(x, h + .3, 0), .04); put(K.box(.22, .3, .26).translate(x, h + .66, 0), .04); } });
+    yield; const { x, v } = SHAFT, top = Y + h, dome = new THREE.SphereGeometry(1.6, 32, 10, 0, PI * 2, 0, PI / 2), p = dome.attributes.position; yield; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - .09 * Math.abs(Math.cos(a * 6)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } yield; dome.computeVertexNormals(); yield; K.put('stone', dome, { x, y: top + .2, z: -v, c: 0xe3c79c }); yield; K.put('stone', K.box(w - .2, .3, w - .2), { x, y: top - .1, z: -v });
+    yield; for (const [y, r] of [[2.3, .68], [3.5, .52], [4.45, .38]]) K.put('metal', new THREE.SphereGeometry(r, 12, 9), { x, y: top + y, z: -v, c: 0x7d9488 }); yield; K.put('metal', K.lathe([[0, 1.4], [.1, 1.4], [.07, 5], [.16, 5.1], [0, 5.9]], 8), { x, y: top, z: -v, c: 0x7d9488 }); yield; bx('metal', x + 2.05, x + 2.13, v + 1.9, v + 1.98, Y, top + 4.2, 0x6c7073); yield; bx('metal', x + 1, x + 2.1, v + 1.9, v + 1.98, top + 1, top + 1.07, 0x6c7073);
   }
 
   // --- courtyard: floor, arcades with glazed doors, the two great arches in the middle of the long sides
-  const X = 11.65, V = 25.5; bx('floor', -X, X, -V, V, 0, FLOOR);
+  const X = 11.65, V = 25.5; yield; bx('floor', -X, X, -V, V, 0, FLOOR);
   // one side, seen from the court. Local x along the wall; bays: middles of the arches; ry: the way it faces
   const side = (x, v, ry, L, bays, eave, tall) => {
     const co = Math.cos(ry), si = Math.sin(ry), at = (dx, dz) => ({ x: x + dx * co + dz * si, z: -v - dx * si + dz * co, ry }), put = (bin, g, dx, y, dz, c = STONE) => K.put(bin, g, { ...at(dx, dz), y: FLOOR + y, c });
@@ -122,15 +122,15 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
     const line = (y, o, r) => { const p = [[-L / 2, o], [L / 2, o], [L / 2, o - r], [-L / 2, o - r]].map(([dx, dz], i) => { const t = at(dx, dz); return [t.x, y + (i > 1 ? r * .8 : 0), t.z]; }); quad('tile', p, [[0, 0], [L, 0], [L, r * 1.28], [0, r * 1.28]]); };
     line(eave, .62, .7); put('white', K.box(L, .5, .5), 0, h + .5, -.35, WHITE); if (tall) { line(eave + 1, .1, .6); put('white', K.box(L, tall - eave - 1, .5), 0, h + 1.4, -.8, WHITE); }
   };
-  const long = [8.05, 12.3, 16.55, 20.8].flatMap(b => [-b, b]).sort((a, b) => a - b), short = [-9.4, -5.35, 5.35, 9.4];
-  side(-X, 0, PI / 2, V * 2, [...long], 6); side(X, 0, -PI / 2, V * 2, [...long], 6, 8.7); side(0, V, 0, X * 2, [...short, 0], 6); side(0, -V, PI, X * 2, [...short, 0], 6);
-  for (const s of [-1, 1]) {   // great arch: plaster and tiles round a wide horseshoe, under its own roof
+  yield; const long = [8.05, 12.3, 16.55, 20.8].flatMap(b => [-b, b]).sort((a, b) => a - b), short = [-9.4, -5.35, 5.35, 9.4];
+  yield; side(-X, 0, PI / 2, V * 2, [...long], 6); yield; side(X, 0, -PI / 2, V * 2, [...long], 6, 8.7); yield; side(0, V, 0, X * 2, [...short, 0], 6); yield; side(0, -V, PI, X * 2, [...short, 0], 6);
+  yield; for (const s of [-1, 1]) { yield;   // great arch: plaster and tiles round a wide horseshoe, under its own roof
     const ry = s * -PI / 2, at = (dx, dz) => ({ x: s * X + dz * Math.sin(ry), z: -dx * Math.sin(ry) + dz * Math.cos(ry), ry }), put = (bin, g, dx, y, dz, c = STONE) => K.put(bin, g, { ...at(dx, dz), y: FLOOR + y, c }), w = 8.4, h = 7.6, hole = (k, y) => arch(0, 4 + k, y, 2.7, .6, 0, 1, .2);
     put('white', K.plate(rect(-w / 2, 0, w / 2, h), [hole(0, .02)], 1.2, 7), 0, 0, .9, WHITE); put('carve', K.plate(rect(-w / 2 + .5, 1.9, w / 2 - .5, h - .5), [hole(.7, 1.92)], .1), 0, 0, .99, 0xf3e6cf); put('carve', K.plate(rect(-2.9, 1.9, 2.9, 6.3), [arch(0, 4.5, 1.92, 2.7, .62, 9, .8)], .1), 0, 0, 1.06, 0xfff6e6); for (const k of [-1, 1]) put('zellige', K.box(1.9, 1.85, .1), k * 3.15, 0, .94); put('glass', new THREE.PlaneGeometry(5, 5.4).translate(0, 2.7, 0), 0, 0, .06);
     put('wood', K.box(w - .2, .7, .5), 0, h - .7, 1, WOOD); put('white', K.box(w + .4, .25, 2.6), 0, h, .1, WHITE); const q = (p, uv) => quad('tile', p.map(([dx, y, dz]) => { const t = at(dx, dz); return [t.x, FLOOR + y, t.z]; }), uv), W = w / 2 + .5; q([[-W, h + .2, 1.9], [W, h + .2, 1.9], [W - .4, h + 1, .8], [-W + .4, h + 1, .8]], [[0, 0], [9.4, 0], [9, 1.3], [.4, 1.3]]); for (const k of [-1, 1]) q([[k * W, h + .2, 1.9], [k * W, h + .2, -1.2], [k * (W - .4), h + 1, -1.2], [k * (W - .4), h + 1, .8]], [[0, 0], [3.1, 0], [3.1, .9], [1.1, .9]]); put('white', K.box(w, .95, 2), 0, h + .2, -.3, WHITE);
   }
   // fountain pavilions at the two ends: tiled pillars, carved wood, a pointed green roof, an eight-sided bench with a marble bowl
-  for (const s of [-1, 1]) {
+  yield; for (const s of [-1, 1]) { yield; 
     const c = s * (V - 2.7), w = 5.6, d = 5.2; for (const a of [-1, 1]) { for (const o of [0, 1]) for (const [dx, dv] of [[0, 0], [.5, 0], [0, .5]]) { const x = a * (w / 2 - .25 - dx), v = s * (V - (o ? .35 : d - .25) + (o ? -dv : dv)); K.put('zellige', round([[0, 0], [.2, 0], [.2, 2.5], [0, 2.5]], 10, .2), { x, y: FLOOR, z: -v }); K.put('white', K.lathe([[0, 2.5], [.19, 2.5], [.34, 3], [.34, 3.1], [0, 3.1]], 8), { x, y: FLOOR, z: -v, c: 0xe9dcc2 }); } }
     const open = arch(0, 3.9, 3.1, 3.3, .62, 6, .9); for (const [x, v, ry, l] of [[0, s * (V - d), s > 0 ? 0 : PI, w], [-w / 2, c, -PI / 2, d], [w / 2, c, PI / 2, d]]) K.put('wood', K.plate([[-l / 2, 3.1], ...open.slice().reverse().map(([a, y]) => [a * (l / w), y]), [l / 2, 3.1], [l / 2, 6], [-l / 2, 6]], [], .35), { x, y: FLOOR, z: -v, ry, c: RED });
     for (const [x0, x1, v0, v1] of [[-w / 2 - .1, w / 2 + .1, s * (V - d - .12), s * (V - d)], [-w / 2 - .12, -w / 2, s * (V - d), s * V], [w / 2, w / 2 + .12, s * (V - d), s * V]]) bx('wood', x0, x1, v0, v1, FLOOR + 5.2, FLOOR + 6, 0x7a3c2a); bx('white', -w / 2 - .35, w / 2 + .35, s * (V - d - .35), s * V, FLOOR + 6, FLOOR + 6.16, WHITE);
@@ -139,19 +139,19 @@ export function buildAssounna(THREE, { near = true, site = null, lite = false } 
   }
 
   // --- forecourt: two terraces with steps, lawns, hedges, lanterns
-  bx('pave', -43, -28.2, -25, 31, -1.6, .1); for (const [v0, v1] of [[-27.5, -19.6], [-15.4, -4.2], [3.2, 35.8]]) { bx('grass', -33.2, -28.35, v0, v1, -1, .22); bx('stone', -33.45, -33.2, v0, v1, -1, .3, 0xe8d6b6); for (const v of [v0, v1]) bx('stone', -33.4, -28.4, v - .12, v + .12, -1, .3, 0xe8d6b6); }
-  for (let i = 0; i < 4; i++) { bx('pave', -43 - (i + 1) * .55, -43 - i * .55, -6, 29.5, -1.6, .1 - (i + 1) * .12); bx('pave', -59 - (i + 1) * .5, -59 - i * .5, 18, 28.6, -1.8, -.4 - (i + 1) * .13); bx('pave', -59 - (i + 1) * .5, -59 - i * .5, -6, 5.4, -1.8, -.4 - (i + 1) * .13); }
-  bx('pave', -59, -45, -6, 28.6, -1.8, -.4, 0xfff4e4); bx('stone', -64.4, -48.2, 6, 17.5, -1.8, -.22, 0xe8d6b6); bx('grass', -64.1, -48.5, 6.3, 17.2, -1, -.16);
-  const shrubs = []; for (const [v0, v1] of [[-26.5, -20.5], [-14.6, -5], [4.2, 35]]) for (let v = v0; v <= v1; v += 2.9) shrubs.push([-31.6 - hash(v) * .7, .1, -v, .62 + hash(v, 2) * .25, .6 + hash(v, 3) * .25, hash(v, 4) * 6]); for (let i = 0; i < 9; i++) shrubs.push([-50 - i * 1.6, -.2, -7.1, .5, .5, i]), shrubs.push([-50 - i * 1.6, -.2, -16.4, .5, .5, i]);
-  const bush = new THREE.SphereGeometry(1, 16, 10), bp = bush.attributes.position; for (let i = 0; i < bp.count; i++) { const k = 1 + .05 * Math.sin(bp.getX(i) * 9) * Math.cos(bp.getY(i) * 8 + bp.getZ(i) * 9); bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k + .55, bp.getZ(i) * k); } bush.computeVertexNormals();
-  S.many(bush, S.mat({ vertexColors: false, color: 0x3f6330 }, GLOW.grass), 'shrubs', shrubs, 1);
-  for (const [u, v] of LAMPS) { K.put('metal', K.lathe([[0, 0], [.16, 0], [.16, .5], [.06, .7], [.05, 3.5], [.14, 3.6], [0, 3.6]], 8), { x: u, y: u < -58 ? -.4 : -.4, z: -v, c: 0x24302b }); K.put('metal', new THREE.ConeGeometry(.3, .35, 6), { x: u, y: 3.95, z: -v, c: 0x24302b }); }
-  const bulb = []; for (const [u, v] of LAMPS) bulb.push(new THREE.CylinderGeometry(.2, .13, .5, 6).translate(u, 3.5, -v)); for (const g of bulb) S.lamp(g, 0xffd9a0, 1.6);
+  yield; bx('pave', -43, -28.2, -25, 31, -1.6, .1); yield; for (const [v0, v1] of [[-27.5, -19.6], [-15.4, -4.2], [3.2, 35.8]]) { yield; bx('grass', -33.2, -28.35, v0, v1, -1, .22); bx('stone', -33.45, -33.2, v0, v1, -1, .3, 0xe8d6b6); for (const v of [v0, v1]) bx('stone', -33.4, -28.4, v - .12, v + .12, -1, .3, 0xe8d6b6); }
+  yield; for (let i = 0; i < 4; i++) { yield; bx('pave', -43 - (i + 1) * .55, -43 - i * .55, -6, 29.5, -1.6, .1 - (i + 1) * .12); bx('pave', -59 - (i + 1) * .5, -59 - i * .5, 18, 28.6, -1.8, -.4 - (i + 1) * .13); bx('pave', -59 - (i + 1) * .5, -59 - i * .5, -6, 5.4, -1.8, -.4 - (i + 1) * .13); }
+  yield; bx('pave', -59, -45, -6, 28.6, -1.8, -.4, 0xfff4e4); yield; bx('stone', -64.4, -48.2, 6, 17.5, -1.8, -.22, 0xe8d6b6); yield; bx('grass', -64.1, -48.5, 6.3, 17.2, -1, -.16);
+  yield; const shrubs = []; yield; for (const [v0, v1] of [[-26.5, -20.5], [-14.6, -5], [4.2, 35]]) for (let v = v0; v <= v1; v += 2.9) shrubs.push([-31.6 - hash(v) * .7, .1, -v, .62 + hash(v, 2) * .25, .6 + hash(v, 3) * .25, hash(v, 4) * 6]); yield; for (let i = 0; i < 9; i++) shrubs.push([-50 - i * 1.6, -.2, -7.1, .5, .5, i]), shrubs.push([-50 - i * 1.6, -.2, -16.4, .5, .5, i]);
+  yield; const bush = new THREE.SphereGeometry(1, 16, 10), bp = bush.attributes.position; yield; for (let i = 0; i < bp.count; i++) { yield; const k = 1 + .05 * Math.sin(bp.getX(i) * 9) * Math.cos(bp.getY(i) * 8 + bp.getZ(i) * 9); bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k + .55, bp.getZ(i) * k); } yield; bush.computeVertexNormals();
+  yield; S.many(bush, S.mat({ vertexColors: false, color: 0x3f6330 }, GLOW.grass), 'shrubs', shrubs, 1);
+  yield; for (const [u, v] of LAMPS) { yield; K.put('metal', K.lathe([[0, 0], [.16, 0], [.16, .5], [.06, .7], [.05, 3.5], [.14, 3.6], [0, 3.6]], 8), { x: u, y: u < -58 ? -.4 : -.4, z: -v, c: 0x24302b }); K.put('metal', new THREE.ConeGeometry(.3, .35, 6), { x: u, y: 3.95, z: -v, c: 0x24302b }); }
+  yield; const bulb = []; yield; for (const [u, v] of LAMPS) bulb.push(new THREE.CylinderGeometry(.2, .13, .5, 6).translate(u, 3.5, -v)); yield; for (const g of bulb) S.lamp(g, 0xffd9a0, 1.6);
 
   // --- materials
-  const T = textures(THREE), M = { white: S.mat({}, GLOW.white), stone: S.mat({ map: T.stone }, GLOW.stone), carve: S.mat({ map: T.carve }, GLOW.stone), tile: S.mat({ map: T.tile, roughness: .5, side: two }, GLOW.tile), wood: S.mat({}, GLOW.wood), glass: S.mat({ map: T.glass, roughness: .3 }, GLOW.glass), zellige: S.mat({ map: T.zellige, roughness: .4 }, GLOW.zellige), floor: S.mat({ map: T.floor, roughness: .35 }, GLOW.floor), pave: S.mat({ map: T.pave }, GLOW.floor), grass: S.mat({ map: T.grass }, GLOW.grass), roof: S.mat({}, GLOW.tile), metal: S.mat({ roughness: .5, metalness: .2 }, GLOW.tile), glass2: S.mat({ roughness: .15 }, GLOW.tile) };
-  for (const bin of Object.keys(K.bins)) S.add(K.done(bin), M[bin], bin, ['white', 'stone', 'tile', 'wood'].includes(bin));
-  { const k = kit(THREE); k.put('c', k.box(.3, 1.15, .14), { z: .1 }); k.put('c', k.box(.3, .8, .16), { y: .35, z: .24 }); k.put('c', k.box(.34, .4, .18), { y: .75, z: .38 }); const g = k.done('c'); S.many(g, S.mat({}, GLOW.white), 'corbels', corbels.map(c => c[6] ? c : [...c, [.95, .94, .9]])); }
-  S.many(new THREE.PlaneGeometry(.95, 2.3).translate(0, 1.15, 0), S.mat({ map: T.win, vertexColors: false }, GLOW.win), 'windows', windows);
-  S.update({}); return { group: S.g, update: S.update };
+  yield; const T = textures(THREE), M = { white: S.mat({}, GLOW.white), stone: S.mat({ map: T.stone }, GLOW.stone), carve: S.mat({ map: T.carve }, GLOW.stone), tile: S.mat({ map: T.tile, roughness: .5, side: two }, GLOW.tile), wood: S.mat({}, GLOW.wood), glass: S.mat({ map: T.glass, roughness: .3 }, GLOW.glass), zellige: S.mat({ map: T.zellige, roughness: .4 }, GLOW.zellige), floor: S.mat({ map: T.floor, roughness: .35 }, GLOW.floor), pave: S.mat({ map: T.pave }, GLOW.floor), grass: S.mat({ map: T.grass }, GLOW.grass), roof: S.mat({}, GLOW.tile), metal: S.mat({ roughness: .5, metalness: .2 }, GLOW.tile), glass2: S.mat({ roughness: .15 }, GLOW.tile) };
+  yield; for (const bin of Object.keys(K.bins)) S.add(K.done(bin), M[bin], bin, ['white', 'stone', 'tile', 'wood'].includes(bin));
+  yield; { yield; const k = kit(THREE); yield; k.put('c', k.box(.3, 1.15, .14), { z: .1 }); yield; k.put('c', k.box(.3, .8, .16), { y: .35, z: .24 }); yield; k.put('c', k.box(.34, .4, .18), { y: .75, z: .38 }); yield; const g = k.done('c'); yield; S.many(g, S.mat({}, GLOW.white), 'corbels', corbels.map(c => c[6] ? c : [...c, [.95, .94, .9]])); }
+  yield; S.many(new THREE.PlaneGeometry(.95, 2.3).translate(0, 1.15, 0), S.mat({ map: T.win, vertexColors: false }, GLOW.win), 'windows', windows);
+  yield; S.update({}); return { group: S.g, update: S.update };
 }

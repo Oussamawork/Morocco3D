@@ -13,11 +13,11 @@ export class Slices {
   drop(work) { work.job = null; work.kits = []; if (this.busy === work) this.busy = null; }
   // carries on for as long as this picture allows; the result when all is done, otherwise nothing
   run(work) {
-    const t0 = performance.now(), gone = Math.min(100, t0 - this.last), most = this.city.map.isMoving() ? Math.max(3, gone * .15) : Math.max(10, gone * .45); this.busy = work; this.last = t0;
+    const t0 = performance.now(), gone = Math.min(100, t0 - this.last), prep = this.city.prep, most = prep.spare(this.city.map.isMoving() ? Math.max(3, gone * .15) : Math.max(10, gone * .45)); this.busy = work; this.last = t0;
     KITS.length = 0; KITS.push(...work.kits); let s;   // the pieces collected so far belong to this builder; others may build something small in between
     try { do s = work.job.next(); while (!s.done && performance.now() - t0 < most); } catch (e) { KITS.length = 0; this.drop(work); throw e; }
-    if (s.done) { clearKits(); this.drop(work); return s.value; }
-    work.kits = KITS.splice(0); this.city.prep.built = this.last = performance.now(); this.city.map.triggerRepaint();   // `built`: nothing else big starts in the same moment
+    prep.spent += performance.now() - t0; if (s.done) { clearKits(); this.drop(work); return s.value; }
+    work.kits = KITS.splice(0); prep.built = this.last = performance.now(); this.city.map.triggerRepaint();   // `built`: nothing else big starts in the same moment
   }
   // the same as a promise, for work that waits outside the frames
   async whole(job) { const work = {}; this.start(work, job); for (;;) { const r = this.free(work) && this.run(work); if (r) return r; await new Promise(r => setTimeout(r, 16)); } }

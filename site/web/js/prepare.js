@@ -12,7 +12,7 @@ const kind = o => (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.i
 export class Prepare {
   constructor(city) {
     this.c = city; this.r = city.r; this.queue = []; this.busy = []; this.done = new WeakMap(); this.lights = new THREE.Scene(); this.lights.traverseVisible = f => { f(city.key); f(city.sky); };   // the lights alone: looking for them among all objects takes longer than the rest
-    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = 0; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
+    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = this.spent = 0; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
   }
   // state of an object's materials: true when all programs are there; otherwise they are asked for
   ok(o) {
@@ -24,9 +24,11 @@ export class Prepare {
   group(g) { let all = true; g.traverse(o => { if (o.material && !this.ok(o)) all = false; }); return all; }
   // called for each object before it is drawn; children stay as they are
   gate(o) { if (this.ok(o)) { if (o._mask) { o.layers.mask = o._mask; o._mask = 0; } return; } if (!o._mask) { o._mask = o.layers.mask; o.layers.mask = 0; } }
+  // The small jobs of one picture (models in steps, roofs and balconies, finishing programs) share its time: what one has used, the next one does without. Each gets a little, so that none waits for ever
+  spare(want, least = 2) { return Math.max(least, Math.min(want, Math.max(14, want) - this.spent)); }
   get waiting() { return this.queue.length + this.busy.length; }
   work() {
-    const t0 = performance.now(), start = !window.rabat?.ready, most = start ? 24 : 5;
+    const t0 = performance.now(), start = !window.rabat?.ready, most = start ? 24 : this.spare(5); this.spent = 0;   // the last job of a picture: the next one starts afresh
     // finishing a program costs a moment too, and Safari does most of the work only then: so it happens here, within the time of this frame, and not in the middle of the drawing
     const late = () => performance.now() - t0 > most;
     this.busy = this.busy.filter(b => { if (late()) return true; const all = b.m.map(m => this.r.properties.get(m).currentProgram).filter(Boolean); if (!all.every(p => p.isReady())) return true; for (const p of all) p.getUniforms(); this.done.get(b.key)[b.k] = 2; return false; });

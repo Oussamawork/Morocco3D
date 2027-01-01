@@ -56,65 +56,65 @@ export const GROUNDS = [[-160, 48], [-90, 86], [-20, 70], [60, 50], [120, 20], [
 
 const GLOW = { shell: 'vec3(1.,.76,.42)*(.12+.6*exp(-y/8.))', tail: 'vec3(1.,.72,.34)*(.5+.3*exp(-y/7.))', glass: 'vec3(21.,8.2,2.3)*(.75+.25*sin(vLoc.x*.9)*sin(vLoc.z*.8))', floor: 'vec3(1.,.76,.42)*(.07+.34*exp(-length(vLoc.xz-vec2(-10.,-8.))/55.))' };
 
-export function buildTheatre(THREE, { near = true, site } = {}) {
-  const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, sub = near ? 9 : 3, cols = M * sub, SH = (r, f = false) => sheet(THREE, r, f);
-  const run = [0]; for (let i = 1; i <= cols; i++) { const a = ring((i - 1) / sub, 1), b = ring(i / sub, 1); run.push(run[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+export function* buildTheatre(THREE, { near = true, site } = {}) {
+  yield; const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, sub = near ? 9 : 3, cols = M * sub, SH = (r, f = false) => sheet(THREE, r, f);
+  yield; const run = [0]; yield; for (let i = 1; i <= cols; i++) { yield; const a = ring((i - 1) / sub, 1), b = ring(i / sub, 1); run.push(run[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
   const row = (f, v) => { const r = []; for (let i = 0; i <= cols; i++) r.push([...xyz(f(i / sub)), run[i], v]); return r; };
   // thin joints follow the flow of the shell; upright joints are shorter and fainter
-  const skin = canvas(THREE, 256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) { const k = hash(j, 3); g.fillStyle = `rgba(120,108,90,${.02 + k * .05})`; g.fillRect(0, j * 64, w, 64); g.fillStyle = 'rgba(92,84,74,.5)'; g.fillRect(0, j * 64, w, 4); g.fillStyle = 'rgba(92,84,74,.2)'; g.fillRect(j * 97 % 256, j * 64, 3, 64); } }, [12, 4]);
+  yield; const skin = canvas(THREE, 256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) { const k = hash(j, 3); g.fillStyle = `rgba(120,108,90,${.02 + k * .05})`; g.fillRect(0, j * 64, w, 64); g.fillStyle = 'rgba(92,84,74,.5)'; g.fillRect(0, j * 64, w, 4); g.fillStyle = 'rgba(92,84,74,.2)'; g.fillRect(j * 97 % 256, j * 64, 3, 64); } }, [12, 4]);
   const white = (o, f) => S.mat({ vertexColors: false, color: 0xf3efe6, map: skin, roughness: .55, side: two, ...o }, f || GLOW.shell);
   // lower shell: from its free lower edge over the widest line up to the terraces
-  const low = [], A = near ? [0, .3, .6, .85] : [0, .6];
-  for (const t of A) low.push(row(u => lerp(ring(u, 0), ring(u, 1), t), t * 9)); low.push(row(u => { const b = ring(u, 1); return b.map((v, k) => v * .84 + ring(u, 0)[k] * .06 + ring(u, 2)[k] * .1); }, 9.6));
-  for (const t of near ? [.2, .45, .7, 1] : [1]) low.push(row(u => lerp(ring(u, 1), ring(u, 2), t), 10 + t * 6)); S.add(SH(low), white(), 'lower-shell', 1);
+  yield; const low = [], A = near ? [0, .3, .6, .85] : [0, .6];
+  yield; for (const t of A) low.push(row(u => lerp(ring(u, 0), ring(u, 1), t), t * 9)); yield; low.push(row(u => { const b = ring(u, 1); return b.map((v, k) => v * .84 + ring(u, 0)[k] * .06 + ring(u, 2)[k] * .1); }, 9.6));
+  yield; for (const t of near ? [.2, .45, .7, 1] : [1]) low.push(row(u => lerp(ring(u, 1), ring(u, 2), t), 10 + t * 6)); yield; S.add(SH(low), white(), 'lower-shell', 1);
   // upper shell and roof in one surface
-  const up = []; for (const t of near ? [0, .25, .5, .75] : [0, .5]) up.push(row(u => { const a = ring(u, 3), b = ring(u, 4), p = lerp(a, b, t), out = Math.sin(Math.PI * t); p[2] += out * 1.1; return p; }, 16 + t * 8));
-  for (const t of near ? [0, .04, .1, .18, .28, .4, .55, .75, 1] : [0, .15, .4, 1]) up.push(row(u => roof(u, t), 24 + t * 22)); S.add(SH(up), white({ color: 0xf5f0e4 }), 'roof', 1);
+  yield; const up = []; yield; for (const t of near ? [0, .25, .5, .75] : [0, .5]) up.push(row(u => { const a = ring(u, 3), b = ring(u, 4), p = lerp(a, b, t), out = Math.sin(Math.PI * t); p[2] += out * 1.1; return p; }, 16 + t * 8));
+  yield; for (const t of near ? [0, .04, .1, .18, .28, .4, .55, .75, 1] : [0, .15, .4, 1]) up.push(row(u => roof(u, t), 24 + t * 22)); yield; S.add(SH(up), white({ color: 0xf5f0e4 }), 'roof', 1);
   // terraces behind the parapet, and the glass under the roof
   const gap = u => { const a = ring(u, 2), b = ring(u, 3); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }, inward = (u, d, dh) => { const a = ring(u, 2), b = ring(u, 3), g = gap(u), t = g < .05 ? 0 : Math.min(d / g, .4), p = lerp(a, b, t); p[2] = a[2] + dh * Math.min(1, g / 2.5); return p; };
-  K.put('deck', SH([row(u => ring(u, 2), 0), row(u => inward(u, .8, 0), 1)]), { c: 0xfaf6ee }); K.put('deck', SH([row(u => inward(u, .8, 0), 0), row(u => inward(u, .85, -1.1), 1), row(u => { const p = ring(u, 3); p[2] = inward(u, .8, -1.1)[2]; return lerp(p, ridge(p), .06); }, 2)]), { c: 0xcfc3b0 });
-  S.add(K.done('deck'), S.mat({ roughness: .7, side: two }, GLOW.tail), 'terraces');
-  const pane = canvas(THREE, 128, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#2c3d49'); q.addColorStop(1, '#4d6675'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(190,212,222,.22)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(60, 0); g.lineTo(30, h); g.lineTo(-10, h); g.fill(); g.strokeStyle = '#1b252c'; g.lineWidth = 7; g.strokeRect(0, 0, w, h); }, [3, 1]);
+  yield; K.put('deck', SH([row(u => ring(u, 2), 0), row(u => inward(u, .8, 0), 1)]), { c: 0xfaf6ee }); yield; K.put('deck', SH([row(u => inward(u, .8, 0), 0), row(u => inward(u, .85, -1.1), 1), row(u => { const p = ring(u, 3); p[2] = inward(u, .8, -1.1)[2]; return lerp(p, ridge(p), .06); }, 2)]), { c: 0xcfc3b0 });
+  yield; S.add(K.done('deck'), S.mat({ roughness: .7, side: two }, GLOW.tail), 'terraces');
+  yield; const pane = canvas(THREE, 128, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#2c3d49'); q.addColorStop(1, '#4d6675'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(190,212,222,.22)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(60, 0); g.lineTo(30, h); g.lineTo(-10, h); g.fill(); g.strokeStyle = '#1b252c'; g.lineWidth = 7; g.strokeRect(0, 0, w, h); }, [3, 1]);
   const glass = f => S.mat({ vertexColors: false, map: pane, roughness: .14, metalness: .35, side: two }, f || GLOW.glass);
   const cut = (f, h, d) => u => { const p = f(u), c = ridge(p), L = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1; return [p[0] + (c[0] - p[0]) / L * d, p[1] + (c[1] - p[1]) / L * d, h ?? p[2]]; };
-  K.put('glass', SH([row(u => cut(v => ring(v, 3), null, .5)(u), 0), row(u => { const p = cut(v => ring(v, 3), null, .7)(u); p[2] = inward(u, .8, -1.1)[2]; return p; }, 3)]));
+  yield; K.put('glass', SH([row(u => cut(v => ring(v, 3), null, .5)(u), 0), row(u => { const p = cut(v => ring(v, 3), null, .7)(u); p[2] = inward(u, .8, -1.1)[2]; return p; }, 3)]));
   // foyer glass leans in under the lower edge; the entrance under the nose lies deeper
   const deep = u => { const v = (u + M) % M, d = Math.min(Math.abs(v - 1), M - Math.abs(v - 1)); return 1.6 + 6.5 * clamp(1.9 - d * .75, 0, 1) + 8 * clamp(1.6 - Math.abs(v - 15.3), 0, 1); }, lip = u => { const p = cut(v => ring(v, 0), null, deep(u))(u); p[2] = p[2] < .4 ? 0 : p[2] + .35; return p; };
-  S.add(SH([row(u => ring(u, 0), 0), row(lip, 2)]), white({ color: 0xcfc8bb }, GLOW.tail), 'soffit');
-  K.put('glass', SH([row(lip, 0), row(u => lerp(lip(u), cut(v => ring(v, 0), 0, deep(u) + 1.5)(u), .5), 3), row(u => { const p = lip(u), h = p[2]; const q = cut(v => ring(v, 0), 0, deep(u) + 1.5 + h * .12)(u); return q; }, 6)])); S.add(K.done('glass'), glass(), 'glass');
+  yield; S.add(SH([row(u => ring(u, 0), 0), row(lip, 2)]), white({ color: 0xcfc8bb }, GLOW.tail), 'soffit');
+  yield; K.put('glass', SH([row(lip, 0), row(u => lerp(lip(u), cut(v => ring(v, 0), 0, deep(u) + 1.5)(u), .5), 3), row(u => { const p = lip(u), h = p[2]; const q = cut(v => ring(v, 0), 0, deep(u) + 1.5 + h * .12)(u); return q; }, 6)])); yield; S.add(K.done('glass'), glass(), 'glass');
 
   // ribbons in the roof: three nested slots at the west corner, three over the south terrace that run on into the tail
-  const T = line(TAIL.map(r => r.flat()), near ? 8 : 3).map(r => Array.from({ length: 9 }, (_, k) => r.slice(k * 3, k * 3 + 3)));
+  yield; const T = line(TAIL.map(r => r.flat()), near ? 8 : 3).map(r => Array.from({ length: 9 }, (_, k) => r.slice(k * 3, k * 3 + 3)));
   const ribbon = (f, w, n, bin = 'slot', c = 0x2b3136) => { const a = [], b = []; for (let i = 0; i <= n; i++) { const t = i / n, p = f(t, 0), q = f(t, w * Math.sin(Math.PI * clamp(t * .94 + .03, 0, 1)) ** .7); a.push(xyz(p)); b.push(xyz(q)); } K.put(bin, SH([a, b]), { c }); };
-  const lifted = (u, t, o) => { const p = roof(u, t); p[2] += o; return p; }, N = near ? 48 : 18;
-  for (let k = 0; k < 3; k++) { const a = 18.6 + k * .28 - M, b = 3.1 - k * .35, t0 = .035 + k * .085; const at = (t, w) => lifted(mix(a, b, t), t0 + .05 * (1 - t) ** 3 + w, .16); ribbon(at, .042, N); if (near) ribbon((t, w) => lifted(mix(a, b, t), t0 + .05 * (1 - t) ** 3 - .006 + (w ? 0 : -.012), .3), 1, N, 'lip', 0xfffaf0); }
+  yield; const lifted = (u, t, o) => { const p = roof(u, t); p[2] += o; return p; }, N = near ? 48 : 18;
+  yield; for (let k = 0; k < 3; k++) { yield; const a = 18.6 + k * .28 - M, b = 3.1 - k * .35, t0 = .035 + k * .085; const at = (t, w) => lifted(mix(a, b, t), t0 + .05 * (1 - t) ** 3 + w, .16); ribbon(at, .042, N); if (near) ribbon((t, w) => lifted(mix(a, b, t), t0 + .05 * (1 - t) ** 3 - .006 + (w ? 0 : -.012), .3), 1, N, 'lip', 0xfffaf0); }
   const face = (u, t) => { if (t >= 0) return lifted(u, t, .22); const p = lerp(ring(u, 3), ring(u, 4), 1 + t); p[2] += Math.sin(Math.PI * (1 + t)) * 1.1 + .15; p[1] -= .2; return p; };
-  for (let k = 0; k < 3; k++) { const P = [[17.5, .34], [17.1, .29], [16.65, .23], [16.1, .15], [15.75, .02], [15.8, -.3], [15.95, -.62]].map(([u, t], i) => [u + k * [.05, .1, .2, .3][Math.min(i, 3)], i < 4 ? t * (1 - k * .3) : t, 0]);
+  yield; for (let k = 0; k < 3; k++) { yield; const P = [[17.5, .34], [17.1, .29], [16.65, .23], [16.1, .15], [15.75, .02], [15.8, -.3], [15.95, -.62]].map(([u, t], i) => [u + k * [.05, .1, .2, .3][Math.min(i, 3)], i < 4 ? t * (1 - k * .3) : t, 0]);
     const L = line(P, near ? 7 : 3).map(([u, t]) => face(u, t)), a = [], b = []; L.forEach((p, i) => { const q = L[Math.max(0, i - 1)], n = L[Math.min(L.length - 1, i + 1)], d = Math.hypot(n[0] - q[0], n[1] - q[1], n[2] - q[2]) || 1, w = .5 * Math.sin(Math.PI * clamp(i / (L.length - 1), .02, .98)) ** .6, x = -(n[1] - q[1]) / d * w, y = (n[0] - q[0]) / d * w; a.push(xyz([p[0] - x, p[1] - y, p[2]])); b.push(xyz([p[0] + x, p[1] + y, p[2]])); }); K.put('slot', SH([a, b]), { c: 0x2b3136 }); }
-  S.add(K.done('slot'), S.mat({ roughness: .4, side: two, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }, 'vec3(30.,15.,4.5)'), 'slots'); if (near) S.add(K.done('lip'), S.mat({ roughness: .5, side: two }, GLOW.tail), 'slot-lips');
+  yield; S.add(K.done('slot'), S.mat({ roughness: .4, side: two, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }, 'vec3(30.,15.,4.5)'), 'slots'); yield; if (near) S.add(K.done('lip'), S.mat({ roughness: .5, side: two }, GLOW.tail), 'slot-lips');
 
   // tail, in strips so that its edges stay sharp
-  let far = 0; const dist = T.map((r, i) => i ? far += Math.hypot(r[2][0] - T[i - 1][2][0], r[2][1] - T[i - 1][2][1]) : 0);
+  let far = 0; yield; const dist = T.map((r, i) => i ? far += Math.hypot(r[2][0] - T[i - 1][2][0], r[2][1] - T[i - 1][2][1]) : 0);
   const strip = (ks, v0, dv) => SH(T.map((r, i) => ks.map((k, j) => [...xyz(Array.isArray(k) ? lerp(r[k[0]], r[k[1]], k[2]) : r[k]), dist[i], v0 + j * dv])));
-  for (const [ks, dv] of [[[0, 1, [1, 2, .5], [1, 2, .9]], 3], [[[1, 2, .9], 2, 3], 3.4], [[3, 4], 7], [[5, 6], 1], [[6, 7], 2.5], [[7, 8], 5]]) K.put('tail', strip(ks, 0, dv)); K.put('tail', strip([8, 0], 0, 14), { c: 0xb9b0a2 });
-  S.add(K.done('tail'), S.mat({ color: 0xf5f1e8, map: skin, roughness: .55, side: two }, GLOW.tail), 'tail', 1);
+  yield; for (const [ks, dv] of [[[0, 1, [1, 2, .5], [1, 2, .9]], 3], [[[1, 2, .9], 2, 3], 3.4], [[3, 4], 7], [[5, 6], 1], [[6, 7], 2.5], [[7, 8], 5]]) K.put('tail', strip(ks, 0, dv)); yield; K.put('tail', strip([8, 0], 0, 14), { c: 0xb9b0a2 });
+  yield; S.add(K.done('tail'), S.mat({ color: 0xf5f1e8, map: skin, roughness: .55, side: two }, GLOW.tail), 'tail', 1);
   // the stair: flights with landings
-  const tread = canvas(THREE, 256, 16, (g, w, h) => { g.fillStyle = '#e6dccb'; g.fillRect(0, 0, w, h); for (let i = 0; i < 20; i++) { g.fillStyle = 'rgba(88,76,60,.55)'; g.fillRect(i * 9.6, 0, 4, h); } }, [7.5, 1]);
-  S.add(SH(T.map((r, i) => [[...xyz(r[4]), dist[i], 0], [...xyz(r[5]), dist[i], 1]])), S.mat({ vertexColors: false, map: tread, roughness: .85, side: two }, GLOW.tail), 'stair');
-  const led = (P, w) => K.put('led', SH([P.map(xyz), P.map(p => xyz([p[0], p[1], p[2] + w]))])); led(T.slice(near ? 6 : 2, near ? 62 : 24).map(r => { const p = lerp(r[4], r[3], .12); p[0] += .15; return p; }), .35);
+  yield; const tread = canvas(THREE, 256, 16, (g, w, h) => { g.fillStyle = '#e6dccb'; g.fillRect(0, 0, w, h); for (let i = 0; i < 20; i++) { g.fillStyle = 'rgba(88,76,60,.55)'; g.fillRect(i * 9.6, 0, 4, h); } }, [7.5, 1]);
+  yield; S.add(SH(T.map((r, i) => [[...xyz(r[4]), dist[i], 0], [...xyz(r[5]), dist[i], 1]])), S.mat({ vertexColors: false, map: tread, roughness: .85, side: two }, GLOW.tail), 'stair');
+  const led = (P, w) => K.put('led', SH([P.map(xyz), P.map(p => xyz([p[0], p[1], p[2] + w]))])); yield; led(T.slice(near ? 6 : 2, near ? 62 : 24).map(r => { const p = lerp(r[4], r[3], .12); p[0] += .15; return p; }), .35);
 
   // roots: two concrete ribs grow out of the forecourt and carry the nose; they run on as low walls in front of the foyer glass
-  const roots = [[[[-135, 46, 0], [-135, 47, .1], [-135, 47.3, 0]], [[-108, 43.6, 0], [-108, 48.3, 2.6], [-108, 49.3, 0]], [[-92, 42.6, 0], [-92, 50, 5.4], [-92, 52, 0]], [[-74, 41, 0], [-74, 49.4, 8.9], [-73, 54, 0]], [[-57, 44, 0], [-57, 49.4, 9.4], [-54, 55.6, 0]], [[-40, 46, 0], [-39, 50.6, 9.8], [-34, 54.6, 0]], [[-26, 48, 0], [-28, 50.4, 6], [-26, 52.4, 0]]],
+  yield; const roots = [[[[-135, 46, 0], [-135, 47, .1], [-135, 47.3, 0]], [[-108, 43.6, 0], [-108, 48.3, 2.6], [-108, 49.3, 0]], [[-92, 42.6, 0], [-92, 50, 5.4], [-92, 52, 0]], [[-74, 41, 0], [-74, 49.4, 8.9], [-73, 54, 0]], [[-57, 44, 0], [-57, 49.4, 9.4], [-54, 55.6, 0]], [[-40, 46, 0], [-39, 50.6, 9.8], [-34, 54.6, 0]], [[-26, 48, 0], [-28, 50.4, 6], [-26, 52.4, 0]]],
     [[[-135, 32.4, 0], [-135, 32, .1], [-135, 31, 0]], [[-110, 32.6, 0], [-110, 30.6, 2.4], [-110, 27.4, 0]], [[-92, 28.6, 0], [-92, 25.6, 5.4], [-92, 19, 0]], [[-76, 21.6, 0], [-76, 17.6, 8.2], [-73, 5, 0]], [[-68, 14, 0], [-68, 10.6, 8.8], [-65, -2, 0]], [[-59, 6.5, 0], [-59.4, 3.6, 9.2], [-57.5, -7, 0]], [[-52, 0, 0], [-54.4, .2, 4], [-52, -5.6, 0]]],
     [[[-8, -18, 0], [-8, -20.4, .1], [-7, -24, 0]], [[-1, -18, 0], [-1, -21.6, 4.2], [-.5, -25.6, 0]], [[7, -17, 0], [7, -21.4, 6.8], [7.5, -26, 0]], [[13, -17, 0], [13, -20.6, 4.4], [13.5, -24, 0]], [[18, -17, 0], [18, -19, .1], [18, -21, 0]]]];
-  for (const r of roots) { const q = line(r.map(p => p.flat()), near ? 8 : 3); let L = 0; const rows = q.map((p, i) => { if (i) L += Math.hypot(p[3] - q[i - 1][3], p[4] - q[i - 1][4]); const a = p.slice(0, 3), b = p.slice(3, 6), c = p.slice(6, 9); b[2] = Math.max(.05, b[2]); a[2] = c[2] = 0; const m = lerp(b, c, .5), k = lerp(b, a, .5); m[2] *= 1.1; return [a, k, b, m, c].map((s, j) => [...xyz(s), L, j * 2.6]); }); K.put('root', SH(rows)); }
-  S.add(K.done('root'), S.mat({ color: 0xe0dace, map: skin, roughness: .75, side: two }, 'vec3(1.,.76,.42)*(.2+.5*exp(-y/5.))'), 'roots', 1); led(line([[-134, 45.6, .15], [-108, 43.2, .15], [-92, 42.2, .15], [-78, 41, .15]], 6), .35);
-for (const q of [[[2.2, -26.1, 0], [10.6, -25.7, 0], [8.4, -24.6, 3.6], [5.4, -24.9, 3.6]], [[-68.4, 1.6, 1.4], [-63.4, -4.2, 1.4], [-64.4, -.6, 5.2], [-69.2, 3.6, 5.2]], [[59.6, 17, 0], [58, 13.8, 0], [58.6, 13.6, 3.2], [60.2, 16.8, 3.2]]]) K.put('lens', SH([[q[0], q[1]].map(xyz), [q[3], q[2]].map(xyz)]));
-  S.add(K.done('lens'), S.mat({ color: 0x23292d, roughness: .3, side: two }, 'vec3(36.,17.,5.)'), 'side-door');   // low door at the foot by the tail
+  yield; for (const r of roots) { yield; const q = line(r.map(p => p.flat()), near ? 8 : 3); let L = 0; const rows = q.map((p, i) => { if (i) L += Math.hypot(p[3] - q[i - 1][3], p[4] - q[i - 1][4]); const a = p.slice(0, 3), b = p.slice(3, 6), c = p.slice(6, 9); b[2] = Math.max(.05, b[2]); a[2] = c[2] = 0; const m = lerp(b, c, .5), k = lerp(b, a, .5); m[2] *= 1.1; return [a, k, b, m, c].map((s, j) => [...xyz(s), L, j * 2.6]); }); K.put('root', SH(rows)); }
+  yield; S.add(K.done('root'), S.mat({ color: 0xe0dace, map: skin, roughness: .75, side: two }, 'vec3(1.,.76,.42)*(.2+.5*exp(-y/5.))'), 'roots', 1); yield; led(line([[-134, 45.6, .15], [-108, 43.2, .15], [-92, 42.2, .15], [-78, 41, .15]], 6), .35);
+yield; for (const q of [[[2.2, -26.1, 0], [10.6, -25.7, 0], [8.4, -24.6, 3.6], [5.4, -24.9, 3.6]], [[-68.4, 1.6, 1.4], [-63.4, -4.2, 1.4], [-64.4, -.6, 5.2], [-69.2, 3.6, 5.2]], [[59.6, 17, 0], [58, 13.8, 0], [58.6, 13.6, 3.2], [60.2, 16.8, 3.2]]]) K.put('lens', SH([[q[0], q[1]].map(xyz), [q[3], q[2]].map(xyz)]));
+  yield; S.add(K.done('lens'), S.mat({ color: 0x23292d, roughness: .3, side: two }, 'vec3(36.,17.,5.)'), 'side-door');   // low door at the foot by the tail
 
-  grounds(THREE, K, S, near, SH, led);
-  S.lamp(K.done('led'), 0xffd58a, 2.4).material.side = two;
-  S.update({}); return { group: S.g, update: S.update };
+  yield; grounds(THREE, K, S, near, SH, led);
+  yield; S.lamp(K.done('led'), 0xffd58a, 2.4).material.side = two;
+  yield; S.update({}); return { group: S.g, update: S.update };
 }
 
 function grounds(THREE, K, S, near, SH, led) {

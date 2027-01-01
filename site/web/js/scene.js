@@ -53,7 +53,7 @@ export class CityLayer {
     this.r.debug.checkShaderErrors = /[?&]shaders/.test(location.search);   // reading the error texts makes the processor wait for the graphics card: open the map with ?shaders when you write one
     this.key = new THREE.DirectionalLight(0xffffff, 2); this.sky = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a60, 1.2); this.sky.position.set(0, 0, 1);
     this.scene.add(this.key, this.key.target, this.sky); this.prep = prep = new Prepare(this);
-    this.city = new City(this.q); this.city.warm = o => this.r.compileAsync(o, this.camera, this.scene); this.city.marks = () => this.closeups?.length + (this.nightly?.lanes ? .5 : 0); this.city.ways = () => this.nightly?.lanes && [...this.nightly.lanes.map(l => [l.p, 2.4]), ...(this.roads || []).map(r => [r.path.p, 6])]; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
+    this.city = new City(this.q); this.city.prep = this.prep; this.city.warm = o => this.r.compileAsync(o, this.camera, this.scene); this.city.marks = () => this.closeups?.length + (this.nightly?.lanes ? .5 : 0); this.city.ways = () => this.nightly?.lanes && [...this.nightly.lanes.map(l => [l.p, 2.4]), ...(this.roads || []).map(r => [r.path.p, 6])]; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
     this.vehicles();
     this.landmarks();
     this.sunDisc();
