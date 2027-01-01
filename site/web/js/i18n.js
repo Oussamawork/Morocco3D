@@ -36,6 +36,8 @@ export const PLACES = {
   telecom: { en: ['Maroc Telecom Tower', 'Headquarters in Hay Riad, shaped like a gateway'], fr: ['Tour Maroc Telecom', 'Siège à Hay Riad, en forme de porte'], ar: ['برج اتصالات المغرب', 'المقر بحي الرياض على شكل بوابة'] },
   bnrm: { en: ['National Library', 'Bibliothèque nationale du Royaume du Maroc'], fr: ['Bibliothèque nationale', 'Bibliothèque nationale du Royaume du Maroc'], ar: ['المكتبة الوطنية', 'المكتبة الوطنية للمملكة المغربية'] },
   mmvi: { en: ['Mohammed VI Museum', 'Modern and contemporary art'], fr: ['Musée Mohammed VI', "Art moderne et contemporain"], ar: ['متحف محمد السادس', 'الفن الحديث والمعاصر'] },
+  gare: { en: ['Intercity bus station', 'Coaches to other cities, opened in 2022'], fr: ['Gare routière de Rabat', 'Autocars vers les autres villes, ouverte en 2022'], ar: ['المحطة الطرقية للرباط', 'حافلات نحو باقي المدن، افتتحت سنة 2022'] },
+  kamra: { en: ['Al Kamra (former bus station)', 'Closed as a station in 2022, now a media library'], fr: ['Al Kamra (ancienne gare routière)', 'Fermée en 2022 comme gare, devenue médiathèque'], ar: ['القامرة (المحطة الطرقية القديمة)', 'أغلقت كمحطة سنة 2022 وتحولت إلى مكتبة وسائطية'] },
   parlement: { en: ['Parliament', 'On Avenue Mohammed V'], fr: ['Parlement', 'Sur l’avenue Mohammed V'], ar: ['البرلمان', 'بشارع محمد الخامس'] },
   archeo: { en: ['History Museum', 'Volubilis bronzes and Roman finds'], fr: ["Musée de l'Histoire", 'Bronzes de Volubilis et vestiges romains'], ar: ['متحف التاريخ والحضارات', 'برونزيات وليلي ولقى رومانية'] },
   theatremv: { en: ['Mohammed V Theatre', 'National theatre, opened in 1962'], fr: ['Théâtre Mohammed V', 'Théâtre national, ouvert en 1962'], ar: ['مسرح محمد الخامس', 'المسرح الوطني، افتتح سنة 1962'] },
