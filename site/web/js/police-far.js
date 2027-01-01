@@ -53,6 +53,9 @@ export function farPolice(THREE, { site = null } = {}) {
   S.add(K.done('wall'), S.mat({}, 'vec3(1.,.8,.52)*(.5*exp(-y/9.)+.1)'), 'wall', 1); S.add(K.done('glass'), S.mat({ roughness: .3 }, 'vec3(4.,2.6,1.3)*.45'), 'glass', 1);
   ground(THREE, K, S); S.update({}); return { group: S.g, update: S.update };
 }
+// the light of the lamps around falls on a model's own ground; its glow may then use pools(vLoc). turn and place of the model's frame
+export const poolLight = (m, turn, [px, py]) => { const C = Math.cos(turn), N = Math.sin(turn), old = m.onBeforeCompile; m.onBeforeCompile = q => { old(q); for (const k of ['lampNear', 'lampWide', 'lampN', 'lampW']) q.uniforms[k] = U[k]; q.fragmentShader = q.fragmentShader.replace('uniform float uNight;', `uniform float uNight; uniform sampler2D lampNear,lampWide; uniform vec4 lampN,lampW;
+    vec3 pools(vec3 l){ if(lampW.w<.5) return vec3(0.); float u=l.x,v=-l.z; vec2 p=vec2(u*${C.toFixed(5)}-v*${N.toFixed(5)}+${px.toFixed(2)},u*${N.toFixed(5)}+v*${C.toFixed(5)}+${py.toFixed(2)}),a=(p-lampN.xy)*lampN.z; float m=max(abs(a.x),abs(a.y)),k=smoothstep(.5,.42,m)*lampN.w; vec3 c=mix(textureLod(lampWide,(p-lampW.xy)*lampW.z+.5,0.).rgb,textureLod(lampNear,a+.5,0.).rgb,k); vec3 q=c.r*vec3(1.,.72,.46)+c.g*vec3(1.,.83,.61); return q*.55/(1.+.9*(c.r+c.g)); }`); }; const key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + [turn, px, py]; return m; };
 // lawns, roads, paths and water. maps: textures of the detailed version
 export function ground(THREE, K, S, maps = {}) {
   const TINT = { lawn: 0x66893f, grass: 0x66893f, road: 0x63666a, court: 0xe3d3b8, edge: 0xf0e8d8, path: 0xdccbae, water: 0x3d6690 }, groups = ['lawn', 'road', 'pave', 'grass', 'water'], of = { lawn: 'lawn', road: 'road', grass: 'grass', water: 'water' };
@@ -60,9 +63,7 @@ export function ground(THREE, K, S, maps = {}) {
   poly('lawn', SITE.map(([x, v]) => [x * .985, v < 0 ? v + 4 : v - 3]), .01, TINT.lawn); for (const a of AREAS) rect(...a);
   for (let i = 1; i < NROAD.length; i++) { const [a, c] = [NROAD[i - 1], NROAD[i]], L = Math.hypot(c[0] - a[0], c[1] - a[1]), x = -(c[1] - a[1]) / L * 5, v = (c[0] - a[0]) / L * 5; poly('road', [[a[0] - x, a[1] - v], [c[0] - x, c[1] - v], [c[0] + x, c[1] + v], [a[0] + x, a[1] + v]], .03, TINT.road); }
   poly('road', circle(...RING), .03, TINT.road);
-  // the light of the street lamps, as on the city's own ground
-  const [px, py] = place(), lit = m => { const old = m.onBeforeCompile; m.onBeforeCompile = q => { old(q); for (const k of ['lampNear', 'lampWide', 'lampN', 'lampW']) q.uniforms[k] = U[k]; q.fragmentShader = q.fragmentShader.replace('uniform float uNight;', `uniform float uNight; uniform sampler2D lampNear,lampWide; uniform vec4 lampN,lampW;
-    vec3 pools(vec3 l){ if(lampW.w<.5) return vec3(0.); float u=l.x,v=-l.z; vec2 p=vec2(u*${C.toFixed(5)}-v*${N.toFixed(5)}+${px.toFixed(2)},u*${N.toFixed(5)}+v*${C.toFixed(5)}+${py.toFixed(2)}),a=(p-lampN.xy)*lampN.z; float m=max(abs(a.x),abs(a.y)),k=smoothstep(.5,.42,m)*lampN.w; vec3 c=mix(textureLod(lampWide,(p-lampW.xy)*lampW.z+.5,0.).rgb,textureLod(lampNear,a+.5,0.).rgb,k); vec3 q=c.r*vec3(1.,.72,.46)+c.g*vec3(1.,.83,.61); return q*.55/(1.+.9*(c.r+c.g)); }`); }; return m; };
+  const lit = m => poolLight(m, TURN, place());
   const style = { lawn: 'vec3(1.,.9,.7)*.05+pools(vLoc+vec3(0.,0.,70.))', grass: 'vec3(1.,.9,.7)*.05+pools(vLoc+vec3(0.,0.,70.))', road: 'vec3(1.,.88,.7)*.07+pools(vLoc+vec3(0.,0.,70.))', pave: 'vec3(1.,.85,.62)*.1+pools(vLoc+vec3(0.,0.,70.))', water: 'vec3(.5,.75,1.)*.25' };
   groups.forEach((k, i) => { S.add(K.done(k), lit(S.mat({ map: maps[k] || null, roughness: k === 'water' ? .15 : .92, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 - i * 4 }, style[k])), 'ground-' + k).renderOrder = -2 + i * .1; });
 }
