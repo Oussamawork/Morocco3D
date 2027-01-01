@@ -207,7 +207,7 @@ function town(THREE, K, S, near, tex) {
   if (near) for (let i = 0; i < 90; i++) { const [e, m] = TOWN(-6 + hash(i, 1) * 116, -22 + hash(i, 2) * 56), k = .2 + hash(i, 3) ** 2 * .5; K.put('stone', K.box(k * 1.5, k, k), { x: e, y: ground(e, m) - .1, z: -m, ry: hash(i, 4) * 6 }); }   // fallen blocks
   S.add(K.done('stone'), S.mat({ map: tex.blocks }, 'vec3(1.,.72,.44)*.22'), 'town'); S.many(K.lathe([[0, 0], [.78, 0], [.78, .06], [.58, .1], [.53, 1], [0, 1]], near ? 14 : 7), S.mat({ map: tex.blocks, vertexColors: false }, 'vec3(1.,.72,.44)*.3'), 'town-columns', M);
   const slabs = canvas(THREE, 256, 256, (g, W) => { g.fillStyle = '#7f8a5c'; g.fillRect(0, 0, W, W); for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) { const k = .86 + hash(i, j) * .24, x = i * 42.7 + (j % 2) * 20, y = j * 36.6, t = hash(j, i + 5); for (const o of [0, -W]) { g.fillStyle = rgb(t > .75 ? [186, 160, 134] : [158, 154, 144], k); g.beginPath(); g.moveTo(x + o + 3 + t * 5, y + 2); g.lineTo(x + o + 39 - t * 4, y + 3 + t * 3); g.lineTo(x + o + 40, y + 31 - t * 4); g.lineTo(x + o + 20, y + 35); g.lineTo(x + o + 2, y + 32 - t * 3); g.fill(); } } }, [5, 5]);
-  S.add(K.done('slabs'), S.mat({ map: slabs, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,.76,.5)*.14'), 'paving').renderOrder = -1.9;
+  S.add(K.done('slabs'), S.lay({ map: slabs }, 'vec3(1.,.76,.5)*.14'), 'paving').renderOrder = -1.9;
 }
 
 // --- the ground inside the walls and round them: painted from the mapped paths and yards, soft at its edge, so that it runs into the satellite picture
@@ -236,7 +236,7 @@ function land(THREE, K, S, near) {
   };
   for (const [e0, n0, W, H, s] of [[-240, -100, 480, 380, near ? 4 : 2], [-380, 0, 140, 100, near ? 5 : 2]]) {
     const t = near ? 10 : 20, rows = []; for (let n = n0; n <= n0 + H; n += t) rows.push(Array.from({ length: W / t + 1 }, (_, i) => { const e = e0 + i * t; return [e, ground(e, n) + .07, -n, (e - e0) / W, (n - n0) / H]; }));
-    K.put('land' + e0, sheet(THREE, rows, false)); S.add(K.done('land' + e0), S.mat({ map: canvas(THREE, W * s, H * s, draw(e0, n0, W, H, s)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 }, 'vec3(1.,.85,.6)*.05'), 'land').renderOrder = -2;
+    K.put('land' + e0, sheet(THREE, rows, false)); S.add(K.done('land' + e0), S.lay({ map: canvas(THREE, W * s, H * s, draw(e0, n0, W, H, s)), }, 'vec3(1.,.85,.6)*.05', 1), 'land').renderOrder = -2;
   }
   // parked cars, and lanterns on the walk and in front of the gate
   const cars = [], posts = []; for (const [n, a, b] of ROWS) for (let e = a + 1.35, i = 0; e < b; e += 2.7, i++) if (hash(i, n) < (near ? .5 : .3) && within(CARS, e - 1.4, n - 2.6) && within(CARS, e + 1.4, n + 2.6)) cars.push([e, ground(e, n) + .1, -n, 1, 1, Math.PI / 2 * (hash(i, n + 1) > .5 ? 1 : -1), [[.92, .92, .9], [.3, .32, .35], [.62, .64, .66], [.55, .12, .1], [.14, .25, .42]][Math.floor(hash(i, n + 2) * 5)]]);
@@ -271,11 +271,17 @@ function garden(THREE, K, S, near) {
   const bush = new THREE.IcosahedronGeometry(1, near ? 1 : 0), bp = bush.attributes.position; for (let i = 0; i < bp.count; i++) { const k = 1 + .22 * Math.sin(bp.getX(i) * 9 + bp.getY(i) * 13 + bp.getZ(i) * 7); bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k + .5, bp.getZ(i) * k); } bush.computeVertexNormals();
   S.many(bush, S.mat({ vertexColors: false, color: 0x55703a }, 'vec3(.8,.9,.5)*.12'), 'bushes', green, 0); S.many(bush, S.mat({ vertexColors: false, color: 0xffffff }, 'vec3(1.,.8,.7)*.12'), 'flowers', bloom, 0);
   palms(THREE, K, S, [[-100, 66], [-70, 86], [-38, 58], [-22, 74], [8, 55], [33, 72], [64, 74], [70, 30], [88, 24], [62, 4], [96, -14], [40, 46], [44, 90], [150, 78], [163, 96], [126, 34], [-128, 100], [30, 30]].map(([e, n], i) => [e, ground(e, n), -n, .75 + hash(i, 8) * .35]));
-  const M = (b, o, f) => { if (K.bins[b]) S.add(K.done(b), S.mat(o, f), 'garden-' + b); }, lime = 'vec3(1.,.82,.58)*.26'; M('white', { color: 0xf6f3ea }, lime); M('cream', { color: 0xf3ead2 }, lime); M('green', { color: 0x2d7a55, roughness: .5 }, lime); M('clay', { color: 0xb98a66 }, lime); M('bath', { color: 0xcdb394 }, 'vec3(1.,.72,.44)*.24'); M('wood', { color: 0x6b3a22 }, lime); M('dark', { color: 0x4d6f66 }); M('water', { color: 0x46705f, roughness: .1 }, 'vec3(.4,.8,.7)*.2'); M('path', { color: 0xc8a888, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,.76,.5)*.2');
+  const M = (b, o, f) => { if (K.bins[b]) S.add(K.done(b), S.mat(o, f), 'garden-' + b); }, lime = 'vec3(1.,.82,.58)*.26'; M('white', { color: 0xf6f3ea }, lime); M('cream', { color: 0xf3ead2 }, lime); M('green', { color: 0x2d7a55, roughness: .5 }, lime); M('clay', { color: 0xb98a66 }, lime); M('bath', { color: 0xcdb394 }, 'vec3(1.,.72,.44)*.24'); M('wood', { color: 0x6b3a22 }, lime); M('dark', { color: 0x4d6f66 }); M('water', { color: 0x46705f, roughness: .1 }, 'vec3(.4,.8,.7)*.2'); S.add(K.done('path'), S.lay({ color: 0xc8a888, side: THREE.DoubleSide }, 'vec3(1.,.76,.5)*.2'), 'garden-path').renderOrder = -1.8;
 }
 
+// Ground that lies on the map's own hills, whose shape changes with the distance: drawn first, without depth of its own, and tested as if it were a few metres nearer, so that no hill shows through.
+const lay = (THREE, S, site) => (o, f, soft) => {
+  const m = S.mat({ depthWrite: false, ...soft && { blending: THREE.CustomBlending }, ...o }, f); if (!site) return m; const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() || '';
+  m.onBeforeCompile = (p, r) => { before.call(m, p, r); p.uniforms.stand = site.eye; p.vertexShader = 'uniform vec3 stand;\n' + p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = modelMatrix * vec4(transformed, 1.); vec3 d = stand - q.xyz; q.xyz += normalize(d) * min(9., .02 * length(d) + .6); gl_Position = projectionMatrix * viewMatrix * q; }'); }; m.customProgramCacheKey = () => key + 'lay'; return m;
+};
+
 export function buildChellah(THREE, { near = true, site = null } = {}) {
-  const all = new THREE.Group(), parts = [], part = (e, n, y, ry, draw) => { const S = stage(THREE, site); draw(kit(THREE), S); S.g.position.set(e, y, -n); S.g.rotation.y = ry; S.g.traverse(o => { if (o.userData.cast) o.userData.base = y; }); S.g.updateMatrix(); all.add(S.g); parts.push(S); };
+  const all = new THREE.Group(), parts = [], part = (e, n, y, ry, draw) => { const S = stage(THREE, site); S.lay = lay(THREE, S, site); draw(kit(THREE), S); S.g.position.set(e, y, -n); S.g.rotation.y = ry; S.g.traverse(o => { if (o.userData.cast) o.userData.base = y; }); S.g.updateMatrix(); all.add(S.g); parts.push(S); };
   const tex = { earth: pise(THREE), stone: ashlar(THREE, [200, 166, 131], 36, 12, .16), brick: ashlar(THREE, [204, 150, 111], 44, 13, .2), carved: carved(THREE), blocks: ashlar(THREE, [198, 177, 150], 13, 7, .42) }, facing = a => Math.atan2(Math.sin(a * Math.PI / 180), -Math.cos(a * Math.PI / 180));
   part(0, 0, 0, 0, (K, S) => walls(THREE, K, S, near, tex.earth)); part(...GATE.at, 54.6, facing(GATE.face), (K, S) => gate(THREE, K, S, near, tex));
   part(0, 0, 0, 0, (K, S) => town(THREE, K, S, near, tex)); part(0, 0, 0, 0, (K, S) => land(THREE, K, S, near)); part(0, 0, 0, 0, (K, S) => garden(THREE, K, S, near));
