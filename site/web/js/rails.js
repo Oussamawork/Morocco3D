@@ -51,7 +51,7 @@ const PART = {
   post: s => { s.box(.24, .24, 8.2, 0, 0, 4.1, [.60, .61, .60]); s.box(.6, .6, .5, 0, 0, .2, [.62, .60, .56]); s.bar([0, 0, 7.5], [0, 3, 7.1], .07, DEEP); s.bar([0, 0, 6.3], [0, 3, 7.1], .06, DEEP); s.bar([0, .6, 6.55], [0, 3.2, 6.0], .05, DEEP); },
 };
 // Buildings that stand over the line (Rabat Ville station, blocks over the railway): no masts, wires or stops inside them. Metres x, y, radius.
-const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], [-2486, -2311, 21], [-2505, -2330, 21], [-2524, -2349, 21], [-2508, -2288, 21], [-2527, -2307, 21], [-2546, -2326, 21], [-2531, -2265, 21], [-2550, -2284, 21], [-2569, -2303, 21], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
+const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], [-2486, -2319, 21], [-2505, -2338, 21], [-2524, -2357, 21], [-2508, -2296, 21], [-2527, -2315, 21], [-2546, -2334, 21], [-2531, -2273, 21], [-2550, -2292, 21], [-2569, -2311, 21], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
 const REACH = { slab: 1100, fence: 700, shelter: 900, totem: 700, panel: 700, lamp: 700, mast: 900, post: 1100 };
 
 export class Rails {
@@ -66,16 +66,18 @@ export class Rails {
     // Tracks side by side share one bank: the ground between them is flat
     const cells = new Map(), cell = (x, y) => Math.floor(x / 10) * 1e5 + Math.floor(y / 10); rail.forEach((t, j) => { for (const [x, y] of steps(t, 2)) { const k = cell(x, y); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, y, j]); } });
     const beside = (j, c, nx, ny) => { let r = 0; for (let ix = -1; ix < 2; ix++) for (let iy = -1; iy < 2; iy++) for (const [x, y, k] of cells.get(cell(c[0] + ix * 10, c[1] + iy * 10)) || []) { if (k === j) continue; const dx = x - c[0], dy = y - c[1], d = dx * nx + dy * ny; if (d > 1.7 && d < 9 && Math.abs(dx * ny - dy * nx) < 1.6 && (!r || d < r)) r = d; } return r; };
-    const bank = new Shape(), P = [], A = [], I = []; for (const [list, hw, kind] of [[rail, 2.1, 0], [tram, 1.3, 1]]) for (const [no, t] of list.entries()) { let last = {};
+    // Lines that share a tram track each bring it along, a hand's breadth apart; only the first one is painted
+    const laid = new Map(), twin = (x, y, ux, uy, no) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const [a, b, u, v, n] of laid.get(cell(x + i * 10, y + j * 10)) || []) if (n !== no && Math.abs(u * ux + v * uy) > .9) { const d = (x - a) * u + (y - b) * v; if (Math.abs(d) < 1.6 && Math.abs((x - a) * v - (y - b) * u) < 1.1) return true; } return false; };
+    const bank = new Shape(), P = [], A = [], I = []; for (const [list, hw, kind] of [[rail, 2.1, 0], [tram, 1.3, 1]]) for (const [no, t] of list.entries()) { let last = {}, gone = false;
       const pts = []; for (let i = 0; i + 1 < t.p.length; i++) { const l = t.d[i + 1] - t.d[i], n = Math.max(1, Math.ceil(l / 12)); for (let j = 0; j < n; j++) pts.push(t.p[i].map((v, q) => v + (t.p[i + 1][q] - v) * j / n)); } pts.push(t.p.at(-1)); let s = 0;
-      for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], c = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * hw, ny = (b[0] - a[0]) / l * hw; if (i) s += Math.hypot(c[0] - pts[i - 1][0], c[1] - pts[i - 1][1]); const q = P.length / 3; P.push(c[0] + nx, c[1] + ny, c[2] + .16, c[0] - nx, c[1] - ny, c[2] + .16); A.push(hw, s, kind, -hw, s, kind); if (i) I.push(q - 2, q - 1, q, q, q - 1, q + 1);
+      for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], c = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * hw, ny = (b[0] - a[0]) / l * hw; if (i) s += Math.hypot(c[0] - pts[i - 1][0], c[1] - pts[i - 1][1]); const q = P.length / 3; P.push(c[0] + nx, c[1] + ny, c[2] + .16, c[0] - nx, c[1] - ny, c[2] + .16); A.push(hw, s, kind, -hw, s, kind); const was = gone; gone = !!kind && twin(c[0], c[1], ny / hw, -nx / hw, no); if (i && !(gone && was)) I.push(q - 2, q - 1, q, q, q - 1, q + 1);
         const h = c[3], k = pts[i - 1], now = {};
         for (const e of [1, -1]) {
           const n = [nx / hw * e, ny / hw * e], next = kind ? 0 : beside(no, c, ...n), from = hw * .8, out = next ? Math.max(.1, next / 2 - from + .2) : h * 1.3 + .3, drop = next ? 0 : h + .5;
           now[e] = [[c[0] + n[0] * from, c[1] + n[1] * from, c[2] + .05], [c[0] + n[0] * (from + out), c[1] + n[1] * (from + out), c[2] + .05 - drop]];
           if (!i || h <= .5 && k[3] <= .5) continue; const [a0, a1] = last[e], [b0, b1] = now[e], m = next ? [0, 0, 1] : [n[0] * .6, n[1] * .6, .8]; bank.tri(a0, a1, b1, m, m, m, EARTH); bank.tri(a0, b1, b0, m, m, m, EARTH);
         } last = now; }
-      for (const [x, y] of steps(t, 3)) this.near.add(x, y, 1);
+      for (const [x, y, , u, v] of steps(t, 3)) { this.near.add(x, y, 1); if (kind) { const k = cell(x, y); if (!laid.has(k)) laid.set(k, []); laid.get(k).push([x, y, u, v, no]); } }
     }
     this.add(new THREE.Mesh(bank.done(), plain()));   // earth banks where the line stands above the ground
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); const far = (1500 * this.k).toFixed(0);
@@ -84,9 +86,9 @@ export class Rails {
       fragmentShader: LIGHT + `varying vec3 a,w; float bar(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.); }
         void main(){ float v=a.x,d=length(w-eye),fv=max(fwidth(v),.004),fu=max(fwidth(a.y),.004); if(d>${far}.) discard; float gone=1.-smoothstep(${far}.*.55,${far}.,d); bool tram=a.z>.5;
           float g=h3(vec3(floor(w.xy*9.),1.)),rail=bar(abs(v)-.7175,tram?.03:.036,fv)*min(1.,.072/fv+.25); vec3 c; float al;
-          if(tram){ c=vec3(.47,.46,.44)+.05*(g-.5); c=mix(c,vec3(.20,.20,.20),bar(abs(v)-.655,.03,fv)*min(1.,.06/fv)); al=.62*smoothstep(1.3,1.1,abs(v)); }
+          if(tram){ c=vec3(.62,.575,.505)*(.95+.10*(g-.5)*smoothstep(.06,.02,fv)); c*=1.-.3*bar(fract(a.y/2.4)*2.4-1.2,.012,fu)*min(1.,.024/fu); c=mix(c,vec3(.13,.13,.13),bar(abs(v)-.655,.034,fv)*min(1.,.068/fv+.2)); al=.9*smoothstep(1.3,1.24,abs(v)); }   // warm concrete like the pavement beside it, a dark groove and a bright rail
           else { c=vec3(.50,.45,.40)*(.80+.40*mix(g,.5,smoothstep(.05,.3,fv))); float sl=bar(fract(a.y/.6)*.6-.3,.13,fu); sl=mix(sl,.43,smoothstep(.2,.5,fu)); c=mix(c,vec3(.70,.68,.64),sl*bar(v,1.22,fv)*.85); al=.95*smoothstep(2.1,1.55,abs(v)); }
-          vec3 o=shadeit(c,vec3(0.,0.,1.),1.); vec3 R=reflect(normalize(w-eye),vec3(0.,0.,1.)); o=mix(o,shadeit(tram?vec3(.52,.53,.54):vec3(.60,.56,.52),vec3(0.,0.,1.),1.)*.9+sunc*pow(max(dot(R,sun),0.),24.)*.6,rail); gl_FragColor=vec4(air(o,w),max(al,rail)*gone); }` }))); m.renderOrder = -.8; this.ribbon = { P, I, g, m };
+          vec3 o=shadeit(c,vec3(0.,0.,1.),1.); vec3 R=reflect(normalize(w-eye),vec3(0.,0.,1.)); o=mix(o,shadeit(tram?vec3(.74,.73,.71):vec3(.60,.56,.52),vec3(0.,0.,1.),1.)*.9+sunc*pow(max(dot(R,sun),0.),24.)*.6,rail); gl_FragColor=vec4(air(o,w),max(al,rail)*gone); }` }))); m.renderOrder = -.8; this.ribbon = { P, I, g, m };
   }
   // The ribbon is painted before everything else, so bridge decks would cover it: their stretches are painted again after the decks and before the trains
   onDecks(decks) {
