@@ -7,7 +7,7 @@ const A = await place('a'), B = await place('b'); let r = await A(), d = await r
 clock += 20e3; r = await B(); T('second location uses the same answer without asking', r.status === 200 && asked === 1 && (await r.json()).at === d.at, asked);
 refuse = true; clock += 290e3; r = await B(); T('refused, but planes up to 7 minutes old still come', r.status === 200 && asked === 2 && (await r.json()).at === d.at, [r.status, asked]);
 const n = asked; clock += 20e3; await B(); T('a refused source is left alone for a minute', asked === n, asked);
-clock += 120e3; r = await B(); T('older than 7 minutes: says unavailable', r.status === 502, r.status);
+clock += 120e3; r = await B(); let w = (await r.json()).why; T('older than 7 minutes: says unavailable, and why', r.status === 502 && / 429$/.test(w), [r.status, w]); r = await B(); w = (await r.json()).why; T('the kept refusal says why too', r.status === 502 && / 429$/.test(w), w);
 refuse = false; clock += 70e3; r = await A(); T('one location gets through again', r.status === 200); refuse = true; clock += 5e3; clock += 60e3; r = await B(); T('and the other one has planes too', r.status === 200, r.status); 
 { const seen = []; globalThis.fetch = async (u, o) => { const k = o.headers['x-api-key']; seen.push(k); return k === 'bad' ? new Response('', { status: 401 }) : Response.json({ ac: [] }); };
   const ask = async (n, k) => (await (await import('../server/api.js?' + n)).api('/api/flights', { match: async () => undefined, put: async () => {} }, { adsb: k })).json();

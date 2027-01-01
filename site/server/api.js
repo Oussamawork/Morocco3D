@@ -48,8 +48,8 @@ export async function api(path, shared, keys = {}) {
   const sign = SIGN.exec(path)?.[1], route = sign ? [() => usual(sign), 43200] : ROUTES[path]; if (!route) return json({ error: 'not found' }, 0, 404);
   if (mem.size > 400) mem.clear(); const m = mem.get(path) || {}, age = (Date.now() - (m.t || 0)) / 1000, fn = () => route[0](!!shared, keys.adsb), life = v => v?.partial ? 60 : v?.every || route[1], ttl = life(m.v);
   if (m.v && age < ttl) return json(m.v, 2);
-  const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 420 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable' }, 0, 502);   // slightly old beats nothing, and it carries its own time
-  const hit = shared && await shared.match(path); if (hit) return hit.ok ? hit : stale();
+  const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 420 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable', why: m.why }, 0, 502);   // slightly old beats nothing, and it carries its own time
+  const hit = shared && await shared.match(path); if (hit) { if (hit.ok) return hit; m.why = (await hit.json().catch(() => ({}))).why; return stale(); }
   if (Date.now() - (m.failed || 0) < 3e4) return stale();          // leave a source alone for a while after it refused
   // All of Cloudflare's locations share the last good answer about planes: the source counts requests per location, and one it refuses can still show what another one got.
   const kept = path === '/api/flights' && shared?.kept, old = kept && await kept.get().catch(() => null), take = () => { if (old && old.at > (m.t || 0)) { m.v = old; m.t = old.at; } };
@@ -58,5 +58,6 @@ export async function api(path, shared, keys = {}) {
     mem.set(path, m); m.v = await (shared ? fn() : m.p ||= fn().finally(() => { m.p = null; }));   // Workers may not await another request's work
     m.t = Date.now(); if (kept) await kept.put(m.v).catch(e => console.error('kept', e.message));
     const r = json(m.v, life(m.v)); if (shared) await shared.put(path, r.clone()); return r;
-  } catch (e) { m.failed = Date.now(); console.error(path, e.message); take(); const r = stale(); if (shared) await shared.put(path, r.ok ? json(m.v, 60) : json({ error: 'source unavailable' }, 60, 502)); return r; }   // no other instance asks for a minute either
+  } catch (e) { m.failed = Date.now(); m.why = String(e.message).slice(0, 80); console.error(path, m.why);   // such as 'api.adsb.lol 429': the daily limit
+    take(); const r = stale(); if (shared) await shared.put(path, r.ok ? json(m.v, 60) : json({ error: 'source unavailable', why: m.why }, 60, 502)); return r; }   // no other instance asks for a minute either
 }
