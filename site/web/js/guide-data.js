@@ -30,6 +30,8 @@ export const GUIDE = {
   consuls: { cat: 'sights', open: 'always', fee: 0 },
   medinasale: { cat: 'sights', open: 'always', fee: 0 },
   medersa: { cat: 'sights', at: [-6.82717, 34.03998], note: { en: 'A monument you can visit for a fee. Guidebooks give 9:30 to 16:30 every day. Not confirmed, so check before you go.', fr: "Monument ouvert à la visite, entrée payante. Les guides indiquent 9:30 à 16:30 tous les jours. Non confirmé : vérifiez avant d'y aller.", ar: 'معلمة مفتوحة للزيارة بمقابل. تذكر أدلة السفر من 9:30 إلى 16:30 كل يوم. غير مؤكد، فتحقق قبل الذهاب.' } },
+  benachir: { cat: 'sights', at: [-6.83146, 34.04265], note: { en: 'A living shrine with a cemetery around it. Guidebooks say that only Muslims may enter. Everyone can see the gate from the street.', fr: "Un mausolée vivant, entouré d'un cimetière. Selon les guides, l'entrée est réservée aux musulmans. La porte se voit depuis la rue.", ar: 'ضريح حي تحيط به مقبرة. تذكر أدلة السفر أن الدخول للمسلمين فقط. يمكن للجميع رؤية الباب من الشارع.' }, src: 'https://www.lonelyplanet.fr/poi/maroc-coteatlantiquemaroccg-koubba-de-sidi-ben-achir-taleb' },
+  aqueducsale: { cat: 'sights', open: 'always', fee: 0 }, horloge: { cat: 'sights', open: 'always', fee: 0 },
   mmvi: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 60, src: FNM(31) },
   archeo: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(27) },
   rottembourg: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(36) },

@@ -45,7 +45,6 @@ function chellahMinaret() { const g = new THREE.Group(), s = mat('cut'); box(g, 
 function ruins() { const g = new THREE.Group(), s = mat('pale'); let k = 5; const r = () => (k = k * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { const a = r() < .5; box(g, a ? 5 + r() * 14 : .8, a ? .8 : 5 + r() * 12, .8 + r() * 2.2, s, (r() - .5) * 105, (r() - .5) * 62); } for (let i = 0; i < 16; i++) cyl(g, .55, .5, 2.5 + r() * 3.6, s, -40 + i % 8 * 6, 34 + (i / 8 | 0) * 9, 0, 9); return g; }
 function telecom() { const g = new THREE.Group(), n = document.createElement('canvas'); n.width = 64; n.height = 256; const x = n.getContext('2d'); const draw = night => { x.fillStyle = night ? '#04070c' : '#5f7f97'; x.fillRect(0, 0, 64, 256); for (let r = 0; r < 32; r++) for (let c = 0; c < 16; c++) { const f = Math.abs(Math.sin(r * 71.3 + c * 33.7) * 43758.5) % 1; x.fillStyle = night ? f > .5 ? '#ffdfa6' : '#0b1220' : f > .5 ? '#86a7bd' : '#6f91a9'; x.fillRect(c * 4 + .5, r * 8 + 1.5, 3, 5); } const t = new THREE.CanvasTexture(n); t.image = Object.assign(document.createElement('canvas'), { width: 64, height: 256 }); t.image.getContext('2d').drawImage(n, 0, 0); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
   const m = new THREE.MeshPhongMaterial({ map: draw(0), emissiveMap: draw(1), emissive: 0xffffff, emissiveIntensity: 0, shininess: 80, specular: 0x667788 }); m.userData.k = 1; glow.push(m); const w = col(0xe9ebea, .4); for (const s of [1, -1]) { box(g, 15, 26, 76, m, s * 17, 0); box(g, 3, 27, 82, w, s * 26, 0); } box(g, 50, 26, 13, m, 0, 0, 74); box(g, 55, 27, 2.4, w, 0, 0, 87); box(g, 56, 42, 8, w, 0, 0); return g; }
-function koubba() { const g = new THREE.Group(), w = col(0xf8f6ef, .4); box(g, 12, 12, 7, w, 0, 0); const s = new THREE.SphereGeometry(5.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2); s.rotateX(Math.PI / 2); add(g, s, col(0x2a8a58, .2), 0, 0, 7); box(g, 20, 9, 4.5, w, 13, 0); return g; }
 
 // d: rotation in degrees from the mapped footprint
 export const MONUMENTS = [
@@ -59,7 +58,7 @@ export const MONUMENTS = [
   { id: 'chellahmin', at: [-6.82032, 34.0069], z: 26.4, d: 49, h: 18, quiet: true, build: chellahMinaret }, { id: 'sala', at: [-6.82028, 34.0073], z: 27.6, d: 38, h: 6, build: ruins },
   { id: 'cathedral', at: [-6.83134, 34.01787], z: 34.4, d: 28.5, h: 44, build: cathedral }, { id: 'rottembourg', at: [-6.85098, 34.02499], z: 13, d: 48, h: 14, build: fort(44, 30, 9.5, 'pale', 1) },
   { id: 'khanzira', at: [-6.83552, 34.03332], z: 5.5, d: 45, h: 14, build: fort(70, 19, 12, 'ochre') }, { id: 'borjmellah', at: [-6.82057, 34.03259], z: 4.3, d: 15, h: 13, quiet: true, build: fort(11, 10, 11, 'tabia') },
-  { id: 'benachir', at: [-6.83163, 34.04277], z: null, d: 20, h: 13, build: koubba }, { id: 'telecom', at: [-6.8712, 33.958], z: 66.6, d: 161, h: 92, build: telecom },
+  { id: 'telecom', at: [-6.8712, 33.958], z: 66.6, d: 161, h: 92, build: telecom },
 ];
 // named on the map, drawn from their real footprints
 export const NAMED = [
