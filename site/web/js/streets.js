@@ -9,6 +9,7 @@ import { inMosque, saleSteps } from './sale-far.js';
 import { gareSite, inGare } from './gare-far.js';
 import { kamraSite, inKamra, within } from './kamra-far.js';
 import { avenueSite, inAvenue } from './salesights-far.js';
+import { plant } from './trees.js';
 import { zooSite } from './zoo-far.js';
 import { nouzhatSite } from './nouzhat-far.js';
 import { telecomSite } from './telecom-far.js';
@@ -28,7 +29,7 @@ const SITES = [zooSite(), nouzhatSite(), telecomSite()];
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
 // the made-up medina houses in the squares were also laid over the new quarters of Salé, up to the aqueduct: only those inside the old walls stay. Not needed any more once build/streets.py has run again
 const newSale = (x, y) => x > 200 && y > 1300 && [[1222, 1726, 846, 2199], [846, 2199, 218, 2666]].some(([a, b, c, d]) => ((c - a) * (y - b) - (d - b) * (x - a)) / Math.hypot(c - a, d - b) < -25);
-const LEVEL = [.05, .05, .19, .19, .19, .05, .1, .08];   // road, tram bed, pavement, lawn, park path, medina lane, basin, empty plot: metres above the ground
+const LEVEL = [.05, .05, .19, .19, .19, .05, .1, .08, .08, .08, .08];   // road, tram bed, pavement, lawn, park path, medina lane, basin, empty plot, open country (earth to grass), its rim, shore (sand to rock): metres above the ground
 const bell = new MessageChannel(), calls = []; bell.port1.onmessage = () => calls.shift()?.();
 const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
   hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -70,6 +71,10 @@ const GROUND = () => mat(`attribute vec2 kind; uniform vec3 eye; varying vec3 w;
     else if(kd<3.5){ float g=vn(p*vec2(9.,9.))*.5+h3(vec3(floor(p*vec2(38.,38.)),4.))*.5; g=mix(.5,g,mid*(.45+.55*fine)); c=mix(vec3(.235,.345,.125),vec3(.40,.47,.20),smoothstep(.25,.85,big*.75+g*.35)); c*=.72+.56*g; }
     else if(kd<4.5){ c=vec3(.76,.655,.505)*(.86+.18*big+.10*(spot-.5)+.36*(grit-.5)); }
     else if(kd<5.5){ vec2 s=slabs(q,vec2(.22,.11),.004); c=mix(vec3(.60,.565,.51),vec3(.50,.475,.44),s.y); c=mix(vec3(.55,.52,.475),c,mid)*(.86+.2*big+.16*(grit-.5)); c*=1.-.5*s.x*(1.-smoothstep(.01,.06,f)); }
+    else if(kd>7.5){ float e=(vn(p*.45)*.45+vn(p*1.6)*.33+vn(p*5.3)*.22-.5),v=clamp(k.y*.01,0.,1.),peb=mix(.5,vn(p*13.),1.-smoothstep(.02,.09,f)),dry=smoothstep(.3,.75,vn(p*.06+7.)*.6+vn(p*.31+2.)*.4);
+      if(kd>9.5){ float m=smoothstep(.34,.74,v+e*.9),lay=vn(q*vec2(.5,2.6)+3.); c=vec3(.91,.80,.615)*(.92+.14*big); c=mix(c,mix(vec3(.60,.53,.435),vec3(.37,.335,.29),smoothstep(.3,.7,lay*.6+vn(p*1.3)*.4)),m); c*=.9+.2*(spot-.5)*(1.+m)+.16*(peb-.5)+.16*(grit-.5); }
+      else { if(kd>8.5){ a*=smoothstep(.2,.8,v+e*.9); if(a<.01) discard; v=.62; } float m=smoothstep(.34,.66,v+e*1.05),g=mix(.5,vn(p*vec2(7.,7.))*.5+h3(vec3(floor(p*30.),4.))*.5,mid*(.4+.6*fine)),clump=mix(.5,vn(p*1.15+20.),1.-smoothstep(.15,.9,f));
+        vec3 soil=mix(vec3(.755,.635,.475),vec3(.64,.52,.375),smoothstep(.25,.8,big)),grass=mix(vec3(.31,.385,.155),vec3(.56,.525,.285),clamp(dry*.75+(1.-v)*.5,0.,1.)); grass*=(.74+.52*g)*(.80+.40*clump); soil*=.90+.18*(spot-.5)+.16*(peb-.5)+.2*(grit-.5); c=mix(soil,grass,m); } }
     else if(kd>6.5){ a*=smoothstep(.15,.75,1.25-k.y/90.*1.3+(vn(p*.45)*.6+vn(p*1.6)*.4-.5)*.9); if(a<.01) discard; float dry=smoothstep(.42,.72,vn(p*.045+3.)*.55+vn(p*.19)*.45),tuft=smoothstep(.56,.74,vn(p*.8+11.)*.6+vn(p*3.1)*.4)*dry,peb=mix(.5,vn(p*13.),1.-smoothstep(.02,.09,f)); c=mix(vec3(.80,.685,.525),vec3(.68,.555,.405),smoothstep(.25,.8,big)); c=mix(c,vec3(.70,.645,.43),dry*.5); c=mix(c,mix(vec3(.37,.40,.19),vec3(.62,.56,.33),vn(p*1.7+5.)),tuft*.85*mid+tuft*.35*(1.-mid)); c*=.90+.18*(spot-.5)+.16*(peb-.5)+.22*(grit-.5); }
     else { vec2 v=vec2(vn(p*2.1),vn(p*2.1+7.))-.5; n=normalize(vec3(v*.25,1.)); vec3 r=reflect(normalize(w-eye),n); c=mix(vec3(.10,.30,.36),skyc*1.1,.25+.6*pow(1.-max(r.z,0.),3.)); }
     vec3 o=shadeit(c,n,1.)+c*street(w,n)*(kd<.5||kd>4.5?.30:.10); gl_FragColor=vec4(air(o,w),a); }`, FLAT);   // night.js brightens the ground too, but dark asphalt needs more
@@ -168,10 +173,12 @@ export class Streets {
     const [D] = await Promise.all(jobs); const own = (m, o) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = o; return m; }; D.n = D.n.map(([fr, ar]) => [ar && fr?.replace(/[\u0600-\u06ff].*/, '').trim() || fr, ar && (ar.replace(/[A-Za-zÀ-ÿ].*?(?=[\u0600-\u06ff]|$)/g, '').trim() || ar)]); c.x = X + T / 2; c.y = Y + T / 2; c.z = earth(c.x, c.y); c.ball = new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), T * .75); const g = new THREE.Group(), up = []; let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await wait(); t0 = performance.now(); } };
     // the gaps around the Great Mosque of Salé; a failure there must not cost the street
     if (i >= 0 && i < 2 && (j === 5 || j === 6)) try { const S = await import('./sale-ground.js'), tri = q => THREE.ShapeUtils.triangulateShape(q.map(v => new THREE.Vector2(...v)), []); D.b = await S.cell(D, i, j, T, k, tri); this.sale ||= { lamps: await S.lamps(), trees: await S.trees() }; } catch (e) { console.warn('sale', e.message); }
+    // open country round the aqueduct of Salé and Sidi Ben Achir
+    if (i > 2 && i < 5 && (j === 8 || j === 9) || i > -2 && i < 1 && j > 5 && j < 9) try { const S = await import('./sale-ground.js'); await S.country(D, i, j, T, k, q => THREE.ShapeUtils.triangulateShape(q.map(v => new THREE.Vector2(...v)), [])); if (!this.wild) { this.wild = 1; plant(...await S.bushes()); } } catch (e) { console.warn('country', e.message); }
     // surfaces
-    let nv = 0, ni = 0; for (const q of D.g) { nv += q[2].length; ni += q[4].length; } const P = new Float32Array(nv * 3), K = new Uint8Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, n = 0; c.tri = { P, K, I };
-    for (const [kd, an, dx, dy, di, up = 0] of D.g) { let x = 0, y = 0, q = 0; const base = v; for (let l = 0; l < dx.length; l++, v++) { x += dx[l]; y += dy[l]; const wx = ax(x), wy = ay(y); P[v * 3] = wx; P[v * 3 + 1] = wy; P[v * 3 + 2] = earth(wx, wy) + LEVEL[kd] + up; K[v * 2] = kd; K[v * 2 + 1] = an; } for (const s of di) { q += s; I[n++] = base + q; } await rest(); }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('kind', new THREE.BufferAttribute(K, 2)); G.setIndex(new THREE.BufferAttribute(I, 1)); g.add(own(new THREE.Mesh(G, this.mats.ground), 0));
+    let nv = 0, ni = 0; for (const q of D.g) { nv += q[2].length; ni += q[4].length; } const P = new Float32Array(nv * 3), K = new Uint8Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, n = 0; c.tri = { P, K, I }; let land = 0; for (const q of D.g) if (q[0] < 8) land += q[4].length;
+    for (const [kd, an, dx, dy, di, up = 0] of D.g) { let x = 0, y = 0, q = 0; const base = v; for (let l = 0; l < dx.length; l++, v++) { x += dx[l]; y += dy[l]; const wx = ax(x), wy = ay(y); P[v * 3] = wx; P[v * 3 + 1] = wy; P[v * 3 + 2] = earth(wx, wy) + LEVEL[kd] + up; K[v * 2] = kd; K[v * 2 + 1] = an[l] ?? an; } for (const s of di) { q += s; I[n++] = base + q; } await rest(); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('kind', new THREE.BufferAttribute(K, 2)); G.setIndex(new THREE.BufferAttribute(I, 1)); if (land < ni) { G.addGroup(0, land, 0); G.addGroup(land, ni - land, 1); } g.add(own(new THREE.Mesh(G, land < ni ? [this.mats.ground, this.mats.land ||= Object.assign(GROUND(), { depthWrite: false })] : this.mats.ground), 0));   // open country leaves no depth behind, so that graves and low walls show
     { const N = 32, p = new Float32Array((N + 1) ** 2 * 3), x = []; for (let a = 0, q = 0; a <= N; a++) { for (let b = 0; b <= N; b++, q += 3) { const wx = X + a / N * T, wy = Y + b / N * T; p[q] = wx; p[q + 1] = wy; p[q + 2] = earth(wx, wy) + .02; if (a && b) { const i = q / 3; x.push(i, i - 1, i - N - 2, i, i - N - 2, i - N - 1); } } }
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); q.setIndex(x); g.add(c.grain = own(new THREE.Mesh(q, this.mats.grain), -1)); await rest(); }
     // kerbs: a face to the road and a top of 15 cm, bent at the corners
