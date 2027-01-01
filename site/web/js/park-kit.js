@@ -23,7 +23,7 @@ export const GROUND = () => new THREE.ShaderMaterial({ uniforms: U, side: THREE.
     else if(k<6.5){ vec2 b=abs(fract(r/4.)-.5)*4.-2.; c=vec3(.64,.63,.60)*(.86+.2*big+.08*(spot-.5)+.12*(grit-.5)); c*=1.-.25*max(ln(b.x,.015,fw.x*1.4),ln(b.y,.015,fw.y*1.4))*mid; }
     else if(k<7.5) c=vec3(.83,.79,.70)*(.92+.1*big+.1*(grit-.5));
     else { c=mix(vec3(.70,.62,.47),vec3(.12,.40,.17),step(.16,abs(fract(q.x/4.2)-.5)*-1.+.5)*step(abs(q.y),q.w-1.)); c*=.9+.16*(grit-.5); }
-    vec3 o=shadeit(c,vec3(0.,0.,1.),1.)+c*street(w,vec3(0.,0.,1.))*.12; gl_FragColor=vec4(air(o,w),1.); }` });
+    vec3 o=shadeit(c,vec3(0.,0.,1.),1.)+c*street(w,vec3(0.,0.,1.))*(k>.5&&k<1.5?.10:.30); gl_FragColor=vec4(air(o,w),1.); }` });
 // things that stand on it. at: foot and direction; size: three scales and the slope along the thing. tint.a: 1 plain, 2 shines at night, 3 leaves, 4 wire mesh, 5 mosaic, 6 water, 7 jets, 8 star tiles under water
 const MOVE = `attribute vec4 at,size; uniform vec3 eye; vec3 put(vec3 p){ p*=size.xyz; float c=cos(at.w),s=sin(at.w); return vec3(at.xy+vec2(c*p.x-s*p.y,s*p.x+c*p.y),at.z+p.z+p.x*size.w); } `;
 export const THING = o => new THREE.ShaderMaterial({ uniforms: { ...U, t: TIME }, side: THREE.DoubleSide, ...o, vertexShader: `attribute vec4 tint; varying vec3 w,n,l; varying vec4 k; ${MOVE}${PULL} void main(){ k=tint; l=position*size.xyz; w=put(position); vec3 m=normal/size.xyz; float c=cos(at.w),s=sin(at.w); n=normalize(vec3(c*m.x-s*m.y,s*m.x+c*m.y,m.z)); gl_Position=pull(w,1.3); }`,
@@ -55,3 +55,5 @@ export const crowd = (fine, casts) => { const solid = THING({}), thin = THING({ 
     const a = new THREE.Mesh(g, mesh ? thin : solid); a.frustumCulled = false; a.renderOrder = o; fine.add(a); if (shade) { const b = new THREE.Mesh(g, dark); b.frustumCulled = false; b.renderOrder = -.5; casts.add(b); } return a; }; };
 // take away the map's trees that stand where nothing may grow; each group of trees is looked at once
 export const felled = (w, seen, near, bad) => { for (const c of w.cells) { if (seen.has(c)) continue; seen.add(c); if (!near(c)) continue; let hit = false; for (let i = 0; i < c.n; i++) if (c.at[i * 4 + 3] && bad(c.at[i * 4], c.at[i * 4 + 1])) { c.at[i * 4 + 3] = 0; c.kind[i * 2] = 0; hit = true; } if (hit) { for (const p of c.parts) p.mid.geometry.attributes.at.needsUpdate = p.mid.geometry.attributes.kind.needsUpdate = true; w.dirty = true; } } };
+// the light of the lamps lies as high as this ground (see drape in night.js)
+export const soil = (city, earth) => { city.soil ||= earth; if (city.nightly) city.nightly.sunk = true; };

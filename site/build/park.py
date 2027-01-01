@@ -21,7 +21,8 @@ WC = [i for i, e in W.items() if tags(e).get('amenity') == 'toilets' and park.co
 lots = [poly(i) for i in LOTS]; near = park.buffer(3)
 # the paved square between the gate and the middle car park belongs to the picture of the park
 square = poly(POOL).buffer(16, join_style=2).difference(park).difference(unary_union(lots)).intersection(Point(node(11865717229)).buffer(60))
-ground = unary_union([park, square]).buffer(7, join_style=2).buffer(-7, join_style=2).difference(unary_union(lots))          # also the gaps beside gates and car parks
+LOT = unary_union(lots); ground = unary_union([park, square]); whole = unary_union([ground, LOT]); gaps = whole.buffer(18, join_style=2).buffer(-18, join_style=2).difference(whole)
+ground = unary_union([ground] + [g.buffer(.1) for g in gaps.geoms if g.area > 200 and g.centroid.x < 100]).difference(LOT)          # the aprons between the park and its two car parks
 green, paved, foot = [], [], []
 for i, e in W.items():
     t = tags(e); p = pts(i)

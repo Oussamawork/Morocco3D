@@ -8,7 +8,7 @@ import { U } from './city.js';
 import { toLocal } from './geo.js';
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
-import { GROUND, TIME, KIT, sh, crowd, felled, IRON, STONE, MARBLE, WHITE, GREEN, CONC } from './park-kit.js';
+import { GROUND, TIME, KIT, sh, crowd, felled, soil, IRON, STONE, MARBLE, WHITE, GREEN, CONC } from './park-kit.js';
 import { AT, PLAN as D } from './park-plan.js';
 
 const PI = Math.PI, TAU = PI * 2, F32 = THREE.Float32BufferAttribute, IA = THREE.InstancedBufferAttribute, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + 2.3) * 43758.5453; return s - Math.floor(s); };
@@ -84,7 +84,7 @@ export async function takeOver(city) {
   many(SHAPES.goal(), ends(D.soccer, 1.2)); many(SHAPES.hoop(), ends(D.court, .9)); many(SHAPES.mast(), corners); many(SHAPES.kiosk(), D.wc.map((p, i) => here(p, i * 1.7)));
   many(SHAPES.bowl(), [here(D.jets, .39)]); many(SHAPES.jets(), [here(D.jets)], { mesh: true, shade: false, o: 3 }); const small = [...D.small, D.round].map((p, i) => here(p, .39).concat(i === 3 ? [1.5, 1.5, 1.3] : [])); many(SHAPES.small(), small); many(SHAPES.spout(), small, { mesh: true, shade: false, o: 3 });
   many(pool(D.pool[3], D.pool[4]), [here(D.pool, D.pool[2])]); many(climb(26), [here(D.climb, D.climb[2] + PI)]); many(skate(D.skate[2], true), [here(D.skate, 0, .14)]); many(skate(13, false), [here(D.skate2, .8, .12)]); { const [x, y, r0, r1, a0, a1] = D.arc; many(theatre(r0, r1, a0, a1), [here([x, y], 0, .12)]); }
-  city.scene.add(all, casts); all.add(fine); for (const g of [all, casts]) g.traverse(o => { o.matrixAutoUpdate = false; });
+  soil(city, earth); city.scene.add(all, casts); all.add(fine); for (const g of [all, casts]) g.traverse(o => { o.matrixAutoUpdate = false; });
 
   // --- trees: those seen from the air stay on the lawns only; olives and palms line the paths
   const keep = (x, y) => inShape(LAWN, x, y) && !lamps.some(l => Math.hypot(l[0] - x, l[1] - y) < 2), seen = new WeakSet(), rowsOf = [...rows(D.olive, 2).map(p => [...p, 0]), ...rows(D.palm, 2).map(p => [...p, 1])]; let planted = false;
