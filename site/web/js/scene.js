@@ -10,6 +10,7 @@ import { grab } from './packs.js';
 import { LINES } from './transit.js';
 import { Fleet, setOf } from './vehicles.js';
 import { Rails } from './rails.js';
+import { safely } from './fault.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), D = new THREE.Vector3(), COL = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1);
 export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true, boats: true, people: true };
@@ -251,10 +252,9 @@ export class CityLayer {
     if (this.water) { const u = this.water.uniforms; u.t.value = performance.now() / 1000; u.eye.value.set(near.x, near.y, near.z); this.seaMesh.visible = show.sea; }
     { const u = this.disc.material.uniforms, a = state.sun.az * Math.PI / 180, e = state.sun.alt * Math.PI / 180; u.dir.value.set(Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)); u.eye.value.set(near.x, near.y, near.z); u.px.value = 300 * this.map.getPixelRatio(); u.col.value.copy(this.key.color); u.k.value = 1 - state.cloud * .7; this.disc.visible = state.sun.alt > -1.2; }
     for (const p of [this.lamps, this.beams]) if (p) p.material.uniforms.mpp.value = state.mpp / this.map.getPixelRatio();
-    this.near();
-    this.update(state.ms);
+    safely('surroundings', () => this.near()); safely('traffic', () => this.update(state.ms));   // fault.js: the picture is drawn even if one of them breaks
     if (this.ready && !this.nights && (state.night > .05 || this.map.getZoom() > 16.4 && window.rabat?.ready)) { this.nights = true; import('./night.js').then(m => { this.nightly = new m.Night(this); }).catch(e => { console.warn('night', e.message); setTimeout(() => { this.nights = false; }, 15000); }); }
-    this.nightly?.update(state.night); this.prep.look(); this.prep.work(); this.prep.sweep(this.parts()); this.prep.pack(); oneDepth(this.map); sameGround(this.map);
+    safely('night', () => this.nightly?.update(state.night)); safely('memory', () => { this.prep.look(); this.prep.work(); this.prep.sweep(this.parts()); this.prep.pack(); }); oneDepth(this.map); sameGround(this.map);
     this.r.resetState(); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); this.r.render(this.scene, this.camera); this.r.resetState();
   }
   // everything that may leave the graphics memory while it is out of sight: what hangs in the scene, and both versions of each monument

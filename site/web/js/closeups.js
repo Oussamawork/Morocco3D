@@ -6,6 +6,7 @@ import { U, City, flatShadow } from './city.js';
 import { toLocal, toLngLat, ground } from './geo.js';
 import { PLACES, inPlace } from './people-far.js';
 import { grab } from './packs.js';
+import { fault } from './fault.js';
 import { carry } from './relief.js';
 import './shade.js';
 import { cull } from './cull.js';
@@ -172,17 +173,19 @@ function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long 
   KITS.length = 0; const far = finish(make(false, build)); clearKits(); place(settle(far)); const sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
-  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), nearby = Math.max(from * city.q.lod, landing(l.id, city.q) - long), reach = Math.max(nearby, stands(l.id, city.q) - long); let near = null, asked = false, recipe = null, seen = 0, set = false, due = 0; const keep = ONCE.has(l.id), phone = city.q.lod < 1;
+  const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), nearby = Math.max(from * city.q.lod, landing(l.id, city.q) - long), reach = Math.max(nearby, stands(l.id, city.q) - long); let near = null, asked = false, recipe = null, seen = 0, set = false, due = 0, faults = 0, pause = 0; const keep = ONCE.has(l.id), phone = city.q.lod < 1;
   let held = null; const drop = () => { city.prep.models.delete(held); near.group.visible = false; city.prep.free(near.group); near.group.removeFromParent(); near = null; set = false; }, hold = () => { seen = performance.now(); city.prep.models.add(held = { keep, group: () => near.group, shown: () => body.visible, seen: () => seen, drop }); };
   const slices = city.slices ||= new Slices(city), work = {};   // the detailed version being built, a piece in each picture
   const leave = d => { if (due) return; if (work.job && !keep && d >= reach * 2) slices.drop(work); if (near && !keep && d >= reach * 2 && performance.now() - seen > (phone ? 20000 : 120000)) drop(); };   // far away for a while: the detailed version goes, and is built again on the next visit
   const fetch = () => { asked = true; load().then(f => { recipe = f; if (due) slices.wanted.add(work); city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); };
+  // a building that breaks keeps its simple version. It gets two more tries, 20 seconds and a minute later
+  const broken = e => { due = 0; slices.wanted.delete(work); pause = ++faults > 2 ? Infinity : performance.now() + (faults > 1 ? 60000 : 20000); fault(l.id, e); }, piece = () => { try { if (!work.job) slices.start(work, detailed()); near = slices.run(work) || null; if (near) { near.group.visible = false; hold(); } } catch (e) { broken(e); } };
   // a flight is on its way here: the detailed version is fetched, built and made ready for the graphics card meanwhile, so that it stands there on arrival
-  const ahead = () => { if (city.prep.tired) return; if (near && !set) set = city.prep.group(near.group); if (near) { seen = performance.now(); return; } if (load && !recipe) { if (!asked) fetch(); return; } if (!slices.free(work)) return; if (!work.job) slices.start(work, detailed()); near = slices.run(work) || null; if (near) { near.group.visible = false; hold(); } };
-  return { l, soon: eye => { if (eye - long < reach && !near) { due = performance.now() + 8000; if (!load || recipe) slices.wanted.add(work); } }, update: () => {
+  const ahead = () => { if (city.prep.tired) return; if (near && !set) set = city.prep.group(near.group); if (near) { seen = performance.now(); return; } if (load && !recipe) { if (!asked) fetch(); return; } if (slices.free(work)) piece(); };
+  return { l, soon: eye => { if (eye - long < reach && !near && performance.now() > pause) { due = performance.now() + 8000; if (!load || recipe) slices.wanted.add(work); } }, update: () => {
     const d = away ? away(city.eye) : Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (due) { if (near && set) slices.wanted.delete(work); if (performance.now() > due || near?.group.visible) { due = 0; slices.wanted.delete(work); } } if (due && (!body.visible || d >= reach * 1.25)) { ahead(); if (!body.visible) return; } else if (!body.visible) return leave(d);
-    if (!near && d < reach * 1.25 && (d < nearby * 1.25 || window.rabat?.ready && !city.prep.waiting)) {   // from afar only once the first view stands
-      if (!load || recipe) { if (slices.free(work)) { if (!work.job && (due || city.prep.may())) slices.start(work, detailed()); if (work.job) { near = slices.run(work) || null; if (near) { near.group.visible = false; hold(); } } } } else if (!asked) fetch(); }
+    if (!near && performance.now() > pause && d < reach * 1.25 && (d < nearby * 1.25 || window.rabat?.ready && !city.prep.waiting)) {   // from afar only once the first view stands
+      if (!load || recipe) { if (slices.free(work) && (work.job || due || city.prep.may())) piece(); } else if (!asked) fetch(); }
     const fresh = near && !set; if (fresh) set = city.prep.group(near.group); const close = near && set && d < reach * (near.group.visible || fresh ? 1.1 : 1); if (close) seen = performance.now(); else leave(d); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
   } };
@@ -194,7 +197,7 @@ CityLayer.prototype.landmarks = function () {
   const mine = LANDMARKS.filter(l => DETAIL[l.id]); for (const l of mine) { const { z, h } = DETAIL[l.id]; Object.assign(l, { z, h, build: null }); }
   landmarks.call(this); this.closeups = mine.flatMap(l => { const D = DETAIL[l.id]; return [closeUp(this, l, D), ...[D.more || []].flat().map(m => closeUp(this, { id: l.id + '-site', x: l.x + (m.at?.[0] || 0), y: l.y + (m.at?.[1] || 0), gz: m.z }, m))]; });
 };
-CityLayer.prototype.near = function () { near.call(this); for (const c of this.closeups) c.update(); };
+CityLayer.prototype.near = function () { near.call(this); for (const c of this.closeups) try { c.update(); } catch (e) { fault(c.l?.id || 'place', e); } };   // one that breaks must not stop the others
 // The road data bends the avenue and the railway over the two footbridges by the stadium; in reality they stay flat and the footbridges cross above.
 const { bridges, cars, heritage } = CityLayer.prototype, FLAT = [[-6.88629, 33.95996], [-6.88966, 33.95559], [-6.88571, 33.95963], [-6.88947, 33.95535]];
 CityLayer.prototype.bridges = function (decks) {
@@ -230,7 +233,7 @@ CityLayer.prototype.heritage = function (walls, ...a) {
     this.scene.add(g, casts); near = { ...n, group: g }; g.visible = casts.visible = false; this.map.triggerRepaint();
   };
   this.closeups.push({ update: () => {
-    const d = Math.max(0, Math.hypot(x - this.eye.x, y + 90 - this.eye.y, 40 - this.eye.z) - 200), on = this.map.getZoom() > 12.3; if (!near && !busy && on && d < reach * 1.25) fetchIt();
+    const d = Math.max(0, Math.hypot(x - this.eye.x, y + 90 - this.eye.y, 40 - this.eye.z) - 200), on = this.map.getZoom() > 12.3; if (!near && !busy && on && d < reach * 1.25) fetchIt().catch(e => { fault('chellah', e); setTimeout(() => { busy = false; }, 60000); });
     const fresh = near && !ready; if (fresh) ready = this.prep.group(near.group); const close = !!near && ready && on && d < reach * (near.group.visible || fresh ? 1.1 : 1), sun = this.wallShade.visible && d < 3000; if (near) { near.group.visible = close && this.frustum.intersectsSphere(ball); casts.visible = near.group.visible && sun; if (near.group.visible) near.update({ night: state.night, time: performance.now() / 1000 }); }
     for (const o of far) o.visible = on && !close; shade.visible = sun; for (const l of old) { l.body.visible = !close; if (close) l.shadow.visible = false; }
   } });
