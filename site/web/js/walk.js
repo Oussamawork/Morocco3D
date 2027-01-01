@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { toLocal, toLngLat, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { earth } from './streets.js';
+import { marinaTop } from './marina-far.js';
 import { show } from './scene.js';
 
 const EYE = 1.68, BODY = .36, WALK = [3.6, 6.5], RUN = [8.5, 13], STEP = .15, RAD = Math.PI / 180, $ = id => document.getElementById(id);
@@ -31,7 +32,7 @@ export async function enter(app, at, bearing) {
   w.fov = map.getVerticalFieldOfView?.() ?? 36.87; w.max = [map.getMaxZoom(), map.getMaxPitch()]; map.setMaxPitch(120); map.setMaxZoom(25); map.setCenterClampedToGround(false); w.labels = LAB.map(l => [l, map.getLayoutProperty(l, 'visibility') || 'visible']); for (const l of LAB) map.setLayoutProperty(l, 'visibility', 'none');
   const e = city.eye; w.from = { x: e.x, y: e.y, z: e.z, b: w.saved.bearing, p: w.saved.pitch, f: w.fov }; app.walking = true; map.triggerRepaint();
   // come down first, then look for free ground: the street arrives while the camera is on its way
-  const floor = () => { const s = streets?.surface(w.x, w.y); return s ? s.z : earth(w.x, w.y); }; w.z = Math.max(floor(), map.queryTerrainElevation(c) || 0); w.t0 = performance.now(); w.state = 'down'; return w;
+  const floor = () => ground(streets, w.x, w.y).z; w.z = Math.max(floor(), map.queryTerrainElevation(c) || 0); w.t0 = performance.now(); w.state = 'down'; return w;
 }
 const HANDLERS = ['dragPan', 'scrollZoom', 'dragRotate', 'touchZoomRotate', 'touchPitch', 'doubleClickZoom', 'keyboard', 'boxZoom'], LAB = ['l-road', 'l-hood', 'l-city'];
 export function leave(now) {
@@ -64,7 +65,7 @@ const drop = (g, a, b, c, d) => { const n = Math.max(1, Math.ceil(Math.hypot(c -
 const box = (g, x, y, a, l, w) => { const c = Math.cos(a), s = Math.sin(a), p = [[-l, -w], [l, -w], [l, w], [-l, w]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); p.forEach((q, i) => drop(g, ...q, ...p[(i + 1) % 4])); };
 function grids(w) {
   const out = []; for (const t of w.city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - w.x, t.org[1] - w.y) > 1700) continue; let g = w.grids.get(t); if (!g) { g = new Map(); const { B, V, Rr } = t.pick; let q = 0, v = 0; for (let b = 0; b < t.n; b++) for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (B[b * 5 + 3] > 0) for (let i = 0; i < n; i++) { const a = v + i, c = v + (i + 1) % n; drop(g, V[a * 2] / 10 + t.org[0], V[a * 2 + 1] / 10 + t.org[1], V[c * 2] / 10 + t.org[0], V[c * 2 + 1] / 10 + t.org[1]); } v += n; } w.grids.set(t, g); } out.push(g); }
-  for (const c of w.streets?.cells.values() || []) { if (!c.g || Math.hypot(c.x - w.x, c.y - w.y) > 420) continue; let g = w.grids.get(c); if (!g) { g = new Map(); for (const q of c.cars) box(g, q[0], q[1], q[3], 2.1, .85); if (c.fronts) { const [a, s] = c.fronts; for (let i = 0; i < a.length; i += 4) box(g, a[i], a[i + 1], a[i + 3], s[i] / 2, s[i + 1] / 2); } w.grids.set(c, g); } out.push(g); }
+  for (const c of w.streets?.cells.values() || []) { if (!c.g || Math.hypot(c.x - w.x, c.y - w.y) > 420) continue; let g = w.grids.get(c); if (!g) { g = new Map(); for (const q of c.cars) box(g, q[0], q[1], q[3], 2.1, .85); if (c.fronts) { const [a, s] = c.fronts; for (let i = 0; i < a.length; i += 4) box(g, a[i], a[i + 1], a[i + 3], s[i] / 2, s[i + 1] / 2); } for (const e of c.walls || []) box(g, ...e, .17); w.grids.set(c, g); } out.push(g); }
   return out;
 }
 const around = function* (G, x, y) { for (const g of G) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const l = g.get(key(x + i * CELL, y + j * CELL)); if (l) yield* l; } };
@@ -104,7 +105,9 @@ function ray(w, x, y, z, dx, dy, dz, far) {
     const sx = x - P[a], sy = y - P[a + 1], sz = z - P[a + 2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue; const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue; const t = (fx * qx + fy * qy + fz * qz) / det; if (t < 0 || t > (best ? best[0] : far)) continue; best = [t, ey * fz - ez * fy, ez * fx - ex * fz];
   } } } return best;
 }
-function floor(w, x, y) { const s = w.streets?.surface(x, y), base = s ? s.z : earth(x, y); w.kind = s?.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
+// what lies underfoot: the marina's quays, a street, or the ground, which is never lower than the water
+function ground(streets, x, y) { const top = marinaTop(x, y); return top ? { z: top } : streets?.surface(x, y) || { z: Math.max(.2, earth(x, y)) }; }
+function floor(w, x, y) { const s = ground(w.streets, x, y), base = s.z; w.kind = s.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
 const free = (w, G, x, y, r = BODY) => { for (const s of around(G, x, y)) if (reach(s, x, y)[0] < r) return false; return true; };
 const reach = ([a, b, c, d], x, y) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1), px = x - a - u * t, py = y - b - v * t; return [Math.hypot(px, py), px, py]; };
 // are the trees around here already known?
@@ -133,10 +136,10 @@ function look(w, x, y, z, b, p, f) {                       // the map's own came
 const wide = () => innerWidth < innerHeight ? 68 : 56;
 const there = w => { const T = w.streets?.index?.tile; return !!T && !!w.streets.cells.get(Math.floor(w.x / T) + '_' + Math.floor(w.y / T))?.g; };
 export function step(now) {                                // called every frame by main.js
-  const w = W; if (!w) return; prepare(w); if (w.loose && w.state === 'walk') { if ((w.far || 0) > .5) w.loose = false; else if (there(w) && wooded(w)) { w.loose = false; settle(w); if (!w.told) along(w); faceOpen(w); } } if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
+  const w = W; if (!w) return; prepare(w); if (w.loose && w.state === 'walk') { if ((w.far || 0) > .5) w.loose = false; else if (there(w) && w.city.city.ready(w.x, w.y) && wooded(w)) { w.loose = false; settle(w); if (!w.told) along(w); faceOpen(w); } } if (now - (w.under || 0) > 1500) { w.under = now; w.streets?.under(w.x, w.y).catch(() => {}); } const dt = clamp((now - (w.t || now)) / 1000, 0, .1); w.t = now;
   if (w.state === 'down' || w.state === 'up') {
-    const down = w.state === 'down', ready = there(w) && (wooded(w) || performance.now() - w.t0 > 9000), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
-    if (down && !w.set && (ready && w.city.city.tiles.size || late)) { w.set = true; w.loose = !ready || !wooded(w); settle(w); if (!w.told) along(w); faceOpen(w); w.z = floor(w, w.x, w.y); }
+    const down = w.state === 'down', ready = there(w) && w.city.city.ready(w.x, w.y) && (wooded(w) || performance.now() - w.t0 > 9000), known = !w.streets?.index || w.streets.has.has(Math.floor(w.x / w.streets.index.tile) + '_' + Math.floor(w.y / w.streets.index.tile)), late = performance.now() - w.t0 > (known ? 25000 : 4000);
+    if (down && !w.set && (ready || late)) { w.set = true; w.loose = !ready || !wooded(w); settle(w); if (!w.told) along(w); faceOpen(w); w.z = floor(w, w.x, w.y); }
     const t = clamp((performance.now() - w.t0) / (calm ? 1 : 1500), 0, 1), k = ease(down && !w.set ? Math.min(t, .55) : w.since ? clamp((performance.now() - w.since) / 900, 0, 1) * .45 + .55 : t), to = down ? { x: w.x, y: w.y, z: w.z + EYE, b: w.b, p: w.p, f: wide() } : w.to, f = w.from; if (down && w.set && !w.since && t >= .5) w.since = performance.now();
     const kk = down ? (w.since ? ease(clamp((performance.now() - w.since) / 1100, 0, 1)) * .75 + .25 : Math.min(.25, t * .5)) : k, lz = Math.exp(Math.log(Math.max(1, f.z - to.z + 1e-3)) * (1 - kk)), high = down ? Math.max(0, f.z - to.z) : Math.max(0, to.z - f.z), e = down ? (high > 2 ? (Math.exp(Math.log(high + 1) * (1 - kk)) - 1) / high : 1 - kk) : (high > 2 ? 1 - (Math.exp(Math.log(high + 1) * kk) - 1) / high : 1 - kk); void lz;
     look(w, to.x + (f.x - to.x) * e, to.y + (f.y - to.y) * e, to.z + (f.z - to.z) * e, f.b + bend(f.b, to.b) * kk, f.p + (to.p - f.p) * kk, f.f + (to.f - f.f) * kk);
