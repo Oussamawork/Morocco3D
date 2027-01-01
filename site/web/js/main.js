@@ -83,7 +83,7 @@ for (const e of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) 
 const calmly = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && now - city.prep.moved > 2000, resting = now => calmly(now) && !city.prep.waiting && now - touched > 2000;
 // While the map stands still, a phone draws finer: thin things such as fences and lamp posts no longer break up. At half as many pictures a second, 2 instead of 1.5 points is no more work than moving. A finger on the map brings the usual size back before it moves.
 let fine = false, tooMuch = false, held = 0; for (const e of ['touchstart', 'pointerdown', 'wheel']) addEventListener(e, x => { if (x.target.closest?.('#map')) held = performance.now(); }, { passive: true, capture: true });
-const points = v => { map.setPixelRatio(v); map.redraw(); };   // drawn again at once: a canvas that changes its size is empty
+const points = v => { const stop = map.stop; map.stop = () => map; try { map.setPixelRatio(v); } finally { map.stop = stop; } map.redraw(); };   // drawn again at once: a canvas that changes its size is empty. MapLibre would also let go of the finger that is on the map: the first drag after a rest would do nothing
 function finer(now) {
   if (!sharp || light || steps || tooMuch) { if (fine && sharp && !steps) { fine = false; points(sharp); } return; }
   const on = fine ? calmly(now) && now - held > 2000 : resting(now) && now - held > 2000 && now - city.prep.moved > 2500; if (on !== fine) { fine = on; points(fine ? Math.max(sharp, Math.min(devicePixelRatio, 2)) : sharp); }
