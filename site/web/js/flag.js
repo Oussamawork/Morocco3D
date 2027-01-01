@@ -1,6 +1,6 @@
 // The flag of Morocco, one for every pole on the map: sewn cloth that moves in the wind measured for Rabat.
 // flags(THREE, S, [[x, top, z, w, foot, r], ...], { lite }): S is the stage of the model, top the height of the pole's tip, w the length of the cloth in metres (the height is always two thirds),
-// foot where the rope ends, r how thick the pole is at the top. The model draws the pole itself. All flags of a model are one draw call, and the cloth is bent on the graphics card.
+// foot where the rope ends (top: no rope), r how thick the pole is at the top. The model draws the pole itself. All flags of a model are one draw call, and the cloth is bent on the graphics card.
 // Proportions and colours follow the official drawing. The folds are invented; direction and strength of the wind come from the weather data, but a flag never hangs still: below FLOOR it moves as if the wind were FLOOR.
 import { kit, canvas } from './hassan.js';
 import { state } from './scene.js';
@@ -52,13 +52,14 @@ export function flags(THREE, S, list, { lite = false } = {}) {
   list.forEach(([x, top, z, w = 2.4, foot = top - w * 1.4, r = .06], i) => {
     const k = Math.max(.07, w * .035), h = w * 2 / 3; mast.set([x, top - .12 - k * .6, z, r], i * 4); size.set([w, h, (i * 2.399 + Math.abs(x) * .37) % TAU], i * 3);
     K.put('fit', K.lathe([[0, 0], [r * 1.5, 0], [r * 1.7, k * .35], [r * .8, k * .6], [k * .75, k * .95], [k, k * 1.6], [k * .75, k * 2.25], [k * .2, k * 2.7], [0, k * 3.1]], lite ? 6 : 10), { x, y: top - .02, z, c: 0xd2a544 });   // gilded tip
+    if (foot >= top) return;
     for (const s of [-1, 1]) K.put('fit', K.box(.018, top - foot, .018), { x: x + s * .03, y: foot, z: z + r + .035, c: 0xe8e4d8 }); K.put('fit', K.box(.16, .05, .1), { x, y: foot, z: z + r + .03, c: 0x8c8f90 });   // rope and cleat
   });
   g.setAttribute('position', new THREE.Float32BufferAttribute(G.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(G.p.map((_, i) => +(i % 3 === 2)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(G.u, 2)); g.setIndex(G.ix); g.setAttribute('mast', new THREE.InstancedBufferAttribute(mast, 4)); g.setAttribute('size', new THREE.InstancedBufferAttribute(size, 3)); g.instanceCount = n;
   const m = S.mat({ vertexColors: false, map: cloth(THREE), side: THREE.DoubleSide, roughness: .72 }, 'vec3(1.,.86,.66)*(.2+.5*abs(dot(normalize(vCloth),vec3(.53,-.42,.74))))'), was = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = s => { was(s); Object.assign(s.uniforms, W); const lit = s.uniforms.sunL;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <beginnormal_vertex>', PLACE).replace('#include <begin_vertex>', 'vec3 transformed=flagP;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCloth,vSide; varying vec2 vAt; varying float vDim;').replace('#include <map_fragment>', '#include <map_fragment>\n' + SHINE).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (lit ? GLOWS : '')); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCloth,vSide; varying vec2 vAt; varying float vDim;').replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,-1.);\n' + SHINE).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (lit ? GLOWS : '')); };
   m.customProgramCacheKey = () => 'flag' + key; const o = S.add(g, m, 'flag'); o.frustumCulled = false; o.onBeforeRender = breathe;
   S.add(K.done('fit'), S.mat({ roughness: .4, metalness: .25 }, 'vec3(1.,.85,.6)*.3'), 'flag-fittings'); return o;
 }
