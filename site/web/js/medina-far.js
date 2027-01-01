@@ -16,7 +16,7 @@ export const PLACES3 = {
   mosqueerabat: { build: farMosque(GREAT), turn: GT, land: 18.4, face: 136, z: 19.2, h: 34, ball: [38, 15], reach: 460, sink: .5, load: load('buildGreat'), clear: [grow(GREAT.line, .98), at(-18.8, 21.2)].map(p => p.map(turned(GT))) },
 };
 // the plain minarets of both mosques give way, and a second one that the map's data put beside the Great Mosque by mistake
-let spots; export const inMedina = (x, y) => (spots ||= [[SLIMANE, ST, SLIMANE.tower]].map(([m, a, t]) => { const p = toLocal(...m.at), q = turned(a)(t); return [p[0] + q[0], p[1] + q[1]]; })).some(p => Math.hypot(x - p[0], y - p[1]) < 5);
+let spots; export const inMedina = (x, y) => (spots ||= [[SLIMANE, ST, SLIMANE.tower], [GREAT, GT, GREAT.tower], [GREAT, GT, [-38.3, 21.8]]].map(([m, a, t]) => { const p = toLocal(...m.at), q = turned(a)(t); return [p[0] + q[0], p[1] + q[1]]; })).some(p => Math.hypot(x - p[0], y - p[1]) < 5);
 // The stretch of the Andalusian wall in front of the market was pulled down to build it (1922 to 1925), though the map still draws it.
 export function breach(walls) {
   const [X, Y] = toLocal(...MARKET.at), C = Math.cos(MT), N = Math.sin(MT), gone = ([x, y]) => { const e = x - X, n = y - Y, u = e * C + n * N, v = n * C - e * N; return Math.abs(u) < 43 && Math.abs(v + 22) < 4; }, w = [];

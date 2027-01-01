@@ -31,6 +31,7 @@ export const GUIDE = {
   consuls: { cat: 'sights', open: 'always', fee: 0 },
   marche: { cat: 'sights', at: [-6.83862, 34.02222], note: { en: 'Food market. Opening hours are not confirmed.', fr: 'Marché alimentaire. Horaires non confirmés.', ar: 'سوق للمواد الغذائية. أوقات الفتح غير مؤكدة.' } },
   slimane: { cat: 'sights', note: PRAYER },
+  mosqueerabat: { cat: 'sights', note: PRAYER },
   medinasale: { cat: 'sights', open: 'always', fee: 0 },
   medersa: { cat: 'sights', note: { en: 'Check opening times before you go.', fr: "Vérifiez les horaires avant d'y aller.", ar: 'تحقق من أوقات الفتح قبل الذهاب.' } },
   mmvi: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 60, src: FNM(31) },
