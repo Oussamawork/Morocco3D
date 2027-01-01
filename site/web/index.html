@@ -3,17 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rabat Live</title>
-<meta name="description" content="Rabat and Salé in 3D, with live aircraft, weather and sea.">
-<meta property="og:title" content="Rabat Live">
+<title>Rabat Live: 3D map of Rabat and Salé</title>
+<meta name="description" content="Explore Rabat and Salé in 3D in your browser: Hassan Tower, the Kasbah of the Udayas, Chellah, stadiums, trams, trains and live aircraft. Free, no account.">
+<link rel="canonical" href="https://rabat3d.com/">
+<link rel="alternate" hreflang="en" href="https://rabat3d.com/">
+<link rel="alternate" hreflang="fr" href="https://rabat3d.com/fr">
+<link rel="alternate" hreflang="ar" href="https://rabat3d.com/ar">
+<link rel="alternate" hreflang="x-default" href="https://rabat3d.com/">
+<meta property="og:title" content="Rabat Live: 3D map of Rabat and Salé">
 <meta property="og:description" content="Rabat and Salé in 3D: landmarks, stadiums, trams, routes and guided tours. Free.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://rabat3d.com/">
+<meta property="og:locale" content="en_GB">
 <meta property="og:image" content="https://rabat3d.com/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c2a57">
-<meta name="robots" content="noindex">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Rabat Live", "alternateName": ["Rabat 3D", "الرباط مباشر"], "url": "https://rabat3d.com/", "inLanguage": ["en", "fr", "ar"]}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="app.css">
@@ -22,11 +29,13 @@
 </head>
 <body>
 <script>navigator.webdriver||navigator.sendBeacon&&navigator.sendBeacon('/api/count','open')</script>
+<p id="intro">Free interactive 3D map of Rabat and Salé in Morocco: landmarks, stadiums, trams, trains, live aircraft, weather, guided tours and routes.</p>
 <div id="map"></div>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" dir="ltr">© OpenStreetMap<span> contributors</span></a>
 <canvas id="rain" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <header id="top">
-  <h1 id="brand"></h1>
+  <h1 id="brand">Rabat Live</h1>
   <div id="find"><input id="q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits"><ul id="hits" role="listbox" hidden></ul></div>
   <div id="lang" role="group" aria-label="Language"><button data-l="ar" lang="ar">ع</button><button data-l="fr">FR</button><button data-l="en">EN</button></div>
 </header>
@@ -47,7 +56,7 @@
     en: ['Building the city', 'Part of the page did not arrive. Check your connection and try again.', 'This browser is too old for the 3D map. Update it, or open the page in another one. An iPhone or iPad needs iOS 16.4 or newer.', 'Try again'],
     fr: ['Construction de la ville', "Une partie de la page n'est pas arrivée. Vérifiez votre connexion et réessayez.", 'Ce navigateur est trop ancien pour la carte 3D. Mettez-le à jour ou ouvrez la page dans un autre. Un iPhone ou un iPad demande iOS 16.4 ou plus récent.', 'Réessayer'],
     ar: ['جار بناء المدينة', 'لم يصل جزء من الصفحة. تحقق من الاتصال ثم حاول مجددا.', 'هذا المتصفح قديم ولا يستطيع عرض الخريطة ثلاثية الأبعاد. حدثه أو افتح الصفحة في متصفح آخر. يحتاج iPhone وiPad إلى iOS 16.4 أو أحدث.', 'حاول مجددا'] };
-  try { l = localStorage.getItem('rl.lang') || ''; } catch (e) { /* private window */ }
+  l = location.pathname.slice(1); if (!S[l]) try { l = localStorage.getItem('rl.lang') || ''; } catch (e) { /* private window */ }   // /fr and /ar say their language
   if (!S[l]) l = (navigator.language || 'en').slice(0, 2); if (!S[l]) l = 'en';
   d.documentElement.lang = l; d.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; d.getElementById('loadt').textContent = S[l][0];
   window.noMap = function (text, final) {                            // final: trying again would not help

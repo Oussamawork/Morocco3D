@@ -147,3 +147,9 @@ The full steps, the checks and the scripts are in `publish/PUBLISHING.md`. In sh
 1. `bash build/dist.sh dist/web` on a fresh copy of `web` and `server`, run the checks, then `node build/bundle.mjs`: it packs what changed into `live/release.txt`. Commit and push.
 2. The publishing step reads that file at the pushed commit, checks its fingerprint and every file's fingerprint, uploads the assets and then the Worker (bindings: ASSETS, BUILD, COUNTS; the two secrets are kept).
 3. `node build/bundle.mjs --done` and commit, so that the next release starts from what is live.
+
+## Search engines
+
+- The site may be listed since January 2027. `web/robots.txt` and `web/sitemap.xml` name the pages `/`, `/fr` and `/ar`; the last two are made from `web/index.html` by `build/pages.mjs`. `/stats` and `/api/` answer with `noindex`.
+- "© OpenStreetMap" stands on the map at all times (`#osm`): its licence asks for that. Do not cover or remove it.
+- `node test/search.cjs URL` checks both.
