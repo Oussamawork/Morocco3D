@@ -25,6 +25,8 @@ import { farMedersa, MEDERSA } from './sale-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farPhare, PHARE, OLDWALL } from './phare-far.js';
+import { farRottembourg, ROTTEMBOURG, OLDTOWER } from './rottembourg-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -49,6 +51,8 @@ const DETAIL = {
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA },
   theatremv: { build: farTheatreMV, ...THEATREMV },
+  lighthouse: { build: farPhare, ...PHARE },
+  rottembourg: { build: farRottembourg, ...ROTTEMBOURG },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
@@ -179,7 +183,7 @@ CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import(
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins.filter(m => !inAgdal(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }, mins.filter(m => !inAgdal(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };

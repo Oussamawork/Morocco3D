@@ -57,7 +57,7 @@ export const MONUMENTS = [
   { id: 'maalga', at: [-6.8288, 34.03842], z: 14.6, d: 47, h: 12, build: gate({ w: 16, d: 12.3, h: 9.5, tw: 4.2, th: 11, aw: 3.8, ah: 5.8, m: 'tabia' }) },
   { id: 'chellahgate', at: [-6.82316, 34.00681], z: 54.2, d: 142, h: 14, build: gate({ w: 13.8, d: 9, h: 9.4, tw: 4.4, th: 11.6, td: 10, aw: 3.6, ah: 6, m: 'ochre' }) },
   { id: 'chellahmin', at: [-6.82032, 34.0069], z: 26.4, d: 49, h: 18, quiet: true, build: chellahMinaret }, { id: 'sala', at: [-6.82028, 34.0073], z: 27.6, d: 38, h: 6, build: ruins },
-  { id: 'cathedral', at: [-6.83134, 34.01787], z: 34.4, d: 28.5, h: 44, build: cathedral }, { id: 'rottembourg', at: [-6.85098, 34.02499], z: 13, d: 48, h: 14, build: fort(44, 30, 9.5, 'pale', 1) },
+  { id: 'cathedral', at: [-6.83134, 34.01787], z: 34.4, d: 28.5, h: 44, build: cathedral },
   { id: 'khanzira', at: [-6.83552, 34.03332], z: 5.5, d: 45, h: 14, build: fort(70, 19, 12, 'ochre') }, { id: 'borjmellah', at: [-6.82057, 34.03259], z: 4.3, d: 15, h: 13, quiet: true, build: fort(11, 10, 11, 'tabia') },
   { id: 'benachir', at: [-6.83163, 34.04277], z: null, d: 20, h: 13, build: koubba }, { id: 'telecom', at: [-6.8712, 33.958], z: 66.6, d: 161, h: 92, build: telecom },
 ];
