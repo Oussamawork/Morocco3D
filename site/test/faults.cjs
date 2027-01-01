@@ -1,4 +1,4 @@
-// What happens when something goes wrong:  node test/faults.cjs URL [lost|broken]
+// What happens when something goes wrong:  node test/faults.cjs URL [lost|broken|first]
 // lost: files that do not arrive, and "Try again" once the line is back. broken: a building, or another part of the picture, whose program fails.
 const { chromium } = require('playwright'), url = process.argv[2] || 'http://localhost:8080/', only = process.argv[3]; let ok = 0, bad = 0;
 const T = (n, c, x = '') => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
@@ -31,6 +31,17 @@ const run = {
     await p.evaluate(() => rabat.map.jumpTo({ center: [-6.8229, 34.0241], zoom: 16.6, pitch: 55 })); T('other buildings still get their details', await near('hassan'));
     await p.evaluate(() => { rabat.city.closeups.push({ update() { throw new Error('place on purpose'); } }); rabat.city.boats = { update() { throw new Error('boats on purpose'); } }; }); T('so it is when other parts break', await drawn());
     T('each is told once', ['place', 'boats'].every(k => errs.filter(e => e === k + ' on purpose').length === 1) && errs.length === 3, errs);
+  },
+  // the file with the pieces of the first picture (build/first.mjs): used when it comes, and never missed when it does not, or only half
+  async first(b) {
+    for (const how of ['comes', 'is missing', 'ends early']) {
+      let pieces = 0, file = 0; const [p, errs] = await open(b, async p => {
+        await p.route(/\/packs\/(osm|sat|b3|dem)-[\w-]+\.bin/, r => { pieces++; return r.continue(); });
+        await p.route(/\/packs\/first-\w+\.bin/, async r => { file++; if (how === 'is missing') return r.fulfill({ status: 404, body: '' }); if (how === 'comes') return r.continue(); const q = await r.fetch(), t = await q.body(); return r.fulfill({ contentType: 'application/octet-stream', body: t.subarray(0, t.length >> 1) }); });
+      });
+      const ground = await p.evaluate(() => rabat.map.isSourceLoaded('sat') && rabat.map.isSourceLoaded('dem')), houses = await until(p, () => [...rabat.city.city.tiles.values()].filter(t => t.g).length > 3);
+      T(`the first picture stands when its file ${how}`, file === 1 && ground && houses && (how === 'comes' ? pieces < 12 : pieces >= 12) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
+    }
   },
 };
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); for (const k in run) if (!only || k === only) await run[k](b).catch(e => T(k + ': finished', false, e.message.slice(0, 300))); console.log(ok, 'passed', bad, 'failed'); await b.close(); process.exit(bad ? 1 : 0); })().catch(e => { console.log('CRASH', e.message.slice(0, 400)); process.exit(1); });
