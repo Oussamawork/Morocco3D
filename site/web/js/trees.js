@@ -17,7 +17,7 @@ import { inPolice, garden } from './police-far.js';
 import { inAirport, avenue } from './airport-far.js';
 import { inParliament } from './parliament-far.js';
 import { inFort } from './rottembourg-far.js';
-import { coastPalms } from './coast-far.js';
+import { coastPalms, coastTrees } from './coast-far.js';
 import { inKasr } from './kasralbahr-far.js';
 import { inMmvi, mmviGarden } from './mmvi-far.js';
 import { inLibrary } from './library-far.js';
@@ -98,7 +98,7 @@ export class Trees {
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
     this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
     this.grow(...chellahTrees());
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); import('./essais-trees.js').then(m => { for (const g of m.ownTrees()) this.grow(...g); this.dirty = true; }).catch(() => {}); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms()); woods = this; for (const a of waiting.splice(0)) this.grow(...a);
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); import('./essais-trees.js').then(m => { for (const g of m.ownTrees()) this.grow(...g); this.dirty = true; }).catch(() => {}); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms()); this.grow(...coastTrees()); woods = this; for (const a of waiting.splice(0)) this.grow(...a);
   }
   t = { value: 0 }; radius = { value: 0 }; stand = { value: new THREE.Vector3(0, 0, 1e6) }; dir = new THREE.Vector3(); look = new THREE.Vector3(); ball = new THREE.Sphere(new THREE.Vector3(), 34); dirty = true;
   async fetch(name, f) {

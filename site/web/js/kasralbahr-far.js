@@ -4,7 +4,7 @@
 // Assumed, because no recent photograph could be looked at: number of floors, where the domes, windows and courts are, the colours, the place and size of the pools, the layout of the gardens. Correct these when photographs are at hand.
 import { kit, stage, canvas } from './hassan.js';
 const C = .8965, N = .4431, out = ([x, z]) => [x * C + z * N, x * N - z * C];
-export const SITE = [[-138, 90], [-141, 40], [-136, -26], [-116, -42], [-54, -62], [48, -62], [48, 90]], LOW = [[-46, -62], [-36, -88], [-26, -95], [18, -95], [30, -88], [40, -76], [44, -62]], DROP = -3;
+export const SITE = [[-138, 90], [-141, 40], [-136, -26], [-116, -42], [-54, -62], [48, -62], [48, 90]], LOW = [[-46, -62], [-36, -88], [-26, -95], [18, -95], [30, -88], [40, -76], [44, -62]], DROP = -1.2;
 // r: rectangles [x0, z0, x1, z1] that make up one building; n floors; y its floor; s style: 'wing' rooms with balconies, 'old' tall arches; d: domes [x, z, radius]
 export const HOUSES = [
   { r: [[-36, -57, 26.4, -43], [18, -64, 26.7, -57], [-36, -60.5, -29, -57]], n: 3, s: 'wing', d: [[22.3, -50, 3], [-32.4, -50, 3]] },
@@ -19,6 +19,8 @@ export const HOUSES = [
 export const PALACE = { o: [-8, -19.4, 25, 23], c: [1, -10, 16, 10], h: 8.6 };
 export const FLOOR = 3.6, height = b => b.h || b.n * FLOOR + .5;
 export const inKasr = (x, y) => { const e = x + 2266.2, n = y + 148.3, u = e * C + n * N, z = e * N - n * C; return (u > -142 && u < 50 && z > -62 && z < 92) || (u > -48 && u < 46 && z > -100 && z < -60) || (u > 14 && u < 64 && z > 100 && z < 150) || (u > 46 && u < 116 && z > -16 && z < 8); };   // no mapped tree here
+// streets.js leaves its paving out inside this outline: the hotel lies on its own terraces
+export const kasrSite = () => [[-138, 90], [-141, 40], [-136, -26], [-116, -42], [-54, -62], [-46, -64], [-36, -87], [-26, -94], [18, -94], [30, -87], [40, -74], [42, -62], [45, -12], [45, 90]].map(p => { const [e, n] = out(p); return [e - 2266.2, n - 148.3]; });
 export const KASR = { turn: Math.atan2(N, C), z: 21.4, h: 18, ball: [165, 5], reach: 640, long: 60, sink: .5, land: 17, face: 318, load: () => import('./kasralbahr.js').then(m => m.buildKasr),
   pad: [{ z: 20.2, soft: 16, poly: [[-138, 94], [-138, -18], [-112, -34], [60, -34], [60, 102], [10, 102]].map(out) }, { z: 16.6, soft: 7, poly: [[-36, -72], [-28, -92], [18, -92], [34, -76]].map(out) }],
   clear: [[[-142, 92], [-142, -27], [-117, -44], [-116, -42], [-91, -60], [-72, -62], [52, -62], [52, 92]], [[-72, -62], [-72, -44], [60, -44], [60, -84], [30, -100], [-16, -102], [-48, -84]], [[16, 102], [64, 102], [64, 150], [16, 150]], [[99, -40], [119, -40], [119, -12], [99, -12]]].map(p => p.map(out)) };
