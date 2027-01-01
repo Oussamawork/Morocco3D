@@ -1,9 +1,10 @@
 // Detailed versions of the biggest monuments, shown when you zoom in. Loaded before main.js; it extends the city layer.
 import * as THREE from 'three';
-import { CityLayer, state } from './scene.js';
+import { CityLayer, state, show } from './scene.js';
 import { LANDMARKS } from './models.js';
 import { U, City, flatShadow } from './city.js';
-import { toLocal } from './geo.js';
+import { toLocal, toLngLat, ground } from './geo.js';
+import { PLACES, inPlace } from './people-far.js';
 import { grab } from './packs.js';
 import './shade.js';
 import { buildStadium } from './stadium.js';
@@ -227,3 +228,11 @@ const { near: aroundTrees } = CityLayer.prototype; CityLayer.prototype.near = fu
 // roof photos: not sharper than the quality allows
 const { photo } = City.prototype; City.prototype.photo = async function (t, id, z) { const v = Math.min(z, this.q.photo); if ((t.lv || 0) < v) return photo.call(this, t, id, v).catch(() => {}); };
 const { lighter } = CityLayer.prototype; CityLayer.prototype.lighter = function () { const p = this.q.photo; lighter.call(this); this.q.photo = Math.min(p, 16); };
+
+// People on the busiest places: fetched near them, never on weak devices. They need the streets, which say where one can walk.
+const { near: among } = CityLayer.prototype, FAR = 620;
+CityLayer.prototype.near = function () {
+  among.call(this); if (this.people) this.people.hide(); if (!show.people || this.q.light || this.q.lod < .5 || !this.streets?.index || !this.city.visible) return;
+  const e = this.eye, me = this.streets.first, c = me || this.map.getCenter(), [x, y] = me ? [me.x, me.y] : toLocal(c.lng, c.lat), far = Math.hypot(e.x - x, e.y - y, e.z - ground(...toLngLat(x, y))); if (far > FAR || !PLACES.some(p => inPlace(p, x, y, 110))) return;
+  if (this.people) { try { this.people.update(x, y, far, !!me?.goal); } catch (x) { console.warn('people', x); this.people.hide(); show.people = false; } } else if (Date.now() > (this.peopleNext || 0)) { this.peopleNext = Date.now() + 15000; import('./people.js').then(m => { this.people ||= new m.People(this); this.map.triggerRepaint(); }).catch(x => console.warn('people', x)); }
+};
