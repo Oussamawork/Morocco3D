@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
 const hash = (b, f) => crypto.createHash('sha256').update(b).update(path.basename(f)).digest('hex').slice(0, 8);
 const old = new Map(fs.readFileSync('live/manifest.txt', 'utf8').trim().split('\n').map(l => l.split('|')).map(([p, s, h]) => [p, h]));
-const files = {}, now = [], all = fs.readdirSync('dist/web', { recursive: true }).filter(f => (/\.(js|css|html|txt|xml)$/.test(f) || /^streets\/.*\.json$/.test(f) || f === 'guide/bus.json' || f === 'guide/walk.bin' || /^guide\/ground-.*\.bin$/.test(f) || f === 'packs/heads.json' || /^packs\/first-\w+\.bin$/.test(f) || f === 'preview.jpg' || f.startsWith('data/trees/')) && !f.startsWith('vendor'));
+const files = {}, now = [], all = fs.readdirSync('dist/web', { recursive: true }).filter(f => (/\.(js|css|html|txt|xml)$/.test(f) || /^streets\/.*\.json$/.test(f) || f === 'guide/bus.json' || f === 'guide/walk.bin' || /^guide\/ground-.*\.bin$/.test(f) || f === 'packs/heads.json' || /^packs\/first-\w+\.bin$/.test(f) || f === 'preview.jpg' || /^places\/.*\.jpg$/.test(f) || f.startsWith('data/trees/')) && !f.startsWith('vendor'));
 for (const f of all) { const b = fs.readFileSync('dist/web/' + f), h = hash(b, f); now.push(`${f}|${b.length}|${h}`); if (old.get(f) !== h) files[f] = [h, b.length, b.toString(/\.(jpg|bin)$/.test(f) ? 'base64' : 'utf8')]; }   // the publishing step decodes .jpg and .bin files
 if (process.argv[2] === '--done') { fs.writeFileSync('live/manifest.txt', now.sort().join('\n') + '\n'); process.exit(); }
 const server = Object.fromEntries(['worker.js', 'api.js', 'stats.js', 'headers.txt', 'old-address.js'].map(f => [f, fs.readFileSync('server/' + f, 'utf8')]));
