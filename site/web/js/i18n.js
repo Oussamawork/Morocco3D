@@ -58,6 +58,7 @@ export const PLACES = {
   marina: { en: ['Bouregreg Marina', 'Harbour on the Salé bank'], fr: ['Marina Bouregreg', 'Port de plaisance, rive de Salé'], ar: ['مارينا أبي رقراق', 'مرسى على ضفة سلا'] },
   medina: { en: ['Rabat medina', 'The old walled town'], fr: ['Médina de Rabat', 'La vieille ville'], ar: ['المدينة العتيقة', 'المدينة القديمة للرباط'] },
   rabatville: { en: ['Rabat Ville station', 'Trains to Casablanca, Kenitra and Fes'], fr: ['Gare Rabat Ville', 'Trains vers Casablanca, Kénitra et Fès'], ar: ['محطة الرباط المدينة', 'قطارات إلى الدار البيضاء والقنيطرة وفاس'] },
+  police: { en: ['National police headquarters (DGSN)', 'In Hay Riad, opened in May 2026'], fr: ['Siège de la Sûreté nationale (DGSN)', 'À Hay Riad, inauguré en mai 2026'], ar: ['مقر المديرية العامة للأمن الوطني', 'بحي الرياض، افتتح في ماي 2026'] },
   agdal: { en: ['Rabat Agdal station', 'High-speed Al Boraq stops here'], fr: ['Gare Rabat Agdal', 'Arrêt du TGV Al Boraq'], ar: ['محطة الرباط أكدال', 'يتوقف هنا قطار البراق'] },
 };
 export const SCENES = {
