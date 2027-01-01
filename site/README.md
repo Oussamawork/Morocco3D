@@ -66,7 +66,8 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 ## Streets and walk mode
 
 - `web/js/streets.js` draws streets, kerbs, crossings, parked cars, medina shop fronts and name signs near the ground. It is fetched only below zoom 15.6 and loads squares of 320 m from `web/streets/` around the eye.
-- `web/streets/` is made by `build/osmpull.py FOLDER` (OpenStreetMap, ODbL; add areas in `AREAS`) and `python3 build/streets.py FOLDER`. It needs the map data. Parked cars, paving, lane lines, shop fronts and the roofs over medina lanes are drawn in, not mapped: keep them under Illustration in the About text.
+- `web/streets/` is made by `build/osmpull.py FOLDER` (OpenStreetMap, ODbL; add areas in `AREAS`) and `python3 build/streets.py FOLDER`. It needs the map data. Parked cars, paving, lane lines, shop fronts, the roofs over medina lanes, villa gardens and the earth and walls of empty plots are drawn in, not mapped: keep them under Illustration in the About text.
+- In `build/streets.py`, `PLOTS` holds empty plots drawn by hand, `KEEP_` the ground that models bring themselves, and `SHUT` barracks, embassies and other guarded grounds, where nothing is drawn. `ONLY=3_2,4_2` makes just those squares; run `build/trees/retouch.py` afterwards.
 - `web/js/walk.js` is walk mode: `rabat.goWalk([lng, lat], bearing)` starts it, `rabat.walk.leave()` ends it, `rabat.walking` says if it is on.
 - `node test/walk.cjs URL [pictures folder] [phone]` checks it: walls, height, thumb stick, coming back.
 

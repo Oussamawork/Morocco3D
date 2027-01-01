@@ -44,6 +44,10 @@ OWN = [Polygon([loc(*p) for p in l]) for l in (
     [(-6.833637, 34.025526), (-6.833495, 34.025636), (-6.833273, 34.025818), (-6.833417, 34.025955), (-6.833557, 34.026078), (-6.833565, 34.026078), (-6.833609, 34.026050), (-6.833661, 34.026013), (-6.833876, 34.025868)])]
 SHOPS = unary_union([g.buffer(1.7) for g in OWN])   # they bring the shops along their walls too
 OWN = unary_union(OWN); KEEP_ = unary_union([*KEEP, OWN])
+# the police headquarters with the streets round it (police-far.js), the two university hospitals (hospitals-far.js): metres in each model's own frame
+def site(lo, la, turn, dv, pts): x, y = loc(lo, la); c, s = math.cos(turn), math.sin(turn); return Polygon([(x + u * c - (v - dv) * s, y + u * s + (v - dv) * c) for u, v in pts])
+KEEP_ = unary_union([KEEP_, site(-6.85089, 33.95143, .2115, 70, [(181, 226), (165, 232), (130, 250), (48, 240), (-23, 224), (-133, 198), (-172, 190), (-169, -470), (-156, -490), (150, -490), (183, -480)]),
+    site(-6.85147, 33.98295, 2.3265, 0, [(-60, -26), (-36, -72), (20, -84), (84, -72), (140, -36), (172, 20), (176, 140), (-62, 144)]), site(-6.856562, 33.980444, math.radians(52.2), 0, [(-250, 0), (-92, 0), (-92, -64), (206, -64), (206, 58), (150, 62), (-250, 62)])])
 medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
 sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls
 
@@ -77,8 +81,39 @@ for r in REL.values():
     elif t.get('highway') == 'pedestrian' or t.get('place') == 'square': areas.append(rings(r))
 print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', len(cross), 'lots', len(lots), 'green', len(green))
 
+# Empty plots: plain earth. Mapped ones, and a few drawn by hand beside the new landmarks (PLOTS). Only building sites and some of the mapped plots get a wall, which is invented.
+# Barracks, embassies and other guarded grounds keep their photo: nothing is drawn inside them. Both only in the areas added last, where no square was made before.
+NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
+PLOTS = [[(-6.85519, 33.98286), (-6.8539, 33.9838), (-6.85314, 33.98468), (-6.85246, 33.98525), (-6.8517, 33.98559), (-6.85079, 33.98566), (-6.84973, 33.98512), (-6.84871, 33.98449), (-6.84973, 33.98367), (-6.85057, 33.98305), (-6.85091, 33.98254), (-6.85186, 33.98191), (-6.85284, 33.98179), (-6.85519, 33.98179)],     # between the Ibn Sina tower and the two avenues
+    [(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
+VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
+VAC, SHUT = [], []
+def ragged(l):
+    """a plot drawn by hand, its long straight sides bent inwards by up to 18 m, as open ground ends"""
+    p = [loc(*q) for q in l]; rnd = random.Random(len(l)); out = []; c = Polygon(p).centroid
+    for a, b in zip(p, p[1:] + p[:1]):
+        n = max(1, round(math.dist(a, b) / 22))
+        for i in range(n): x, y = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n; d = math.dist((x, y), (c.x, c.y)) or 1; k = rnd.random() * 18 / d; out.append((x + (c.x - x) * k, y + (c.y - y) * k))
+    return Polygon(out).buffer(0).buffer(-4).buffer(8).buffer(-4)
+for w in W.values():
+    t = w.get('tags') or {}
+    if t.get('landuse') in ('brownfield', 'greenfield', 'construction'): VAC.append((poly(w), t['landuse'] == 'construction' or t['landuse'] == 'brownfield' and w['id'] % 2 == 0))
+    if t.get('landuse') == 'military' or t.get('amenity') == 'prison' or 'Royal Guard' in t.get('name', '') or t.get('amenity') == 'police' and 'building' not in t or t.get('diplomatic') and 'building' not in t: SHUT.append(poly(w))
+VAC = [(g.intersection(NEW), f) for g, f in VAC + [(ragged(l), False) for l in PLOTS] if g.intersects(NEW)]; KEEP_ = unary_union([KEEP_, unary_union(SHUT).intersection(NEW)]); print('empty plots', len(VAC), 'left alone', len(SHUT))
+
 # --- how wide each road is: lanes, but never over a mapped pavement or into a house
-sideT = STRtree([w[0] for w in walks])
+sideT = STRtree([w[0] for w in walks]); TWIN = [c for c in cars if c[3] in BIG or c[3] in ('trunk_link', 'primary_link')]; twinT = STRtree([c[1] for c in TWIN])
+def halfway(w, L):
+    """half the distance to a carriageway that runs beside this one, less half a narrow strip between them"""
+    out = []
+    for s in np.arange(5, L.length, 15):
+        p = L.interpolate(s); q = L.interpolate(min(L.length, s + .5)); o = L.interpolate(s - .5); dx, dy = q.x - o.x, q.y - o.y; l = math.hypot(dx, dy) or 1; best = 99
+        for i in twinT.query(p.buffer(18), 'intersects'):
+            if TWIN[i][0] is w or set(TWIN[i][0]['nodes']) & set(w['nodes']): continue
+            a = TWIN[i][1]; s0 = a.project(p); u, v = a.interpolate(max(0, s0 - .5)), a.interpolate(min(a.length, s0 + .5)); m = math.hypot(v.x - u.x, v.y - u.y) or 1
+            if 2 < s0 < a.length - 2 and abs((v.x - u.x) * dx + (v.y - u.y) * dy) / m / l > .97: best = min(best, a.distance(p))
+        out.append(best)
+    return np.percentile(out, 30) / 2 - .7 if out else 99
 def width(c):
     w, L, t, h = c; one = t.get('oneway') == 'yes' or t.get('junction') == 'roundabout'
     try: n = float(t['lanes'])
@@ -98,6 +133,7 @@ def width(c):
             if hit: wall.append(min(hit))
     if len(gaps) > 1: hw = min(hw, max(2.2, np.percentile(gaps, 25) - 1.3))
     if wall: hw = min(hw, max(1.7, np.percentile(wall, 10) - (1.3 if h in BIG or h == 'residential' else .3)))
+    if one and h in BIG and NEW.contains(L.centroid): hw = max(min(hw, halfway(w, L)), 3)
     return [hw, one, n]
 with multiprocessing.get_context('fork').Pool() as pool: CARS = [c + e for c, e in zip(cars, pool.map(width, cars, 32))]
 LANES, WALKS, CROSS, LOTS, TRAM, GREEN, AREAS_ = lanes, walks, cross, lots, tram, green, areas
@@ -137,14 +173,20 @@ def square(k_):
     paths = paths.buffer(-.4).buffer(.4).intersection(paths); pool = unary_union([trim(g) for g in POOLS if near_(g)]).difference(bld).difference(keep).difference(road); lawn = lawn.difference(paths).buffer(-.15).buffer(.15).difference(pool)
     street = unary_union([c[1].buffer(c[4] + 2.4, cap_style='flat') for c in cars if c[3] not in ('service', 'motorway', 'motorway_link') and not (c[3] in ('trunk', 'trunk_link') and c[1].centroid.y < -3000)])
     stone = unary_union([walk, street] + areas + [l.buffer(1.4) for l, t in cross]).difference(road).difference(bed)
-    flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
-    stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina)
+    earth = unary_union([trim(g) for g, f in VAC if near_(g)]).buffer(0).difference(unary_union([stone, road, bed, lawn, paths, pool, bld, keep])).buffer(-.2).buffer(.2)
+    made = stone; flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
+    stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina).difference(earth)
     stone = unary_union([g for g in getattr(stone, 'geoms', [stone]) if g.area > 3]).difference(pool); paths = paths.difference(pool)
-    whole = unary_union([stone, flat, bld, lawn, paths, pool]).buffer(.05); holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
-    stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina]))
+    whole = unary_union([stone, flat, bld, lawn, paths, pool, earth]).buffer(.05); holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
+    stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth]))
+    # villa districts: the yards round small houses, which nobody mapped, become gardens with a paved edge
+    if sq.intersects(VILLAS):
+        small = unary_union([b for b in B if 40 < b.area < 420]); big = unary_union([b for b in B if b.area >= 420])
+        yard = stone.difference(made.buffer(.3)).intersection(VILLAS).intersection(small.buffer(9)).difference(big.buffer(7)).difference(small.buffer(1)).buffer(-.7).buffer(.7)
+        yard = unary_union([g for g in flatten(yard) if g.area > 14]); stone = stone.difference(yard); lawn = unary_union([lawn, yard])
     alley = unary_union([l.buffer(r, cap_style='round') for l, r, t, w in lanes]); inner = [b for b in B if medina.intersects(b)]
     alley = unary_union([alley, unary_union([alley] + inner).buffer(4.5).buffer(-4.5), walk.intersection(medina)]).difference(bld).difference(flat).difference(lawn).difference(paths).difference(keep).intersection(medina.buffer(6))
-    KINDS = [('road', road), ('bed', bed), ('stone', stone), ('lawn', lawn), ('path', paths), ('alley', alley), ('pool', pool)]
+    KINDS = [('road', road), ('bed', bed), ('stone', stone), ('lawn', lawn), ('path', paths), ('alley', alley), ('pool', pool), ('earth', earth)]
 
     # --- kerbs: every edge of the raised ground that is not a house wall
     up = unary_union([stone, lawn, paths, pool]).simplify(.06); near = bld.buffer(.35); kerbs = []
@@ -153,6 +195,16 @@ def square(k_):
             if r.length < 4: continue
             k = LineString(r.coords).difference(near); k = linemerge(k) if k.geom_type == 'MultiLineString' else k
             kerbs += [l for l in getattr(k, 'geoms', [k]) if l.length > .8]
+
+    # --- walls round some of the empty plots, just inside their edge, where they face a street
+    walls = []
+    for g, f in VAC:
+        if not f or not near_(g): continue
+        for q in flatten(g.difference(unary_union([road, stone, bld.buffer(.4), keep, lawn])).buffer(-.6)):
+            if q.area < 150: continue
+            l = q.exterior.intersection(unary_union([road, stone]).buffer(3.5)).simplify(.3); l = linemerge(l) if l.geom_type == 'MultiLineString' else l
+            for k in getattr(l, 'geoms', [l]):
+                if k.geom_type == 'LineString' and k.length > 6: walls.append(k)
 
     # --- markings: [type, ax, ay, bx, by, width, metres along]   types: 0 line, 1 dashes, 2 zebra
     marks = []; far = area.difference(keep)
@@ -266,16 +318,22 @@ def square(k_):
 
 
     # --- cut into cells of 8 m, so that the ground can follow the slope
+    # an empty plot that ends in open ground fades out over 12 m, in six rings: their number takes the place of the angle
+    solid = unary_union([stone, road, bld, lawn, paths]).union(keep).buffer(2.5); open_edge = unary_union([g.boundary.difference(solid) for g in flatten(earth)]) if not earth.is_empty else earth; rings_ = []
+    if not open_edge.is_empty:
+        inner_ = earth
+        for q in range(6): band = open_edge.buffer(2 * q + 2, quad_segs=3).intersection(inner_); rings_.append((90 - q * 15, band)); inner_ = inner_.difference(band)
+        rings_.append((0, inner_))
+    else: rings_ = [(0, earth)]
     angles = [(c[1], ) for c in cars if c[3] != 'service'] + [(l[0], ) for l in lanes]; AT = STRtree([a[0] for a in angles])
     def heading(x, y):
         if not angles: return 0
         i = AT.nearest(Point(x, y)); L = angles[i][0]; s = L.project(Point(x, y)); a, b = L.interpolate(max(0, s - 2)), L.interpolate(min(L.length, s + 2)); return round(math.degrees(math.atan2(b.y - a.y, b.x - a.x)) / 3) * 3 % 90
-    clip = {k: g.simplify(.04).intersection(area) for k, g in KINDS}; groups = {}
-    groups = {}
-    for kn, (k, _) in enumerate(KINDS):
-        for g, a, b in split(clip[k].intersection(sq), X, Y, TILE, CELL):
+    PARTS = [(kn, k, g, None) for kn, (k, g) in enumerate(KINDS[:-1])] + [(7, 'earth', g, a) for a, g in rings_]; groups = {}
+    for kn, k, g_, fixed in PARTS:
+        for g, a, b in split(g_.simplify(.04).intersection(area).intersection(sq), X, Y, TILE, CELL):
             for p in flatten(g):
-                an = heading(a + 4, b + 4) if k in ('stone', 'alley', 'bed') else 0; G = groups.setdefault((kn, an), ({}, [])); V, I = G; rs = [np.array(r.coords)[:-1] for r in [p.exterior, *p.interiors]]; pts = np.vstack(rs); tri = mapbox_earcut.triangulate_float64(pts, np.cumsum([len(r) for r in rs]).astype('uint32')); ids = [V.setdefault((put(q[0], X), put(q[1], Y)), len(V)) for q in pts]
+                an = fixed if fixed is not None else heading(a + 4, b + 4) if k in ('stone', 'alley', 'bed') else 0; G = groups.setdefault((kn, an), ({}, [])); V, I = G; rs = [np.array(r.coords)[:-1] for r in [p.exterior, *p.interiors]]; pts = np.vstack(rs); tri = mapbox_earcut.triangulate_float64(pts, np.cumsum([len(r) for r in rs]).astype('uint32')); ids = [V.setdefault((put(q[0], X), put(q[1], Y)), len(V)) for q in pts]
                 for q in range(0, len(tri), 3):
                     A, C, D = (ids[tri[q + u]] for u in range(3))
                     if len({A, C, D}) < 3: continue
@@ -300,6 +358,14 @@ def square(k_):
         c=[[*xs([c[:2]]), round(math.degrees(c[2])) % 360] for c in parked if mine(*c[:2])], f=[[*xs([f[:2]]), round(math.degrees(f[2]) * 10) % 3600, *(round(v * 10) for v in f[3:6]), f[6]] for f in fronts if mine(*f[:2])],
         r=[[round(w * 10), *xs(L.coords)] for L, w in roofs if mine(*L.centroid.coords[0])], p=[[*xs([p[:2]]), round(math.degrees(p[2])) % 360, no(p[3])] for p in plates if mine(*p[:2])],
         w=[[no(t), *xs(g.coords)] for L, t, _ in named for q in [L.intersection(sq.buffer(5)).simplify(.5)] for g in getattr(q, 'geoms', [q]) if g.geom_type == 'LineString'])
+    E_ = []
+    for l in walls:
+        for a, b in zip(l.coords, l.coords[1:]):
+            n = max(1, round(math.dist(a, b) / 4))
+            for u in range(n):
+                p, q = ((a[0] + (b[0] - a[0]) * v / n, a[1] + (b[1] - a[1]) * v / n) for v in (u, u + 1))
+                if mine(*p): E_.append(xs([p, q]))
+    if E_: d['e'] = E_
     d['n'] = names; return k_, json.dumps(d, ensure_ascii=False, separators=(',', ':')), sum(len(g[4]) // 3 for g in G_)
 
 if __name__ == '__main__':
@@ -310,5 +376,5 @@ if __name__ == '__main__':
     with multiprocessing.get_context('fork').Pool() as pool:
         for r in pool.imap_unordered(square, want):
             if r: open(f'{OUT}/{r[0][0]}_{r[0][1]}.json', 'w', encoding='utf-8').write(r[1]); done.append((r[0], len(gzip.compress(r[1].encode(), 9)), r[2]))
-    has = sorted([int(v) for v in os.path.basename(f)[:-5].split('_')] for f in glob.glob(OUT + '/*_*.json')); json.dump({'v': '%08x' % zlib.crc32(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(OUT + '/*_*.json')))), 'tile': TILE, 'unit': UNIT, 'kinds': ['road', 'bed', 'stone', 'lawn', 'path', 'alley', 'pool'], 'has': has}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
+    has = sorted([int(v) for v in os.path.basename(f)[:-5].split('_')] for f in glob.glob(OUT + '/*_*.json')); json.dump({'v': '%08x' % zlib.crc32(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(OUT + '/*_*.json')))), 'tile': TILE, 'unit': UNIT, 'kinds': ['road', 'bed', 'stone', 'lawn', 'path', 'alley', 'pool', 'earth'], 'has': has}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
     print(len(done), 'squares, %.2f MB zipped, biggest %d kB, triangles %d, most %d' % (sum(d[1] for d in done) / 1e6, max(d[1] for d in done) / 1e3, sum(d[2] for d in done), max(d[2] for d in done)))
