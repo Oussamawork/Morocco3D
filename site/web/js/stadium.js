@@ -67,9 +67,9 @@ function pitchCanvas() {
 }
 const seatCanvas = () => canvas(64, 64, (g) => { g.fillStyle = '#8d8a86'; g.fillRect(0, 0, 64, 64); for (let i = 0; i < 4; i++) { g.fillStyle = '#fff'; g.fillRect(i * 16 + 2, 8, 12, 44); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(i * 16 + 2, 38, 12, 14); } });
 
-function facade(THREE, near) {
+function* facade(THREE, near) {
   const { rows, bays } = SPEC, ang = evenAngles(bays, SPEC.a, SPEC.b, N_OUT), m = new Mesher(), led = new Mesher();
-  for (let j = 0; j < rows; j++) for (let i = 0; i < bays; i++) {
+  for (let j = 0; j < rows; j++) for (let i = 0; i < bays; i++) { if (!i) yield;
     // one folded triangle per bay, mirrored in the next bay and in the next row, so they join into lozenges; the gaps are the open triangles
     const flip = (i + j) % 2, k = 1, p0 = ang[i], p1 = ang[i + 1], pa = flip ? p1 : p0, pb = flip ? p0 : p1;
     const tc = (j + .5) / rows, open = .8 + .1 * Math.sin(p0 * 3 + tc * 9) + .08 * (hash(i, j * 2 + k) - .5) + .2 * smooth(.76, .95, tc);
@@ -86,7 +86,7 @@ function facade(THREE, near) {
       const ua = [(i + flip) / bays, tc], ub = [(i + 1 - flip) / bays, tc]; led.quad(a1, b1, b2, a2, [1, 1, 1], [ua, ub, ub, ua]);
     }
   }
-  return { panels: m.geo(THREE), led: led.geo(THREE) };
+  yield; const panels = m.geo(THREE); yield; return { panels, led: led.geo(THREE) };
 }
 
 function backing(THREE) { // the dark inner wall and floor edges that show through the gaps
@@ -115,14 +115,14 @@ function roof(THREE, near) {
   return { mem: mem.geo(THREE), rim: rim.geo(THREE), steel: st.geo(THREE) };
 }
 
-function bowl(THREE, near) {
+function* bowl(THREE, near) {
   const seats = new Mesher(), conc = new Mesher(), glow = new Mesher(), S = near ? 168 : 84;
   // tiers: [distance from pitch edge, height]
   const at = (p, d, y) => { const f = Math.min(1, d / 62); return ring(p, 59 + d * 1.0, 40.5 + d * 1.0, mix(7, 2.6, Math.sqrt(f)), y); };
   const kop = p => smooth(.55, .85, -Math.cos(p) * (radius(p, 1, .85, 4) > 0 ? 1 : 1));
-  const tier = (rows, d0, y0, depth, rise0, rise1, id) => {
+  const tier = function* (rows, d0, y0, depth, rise0, rise1, id) {
     const step = near ? 1 : 3; let y = y0;
-    for (let r = 0; r < rows; r += step) {
+    for (let r = 0; r < rows; r += step) { yield;
       const d = d0 + r * depth, dd = depth * step, rise = mix(rise0, rise1, r / rows) * step;
       for (let i = 0; i < S; i++) {
         const p = i / S * TAU, q = (i + 1) / S * TAU, aisle = i % 7 === 0, pm = (p + q) / 2, h = hash(i, r + id * 99);
@@ -138,15 +138,15 @@ function bowl(THREE, near) {
   };
   const wall = (m, d, y0, d2, y1, col) => { for (let i = 0; i < S; i++) { const p = i / S * TAU, q = (i + 1) / S * TAU; m.quad(at(p, d, y0), at(p, d2, y1), at(q, d2, y1), at(q, d, y0), typeof col === 'function' ? col(i) : col, [[i / S, 0], [i / S, 1], [(i + 1) / S, 1], [(i + 1) / S, 0]]); } };
   wall(conc, 0, -1, 0, 1.2, [.75, .74, .72]);
-  let [d, y] = tier(27, .6, 1.2, .82, .3, .44, 1);
+  let [d, y] = yield* tier(27, .6, 1.2, .82, .3, .44, 1);
   // two levels of skyboxes, lit from inside; the Kop end keeps an open concourse
   const box = i => { const p = (i + .5) / S * TAU; return Math.cos(p) < -.8 ? [.10, .09, .085] : i % 2 ? [1, .72, .4] : [.85, .6, .34]; };
   wall(conc, d, y, d + 3, y, [.55, .54, .52]); wall(glow, d + 3, y + .4, d + 3, y + 3.1, box); wall(conc, d + 3, y + 3.1, d + 1.8, y + 3.3, [.8, .79, .77]); wall(conc, d + 1.8, y + 3.3, d + 1.8, y + 4, [.8, .79, .77]);
   wall(glow, d + 3, y + 4.2, d + 3, y + 6.6, box); wall(conc, d + 3, y + 6.6, d - 3, y + 7.2, [.4, .4, .4]);
   const ribbon = y + 7.2; wall(glow, d - 3, ribbon, d - 3, ribbon + 1.1, [.9, .08, .1]);
-  [d, y] = tier(32, d - 2.8, ribbon + 1.1, .84, .46, .6, 2);
+  [d, y] = yield* tier(32, d - 2.8, ribbon + 1.1, .84, .46, .6, 2);
   wall(conc, d, y, d + .1, y + 2.5, [.35, .34, .33]);
-  return { seats: seats.geo(THREE), conc: conc.geo(THREE), glow: glow.geo(THREE) };
+  yield; const a = seats.geo(THREE); yield; const b = conc.geo(THREE); yield; return { seats: a, conc: b, glow: glow.geo(THREE) };
 }
 
 function base(THREE, near) {
@@ -174,11 +174,11 @@ function siteLight(s, site, kind) {
     { vec3 R=reflect(-geometryViewDir,normal); float f=.2+.5*pow(1.-saturate(dot(geometryViewDir,normal)),4.); reflectedLight.indirectSpecular+=diffuseColor.rgb*vec3(1.06,.97,.84)*mix(gnd,skyc,smoothstep(-.35,.35,R.z))*f; reflectedLight.indirectDiffuse*=.8; }`);
 }
 
-export function buildStadium(THREE, { near = true, site = null } = {}) {
+export function* buildStadium(THREE, { near = true, site = null } = {}) {
   const g = new THREE.Group(), U = { time: { value: 0 }, night: { value: 0 } }, add = (geo, mat, name, kind) => { if (site && mat.isMeshStandardMaterial && !mat.userData.site) { mat.userData.site = 1; const was = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { was.call(mat, s, r); siteLight(s, site, kind); }; mat.customProgramCacheKey = () => 'stadium-' + name; } const x = new THREE.Mesh(geo, mat); x.name = name; x.castShadow = x.receiveShadow = true; g.add(x); return x; };
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, ...o });
-  const metal = std({ metalness: .3, roughness: .46, side: THREE.DoubleSide }), f = facade(THREE, near);
-  metal.onBeforeCompile = s => { s.uniforms.uNight = U.night; s.uniforms.uTime = U.time;
+  const metal = std({ metalness: .3, roughness: .46, side: THREE.DoubleSide }), f = yield* facade(THREE, near);
+  yield; metal.onBeforeCompile = s => { s.uniforms.uNight = U.night; s.uniforms.uTime = U.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vBay;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvBay=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBay; uniform float uNight,uTime;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float up=smoothstep(.62,.0,vBay.y); float sh=.5+.5*sin(vBay.x*75.4+vBay.y*22.-uTime*.6); totalEmissiveRadiance+=uNight*vec3(1.,.66,.27)*(.03+.26*up+.05*sh);`); };
@@ -190,14 +190,14 @@ export function buildStadium(THREE, { near = true, site = null } = {}) {
       float w=smoothstep(.25,.9,sin(a*2.+v.y*5.-time*.22)); vec3 flag=mix(vec3(.95,.06,.08),vec3(.02,.72,.28),step(.0,sin(a*8.+v.y*12.)));
       c=mix(c,flag,w*.85); float px=.6+.4*step(.35,fract(v.x*600.)); gl_FragColor=vec4(c*px*night*1.35,1.); }` }), 'led').castShadow = false;
   const back = std({ side: THREE.DoubleSide }); back.emissive = new THREE.Color(1, .55, .2); back.emissiveIntensity = 0; add(backing(THREE), back, 'inner-wall');
-  const r = roof(THREE, near), mem = std({ side: THREE.DoubleSide, roughness: .7 }); mem.emissive = new THREE.Color(.8, .78, .7); mem.emissiveIntensity = 0;
-  add(r.mem, mem, 'membrane'); const rim = std({ side: THREE.DoubleSide, transparent: true, opacity: .78, roughness: .3 }); add(r.rim, rim, 'translucent-ring'); add(r.steel, std({ metalness: .3, roughness: .5, side: THREE.DoubleSide }), 'steel');
-  const b = bowl(THREE, near), seat = std({ map: near ? texture(THREE, seatCanvas(), 2, 1) : null, side: THREE.DoubleSide }), conc = std({ side: THREE.DoubleSide }), glass = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  add(b.seats, seat, 'seats', 'bowl'); add(b.conc, conc, 'concrete', 'bowl'); add(b.glow, glass, 'skyboxes');
+  yield; const r = roof(THREE, near), mem = std({ side: THREE.DoubleSide, roughness: .7 }); mem.emissive = new THREE.Color(.8, .78, .7); mem.emissiveIntensity = 0;
+  yield; add(r.mem, mem, 'membrane'); const rim = std({ side: THREE.DoubleSide, transparent: true, opacity: .78, roughness: .3 }); add(r.rim, rim, 'translucent-ring'); add(r.steel, std({ metalness: .3, roughness: .5, side: THREE.DoubleSide }), 'steel');
+  const b = yield* bowl(THREE, near), seat = std({ map: near ? texture(THREE, seatCanvas(), 2, 1) : null, side: THREE.DoubleSide }), conc = std({ side: THREE.DoubleSide }), glass = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  yield; add(b.seats, seat, 'seats', 'bowl'); add(b.conc, conc, 'concrete', 'bowl'); add(b.glow, glass, 'skyboxes');
   const c = base(THREE, near); add(c.m, conc, 'podium'); add(c.glow, glass, 'gates');
   const run = add(new THREE.PlaneGeometry(122, 85).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f6e2a, roughness: 1 }), 'run-off', 'bowl'); run.position.y = -.08; // clipped by the bowl wall
   const turf = new THREE.MeshStandardMaterial({ map: texture(THREE, pitchCanvas()), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), pitch = add(new THREE.PlaneGeometry(105, 68).rotateX(-Math.PI / 2), turf, 'pitch', 'bowl'); pitch.position.y = .02;
-  if (near) { const q = new Mesher(); for (const s of [-1, 1]) { const x = s * 52.5, k = x + s * 2, w = [1, 1, 1]; for (const z of [-3.66, 3.66]) { q.bar([x, 0, z], [x, 2.44, z], .14, w); q.bar([x, 2.44, z], [k, 0, z], .06, w); } q.bar([x, 2.44, -3.66], [x, 2.44, 3.66], .14, w); } add(q.geo(THREE), conc, 'goals'); }
+  yield; if (near) { const q = new Mesher(); for (const s of [-1, 1]) { const x = s * 52.5, k = x + s * 2, w = [1, 1, 1]; for (const z of [-3.66, 3.66]) { q.bar([x, 0, z], [x, 2.44, z], .14, w); q.bar([x, 2.44, z], [k, 0, z], .06, w); } q.bar([x, 2.44, -3.66], [x, 2.44, 3.66], .14, w); } add(q.geo(THREE), conc, 'goals'); }
   // floodlights on the inner roof ring
   const L = new Mesher(); for (let i = 0; i < 96; i++) { const p = i / 96 * TAU, a = ring(p, 60, 46, 4, 44.2), e = ring(p + .03, 60, 46, 4, 44.2); L.bar(a, e, .8, [1, 1, 1]); } const flood = new THREE.MeshBasicMaterial({ color: 0x888888 }); add(L.geo(THREE), flood, 'floodlights').castShadow = false;
   const update = ({ night = 0, time = 0 }) => { U.night.value = night; U.time.value = time; back.emissiveIntensity = .16 * night; mem.emissiveIntensity = .1 * night; flood.color.setScalar(.5 + 2.5 * night); glass.color.setScalar(.32 + .6 * night);

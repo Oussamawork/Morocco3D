@@ -97,17 +97,17 @@ const FRAG = LIGHT + `uniform sampler2D map; varying vec3 w; varying vec2 m;
     vec2 s=abs(fract(p/1.2)-.5)*1.2; float j=(1.-smoothstep(.0,.02+f,.6-max(s.x,s.y)))*mid; c=mix(c,vec3(.75,.68,.575)*(.88+.16*big+.13*(grit-.5))*(1.-.3*j),pave);
     vec3 n=vec3(0.,0.,1.); gl_FragColor=vec4(air(shadeit(c,n,1.)+c*street(w,n)*.10,w),a); }`;
 
-export function buildPark(THREE, { site, lite } = {}) {
+export function* buildPark(THREE, { site, lite } = {}) {
   const [X, Y] = toLocal(...AT), K = kit(THREE), S = stage(THREE, site), P = [], T = [], I = [], id = new Map(), [map, used] = plan(THREE, lite), wide = BOX[2] - BOX[0], deep = BOX[3] - BOX[1], h = (e, n) => height(X + e, Y + n);
   // squares of 12 m that follow the ground, only where something is drawn
-  const at = (i, j) => { const k = i + '_' + j; if (!id.has(k)) { const e = Math.min(BOX[2], BOX[0] + i * D), n = Math.min(BOX[3], BOX[1] + j * D); id.set(k, P.length / 3); P.push(e, h(e, n) + .16, -n); T.push((e - BOX[0]) / wide, (n - BOX[1]) / deep); } return id.get(k); };
+  yield; const at = (i, j) => { const k = i + '_' + j; if (!id.has(k)) { const e = Math.min(BOX[2], BOX[0] + i * D), n = Math.min(BOX[3], BOX[1] + j * D); id.set(k, P.length / 3); P.push(e, h(e, n) + .16, -n); T.push((e - BOX[0]) / wide, (n - BOX[1]) / deep); } return id.get(k); };
   for (let i = 0; i * D < wide; i++) for (let j = 0; j * D < deep; j++) { const n = BOX[1] + (j + .5) * D; if (!used(i, n)) continue; const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; I.push(a, b, c, a, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
+  yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: map } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.renderOrder = -2; S.g.add(m);
   // the fence towards the road, and the lamps
   const b = (bin, w, t, d, e, n, y, ry, c) => K.put(bin, K.box(w, t, d), { x: e, y, z: -n, ry, c });
   for (const l of FENCE) for (const [e, n, u, v] of along(l, 3)) { const y = h(e, n), r = Math.atan2(v, u); b('fence', .09, 1.35, .09, e - u * 1.5, n - v * 1.5, y, r, 0x39443d); for (const t of [.25, .7, 1.15]) b('fence', 3, .06, .05, e, n, y + t, r, 0x39443d); }
-  for (const [e, n] of LAMPS) { const y = h(e, n); K.put('fence', K.lathe([[.09, 0], [.06, 4.2], [.05, 4.3]], 6), { x: e, y, z: -n, c: 0x39443d }); K.put('light', K.lathe([[0, 4.3], [.2, 4.32], [.2, 4.5], [0, 4.56]], 8), { x: e, y, z: -n }); }
-  const small = [S.add(K.done('fence'), S.mat({ vertexColors: true, roughness: .7 }), 'fence'), S.lamp(K.done('light'), 0xffe2b4, 1.3)], eye = site.eye.value;
+  yield; for (const [e, n] of LAMPS) { const y = h(e, n); K.put('fence', K.lathe([[.09, 0], [.06, 4.2], [.05, 4.3]], 6), { x: e, y, z: -n, c: 0x39443d }); K.put('light', K.lathe([[0, 4.3], [.2, 4.32], [.2, 4.5], [0, 4.56]], 8), { x: e, y, z: -n }); }
+  yield; const small = [S.add(K.done('fence'), S.mat({ vertexColors: true, roughness: .7 }), 'fence'), S.lamp(K.done('light'), 0xffe2b4, 1.3)], eye = site.eye.value;
   return { group: S.g, update: o => { S.update(o); const near = Math.hypot(eye.x - X - 200, eye.y - Y + 350, eye.z) < 900; for (const q of small) q.visible = near; } };
 }

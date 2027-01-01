@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { U } from './city.js';
 import { toLocal } from './geo.js';
-import { readEarth, earth } from './streets.js';
+import { readEarth, earth, wait } from './streets.js';
 import { level } from './closeups.js';
 import { GROUND, TIME, KIT, sh, crowd, felled, soil, IRON, STONE, MARBLE, WHITE, GREEN, CONC } from './park-kit.js';
 import { AT, PLAN as D } from './park-plan.js';
@@ -20,19 +20,19 @@ const inShape = (S, x, y) => S.some(([o, ...h]) => within(o, x, y) && !h.some(q 
 const LAWN = D.lawn.map(p => p.map(ring)), EDGE = ring(D.edge);
 
 // --- ground: triangles cut along a 12 m grid, so that they follow the slope and neighbours meet
-function sheet() {
-  const P = [], K = [], Q = [], I = [], G = 12;
+async function sheet() {
+  const P = [], K = [], Q = [], I = [], G = 12; let t0 = performance.now();
   const cut = (p, a, v, keep) => { const o = []; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length], s = (q[a] - v) * keep, t = (r[a] - v) * keep; if (s >= 0) o.push(q); if (s > 0 && t < 0 || s < 0 && t > 0) { const k = (v - q[a]) / (r[a] - q[a]), m = [q[0] + (r[0] - q[0]) * k, q[1] + (r[1] - q[1]) * k]; m[a] = v; o.push(m); } } return o; };
   const face = (p, kind, pull, up, field) => { const b = P.length / 3; for (const [x, y] of p) { P.push(x, y, earth(x, y) + up); K.push(kind, pull); Q.push(...(field ? field(x, y) : [0, 0, 0, 0])); } for (let i = 2; i < p.length; i++) I.push(b, b + i - 1, b + i); };
-  const lay = (S, kind, pull, up, field) => { for (const [o, ...h] of S) { const V = r => r.map(p => new THREE.Vector2(...p)), all = [o, ...h].flat(); for (const t of THREE.ShapeUtils.triangulateShape(V(o), h.map(V))) { const T = t.map(i => all[i]), lo = a => Math.floor(Math.min(...T.map(p => p[a])) / G), hi = a => Math.ceil(Math.max(...T.map(p => p[a])) / G);
+  const lay = async (S, kind, pull, up, field) => { await wait(); for (const [o, ...h] of S) { if (performance.now() - t0 > 8) { await wait(); t0 = performance.now(); } const V = r => r.map(p => new THREE.Vector2(...p)), all = [o, ...h].flat(); for (const t of THREE.ShapeUtils.triangulateShape(V(o), h.map(V))) { const T = t.map(i => all[i]), lo = a => Math.floor(Math.min(...T.map(p => p[a])) / G), hi = a => Math.ceil(Math.max(...T.map(p => p[a])) / G);
     for (let i = lo(0); i < hi(0); i++) { const s = cut(cut(T, 0, i * G, 1), 0, (i + 1) * G, -1); if (s.length < 3) continue; for (let j = Math.floor(Math.min(...s.map(p => p[1])) / G); j < Math.ceil(Math.max(...s.map(p => p[1])) / G); j++) { const q = cut(cut(s, 1, j * G, 1), 1, (j + 1) * G, -1); if (q.length > 2) face(q, kind, pull, up, field); } } } } };
   const box = ([x, y, a, l, w], e = 0) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => { const u = i * (l / 2 + e), v = j * (w / 2 + e); return [x + OX + Math.cos(a) * u - Math.sin(a) * v, y + OY + Math.sin(a) * u + Math.cos(a) * v]; });
   const inBox = ([x, y, a, l, w]) => (X, Y) => { const u = X - x - OX, v = Y - y - OY; return [Math.cos(a) * u + Math.sin(a) * v, -Math.sin(a) * u + Math.cos(a) * v, l / 2, w / 2]; }, disc = (x, y, r) => Array.from({ length: 40 }, (_, i) => [x + OX + Math.cos(i / 20 * PI) * r, y + OY + Math.sin(i / 20 * PI) * r]);
   // a strip along a line, w wide to its right
   const strip = (r, w, kind, pull, up) => { const n = r.length; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .05) continue; const nx = (b[1] - a[1]) / l * w, ny = (a[0] - b[0]) / l * w, m = Math.ceil(l / G); for (let j = 0; j < m; j++) { const p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], c = p(j / m), d = p((j + 1) / m); face([c, d, [d[0] + nx, d[1] + ny], [c[0] + nx, c[1] + ny]], kind, pull, up); } } };
-  lay(D.ground.map(p => p.map(ring)), 0, .8, .08); lay(D.lots.map(p => p.map(ring)), 4, .8, .06); lay(LAWN, 1, 1, .16); lay(D.sand.map(p => p.map(ring)), 5, 1, .14); lay(D.stage.map(p => p.map(ring)), 1, 1.02, .17);
+  await lay(D.ground.map(p => p.map(ring)), 0, .8, .08); await lay(D.lots.map(p => p.map(ring)), 4, .8, .06); await lay(LAWN, 1, 1, .16); await lay(D.sand.map(p => p.map(ring)), 5, 1, .14); await lay(D.stage.map(p => p.map(ring)), 1, 1.02, .17);
   for (const p of LAWN) for (const r of p) if (r.length > 2) strip(r, .22, 7, 1.08, .17); for (const p of D.lots) strip(ring(p[0]), .25, 7, 1.08, .17);
-  for (const c of D.cages) lay([[ring(c).slice(0, -1)]], 6, .9, .1); for (const s of D.soccer) lay([[box(s)]], 2, 1.02, .13, inBox(s)); for (const s of D.court) lay([[box(s)]], 3, 1.02, .13, inBox(s)); lay([[disc(D.skate[0], D.skate[1], D.skate[2] - 1.5)]], 6, .95, .12); lay([[box(D.golf)]], 8, 1, .13, inBox(D.golf));
+  for (const c of D.cages) await lay([[ring(c).slice(0, -1)]], 6, .9, .1); for (const s of D.soccer) await lay([[box(s)]], 2, 1.02, .13, inBox(s)); for (const s of D.court) await lay([[box(s)]], 3, 1.02, .13, inBox(s)); await lay([[disc(D.skate[0], D.skate[1], D.skate[2] - 1.5)]], 6, .95, .12); await lay([[box(D.golf)]], 8, 1, .13, inBox(D.golf));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('kind', new F32(K, 2)); g.setAttribute('field', new F32(Q, 4)); g.setIndex(I); const m = new THREE.Mesh(g, GROUND()); m.frustumCulled = false; m.renderOrder = -.62; return m;
 }
 
@@ -70,21 +70,21 @@ const skate = (R, big) => sh(s => { const quarter = (x, y, a, w, h) => { const c
 
 export async function takeOver(city) {
   const X = EDGE.map(p => p[0]), Y = EDGE.map(p => p[1]); if (!await readEarth(level, Math.min(...X) - 60, Math.min(...Y) - 60, Math.max(...X) + 60, Math.max(...Y) + 60)) throw new Error('no heights');
-  const ground = sheet(), all = new THREE.Group(), fine = new THREE.Group(), casts = new THREE.Group(), q = city.q; all.add(ground); fine.visible = casts.visible = false;
+  const ground = await sheet(), all = new THREE.Group(), fine = new THREE.Group(), casts = new THREE.Group(), q = city.q; all.add(ground); fine.visible = casts.visible = false;
   const many = crowd(fine, casts);
   const on = (x, y, a = 0, up = .1) => [x, y, earth(x, y) + up, a], here = ([x, y], a, up) => on(x + OX, y + OY, a, up);
   // a run of panels along a line, each following the slope
   const run = (p, step, closed) => { const o = []; for (let i = 0; i + (closed ? 0 : 1) < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / step)); if (l < .2) continue; for (let j = 0; j < n; j++) o.push(panel(a[0] + (b[0] - a[0]) * (j + .5) / n, a[1] + (b[1] - a[1]) * (j + .5) / n, Math.atan2(b[1] - a[1], b[0] - a[0]), l / n)); } return o; };
   const panel = (x, y, a, l, w = 1, h = 1) => { const c = Math.cos(a) * l / 2, s = Math.sin(a) * l / 2, z0 = earth(x - c, y - s), z1 = earth(x + c, y + s); return [x, y, (z0 + z1) / 2 + .1, a, l, w, h, (z1 - z0) / l]; };
   const lamps = rows(D.lamp, 2), dir = (x, y) => { let m = 1e9, a = 0; for (const p of LAWN) for (const r of p) for (let i = 0; i < r.length; i++) { const s = r[i], e = r[(i + 1) % r.length], dx = e[0] - s[0], dy = e[1] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(s[0] + dx * t - x, s[1] + dy * t - y); if (d < m) { m = d; a = Math.atan2(dy, dx); } } return a; };
-  many(SHAPES.lamp(), lamps.map(([x, y]) => on(x, y, dir(x, y)))); many(SHAPES.bench(), rows(D.bench, 3).map(([x, y, a]) => on(x, y, a + (hash(x, y) > .5 ? PI : 0)))); many(SHAPES.hedge(), rows(D.hedge, 4).map(([x, y, a, l]) => panel(x, y, a, l + .15, .8, .68)));
-  const fence = rows(D.fence, 4).map(([x, y, a, l]) => panel(x, y, a, l)); many(SHAPES.rail(), fence); many(SHAPES.bars(), fence, { mesh: true, shade: false, o: 2 });
-  const cages = [...D.cages.flatMap(c => run(ring(c).slice(0, -1), 3, true)), ...D.mesh.flatMap(c => run(line(c), 3))]; many(SHAPES.cage(), cages); many(SHAPES.net(), cages, { mesh: true, shade: false, o: 2 }); many(SHAPES.low(), D.wall.flatMap(c => run(line(c), 2.5)));
-  const ends = (l, k) => l.flatMap(([x, y, a, L]) => [0, 1].map(i => { const b = a + i * PI, r = L / 2 - k; return here([x + Math.cos(b) * r, y + Math.sin(b) * r], k < 1 ? b + PI : b, .12); })), corners = D.soccer.flatMap(([x, y, a, L, W]) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => { const u = i * (L * .32), v = j * (W / 2 + 1); return here([x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v], a - j * PI / 2); }));
-  many(SHAPES.goal(), ends(D.soccer, 1.2)); many(SHAPES.hoop(), ends(D.court, .9)); many(SHAPES.mast(), corners); many(SHAPES.kiosk(), D.wc.map((p, i) => here(p, i * 1.7)));
-  many(SHAPES.bowl(), [here(D.jets, .39)]); many(SHAPES.jets(), [here(D.jets)], { mesh: true, shade: false, o: 3 }); const small = [...D.small, D.round].map((p, i) => here(p, .39).concat(i === 3 ? [1.5, 1.5, 1.3] : [])); many(SHAPES.small(), small); many(SHAPES.spout(), small, { mesh: true, shade: false, o: 3 });
-  many(pool(D.pool[3], D.pool[4]), [here(D.pool, D.pool[2])]); many(climb(26), [here(D.climb, D.climb[2] + PI)]); many(skate(D.skate[2], true), [here(D.skate, 0, .14)]); many(skate(13, false), [here(D.skate2, .8, .12)]); { const [x, y, r0, r1, a0, a1] = D.arc; many(theatre(r0, r1, a0, a1), [here([x, y], 0, .12)]); }
-  soil(city, earth); city.scene.add(all, casts); all.add(fine); for (const g of [all, casts]) g.traverse(o => { o.matrixAutoUpdate = false; });
+  await wait(); many(SHAPES.lamp(), lamps.map(([x, y]) => on(x, y, dir(x, y)))); many(SHAPES.bench(), rows(D.bench, 3).map(([x, y, a]) => on(x, y, a + (hash(x, y) > .5 ? PI : 0)))); many(SHAPES.hedge(), rows(D.hedge, 4).map(([x, y, a, l]) => panel(x, y, a, l + .15, .8, .68)));
+  await wait(); const fence = rows(D.fence, 4).map(([x, y, a, l]) => panel(x, y, a, l)); many(SHAPES.rail(), fence); many(SHAPES.bars(), fence, { mesh: true, shade: false, o: 2 });
+  await wait(); const cages = [...D.cages.flatMap(c => run(ring(c).slice(0, -1), 3, true)), ...D.mesh.flatMap(c => run(line(c), 3))]; many(SHAPES.cage(), cages); many(SHAPES.net(), cages, { mesh: true, shade: false, o: 2 }); many(SHAPES.low(), D.wall.flatMap(c => run(line(c), 2.5)));
+  await wait(); const ends = (l, k) => l.flatMap(([x, y, a, L]) => [0, 1].map(i => { const b = a + i * PI, r = L / 2 - k; return here([x + Math.cos(b) * r, y + Math.sin(b) * r], k < 1 ? b + PI : b, .12); })), corners = D.soccer.flatMap(([x, y, a, L, W]) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => { const u = i * (L * .32), v = j * (W / 2 + 1); return here([x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v], a - j * PI / 2); }));
+  await wait(); many(SHAPES.goal(), ends(D.soccer, 1.2)); many(SHAPES.hoop(), ends(D.court, .9)); many(SHAPES.mast(), corners); many(SHAPES.kiosk(), D.wc.map((p, i) => here(p, i * 1.7)));
+  await wait(); many(SHAPES.bowl(), [here(D.jets, .39)]); many(SHAPES.jets(), [here(D.jets)], { mesh: true, shade: false, o: 3 }); const small = [...D.small, D.round].map((p, i) => here(p, .39).concat(i === 3 ? [1.5, 1.5, 1.3] : [])); many(SHAPES.small(), small); many(SHAPES.spout(), small, { mesh: true, shade: false, o: 3 });
+  await wait(); many(pool(D.pool[3], D.pool[4]), [here(D.pool, D.pool[2])]); many(climb(26), [here(D.climb, D.climb[2] + PI)]); many(skate(D.skate[2], true), [here(D.skate, 0, .14)]); many(skate(13, false), [here(D.skate2, .8, .12)]); { const [x, y, r0, r1, a0, a1] = D.arc; many(theatre(r0, r1, a0, a1), [here([x, y], 0, .12)]); }
+  await wait(); soil(city, earth); city.scene.add(all, casts); all.add(fine); for (const g of [all, casts]) g.traverse(o => { o.matrixAutoUpdate = false; });
 
   // --- trees: those seen from the air stay on the lawns only; olives and palms line the paths
   const keep = (x, y) => inShape(LAWN, x, y) && !lamps.some(l => Math.hypot(l[0] - x, l[1] - y) < 2), seen = new WeakSet(), rowsOf = [...rows(D.olive, 2).map(p => [...p, 0]), ...rows(D.palm, 2).map(p => [...p, 1]), ...rows(D.avep, 2).map(p => [...p, 1]), ...rows(D.ave, 2).map(p => [...p, 0, 1])]; const lined = new Set([...rows(D.avep, 2), ...rows(D.ave, 2)].flatMap(([x, y]) => [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${Math.round(x / 2.5) + i},${Math.round(y / 2.5) + j}`)))); let planted = false;

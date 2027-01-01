@@ -3,6 +3,7 @@
 // Every face is made up and resembles nobody. Where they stand is chosen for the picture; nothing here says how a place is guarded.
 // crew(THREE, S, [{ x, y, z, a, dress, pose, woman, go }, ...], { lite }): a turns the figure, 0 looks along x. pose: ease, side, front, radio, talk, walk. go: metres to walk ahead and back. Returns tick(seconds).
 import { flatShadow } from './city.js';
+import { finish } from './slices.js';
 const PI = Math.PI, TAU = PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (v, s) => Math.exp(-v * v / (s * s));
 const NAVY = 0x1d2740, TROUSER = 0x192236, FIELD = 0x1b2130, BLACK = 0x0e1013, WHITE = 0xf1f1ec, SILVER = 0xc3c8cc, SHINE = 0xdfe3df;
 const SKIN = [0xc99873, 0xb98560, 0xd3a683, 0xa8744e], HAIR = [0x17120f, 0x1f1713, 0x2a1f18];
@@ -127,9 +128,10 @@ const MOVE = `attribute float part; attribute vec4 root,mood; uniform float uT; 
     else { float e=p.y*.0065; p.x+=e*sin(t*.6+k); p.z+=e*sin(t*.37+k*1.7); }
     p.x+=0.; ry(p,turn); p.x+=go; ry(p,root.w); return p+root.xyz+vec3(0.,lift,0.); } `;
 
-export function crew(THREE, S, list, { lite, own } = {}) {   // own: they stand on paving of the model, which the shadows of the city do not reach; their own shadow then needs no gap in those
+export const crew = (...a) => finish(slowCrew(...a));
+export function* slowCrew(THREE, S, list, { lite, own } = {}) {   // own: they stand on paving of the model, which the shadows of the city do not reach; their own shadow then needs no gap in those
   const B = sculptor(THREE, lite), T = { value: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  list.forEach((o, i) => { const seed = o.seed ?? i * 7 + 3, k = { dress: 1, pose: 'side', ...o, seed, lite }; B.place([o.x, o.y, o.z, o.a || 0], [hash(seed, 4), k.pose === 'talk' ? 1 : k.pose === 'walk' ? 2 : 0, o.go || 0, o.rise || 0]); officer(THREE, B, k); });
+  for (const [i, o] of list.entries()) { yield; const seed = o.seed ?? i * 7 + 3, k = { dress: 1, pose: 'side', ...o, seed, lite }; B.place([o.x, o.y, o.z, o.a || 0], [hash(seed, 4), k.pose === 'talk' ? 1 : k.pose === 'walk' ? 2 : 0, o.go || 0, o.rise || 0]); officer(THREE, B, k); } yield;
   const g = B.done(), m = S.mat({ roughness: .82, side: THREE.DoubleSide }, 'vec3(1.,.85,.6)*.3'), was = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = s => { was(s); s.uniforms.uT = T; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <beginnormal_vertex>', 'vec3 mP=alive(position,normal); vec3 objectNormal=mN;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=mP;'); }; m.customProgramCacheKey = () => key + 'crew'; S.add(g, m, 'officers');
   // their shadows on the ground, moving with them

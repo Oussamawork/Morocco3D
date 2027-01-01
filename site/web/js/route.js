@@ -29,11 +29,11 @@ const shape = e => { const o = [[N.x[N.ev[e * 2]], N.y[N.ev[e * 2]]]]; for (let 
 // The closest point of the walking network: edge, share of its length, position, distance.
 export function snap(lngLat) {
   const [X, Y] = toLocal(...lngLat); let best = 1e18, r = null;
-  for (let e = 0; e < N.m; e++) {
-    let ax = N.x[N.ev[e * 2]], ay = N.y[N.ev[e * 2]], j = 0;
+  for (let e = 0, far = 1e18; e < N.m; e++) {
+    let ax = N.x[N.ev[e * 2]], ay = N.y[N.ev[e * 2]], j = 0; const gx = ax - X, gy = ay - Y, most = far + N.len[e] + 2; if (gx * gx + gy * gy > most * most) continue;   // no part of an edge is farther from its start than it is long
     for (let i = N.ps[e]; i <= N.ps[e + 1]; i++, j++) {
       const last = i === N.ps[e + 1], bx = last ? N.x[N.ev[e * 2 + 1]] : N.px[i], by = last ? N.y[N.ev[e * 2 + 1]] : N.py[i], u = bx - ax, v = by - ay, q = u * u + v * v, t = q ? clamp(((X - ax) * u + (Y - ay) * v) / q, 0, 1) : 0, dx = ax + u * t - X, dy = ay + v * t - Y, d = dx * dx + dy * dy;
-      if (d < best) { best = d; r = { e, j, x: X + dx, y: Y + dy }; } ax = bx; ay = by;
+      if (d < best) { best = d; far = Math.sqrt(d); r = { e, j, x: X + dx, y: Y + dy }; } ax = bx; ay = by;
     }
   }
   const s = shape(r.e); let a = 0, b = 0; for (let i = 1; i < s.length; i++) { const l = Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); b += l; if (i <= r.j) a += l; } a += Math.hypot(r.x - s[r.j][0], r.y - s[r.j][1]);

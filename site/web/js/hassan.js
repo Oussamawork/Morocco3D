@@ -105,16 +105,16 @@ function towerFace(side) {
   const slits = kind ? [[-3.4, 9.2, .3, 1.3], [2.9, 11.6, .3, 1.5]] : [[0, 13, .28, 1.2]];
   return { upper, lower, slits, window: arch(0, 1.05, u0 + .05, 30, .56), door: kind ? null : arch(0, 1.7, .05, 1.75, .56, 0, 1, .15) };
 }
-function towerNear(THREE, K) {
+function* towerNear(THREE, K) {
   const stone = 0xffffff, deep = 0xa98d7c, faces = [0, 1, 2, 3].map(towerFace);
-  for (let f = 0; f < 4; f++) {
+  for (let f = 0; f < 4; f++) { yield;
     const F = faces[f], ry = f * Math.PI / 2, at = d => ({ x: Math.sin(ry) * (W / 2 - d), z: Math.cos(ry) * (W / 2 - d), ry }), put = (g, d, c = stone, bin = 'stone') => K.put(bin, g, { ...at(d), c });
     const slit = F.slits.map(([x, y, w, h]) => rect(x - w / 2, y, x + w / 2, y + h));
     put(K.plate(rect(-W / 2, 0, W / 2, H - .3), [F.upper.rect, F.lower.rect, ...slit, ...(F.door ? [F.door] : [])], .42), 0);
-    // upper field: net above three lobed arches standing on marble shafts
+    yield;   // upper field: net above three lobed arches standing on marble shafts
     put(K.plate(F.upper.rect, [...F.upper.arches, ...F.upper.net], .5), .16); put(K.plate(F.upper.rect, [F.window], .3), .68, deep); put(K.plate(rect(-1, 28, 1, 31.6), [], .1), 1.1, 0x2a1c14);
     for (const x of [-5.02, -1.73, 1.73, 5.02]) K.put('marble', K.lathe([[.0, 0], [.26, 0], [.26, .18], [.17, .26], [.155, 2.75], [.17, 2.8], [.3, 3.25], [.3, 3.45], [0, 3.45]], 10).translate(x, 28.25, 0), { ...at(.18), c: 0xf0ebe2 });
-    // lower field
+    yield;   // lower field
     put(K.plate(F.lower.rect, [F.lower.outer], .3), .3, 0xf2e6de); if (F.lower.inner) put(K.plate(F.lower.rect, [F.lower.inner], .34), .56, 0xcdb8aa);
     const d2 = F.lower.inner ? .84 : .56; put(K.plate(F.lower.panel, [...F.lower.small, ...F.lower.net], .26), d2 - .12, 0xe6d5ca); put(K.plate(F.lower.rect, [rect(-.16, 18.9, .16, 20)], .1), d2 + .14, deep); put(K.plate(rect(-1, 13, 1, 24.9), [], .1), d2 + .5, 0x2a1c14);
     for (const x of F.lower.inner ? [-.51, .51] : [0, -1.85, 1.85]) put(K.lathe([[0, 0], [.13, 0], [.1, .1], [.1, 2.3], [.2, 2.7], [0, 2.7]], 8).translate(x, 14.75, 0), d2 - .1);
@@ -159,26 +159,26 @@ export const FLOOR = { z: 32.6, tower: [HX, HY], name: ['Esplanade de la Tour Ha
   // room to arrive: not in the tower, the fountains, the Mausoleum, the pavilion or the mosque
   room(x, y) { const [a, b] = this.to(x, y); return b > -9 && Math.abs(a) < 67 && b < 228 && !(Math.hypot(a, b) < 15) && ![-21, 21].some(f => Math.hypot(a - f, b - 160) < 8) && !(b > 176); },
   columns: () => columnField().flat().map(c => FLOOR.from(c[0], c[2])) };
-export function buildHassan(THREE, { near = true, site = null } = {}) {
+export function* buildHassan(THREE, { near = true, site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), brick = ashlar(THREE, [208, 172, 128], 20, 8, [8, 8], 'rgba(104,74,46,.42)', .16), pale = ashlar(THREE, [226, 212, 194], 10, 5, [8, 8], 'rgba(120,100,80,.3)', .12);
-  if (near) towerNear(THREE, K); else towerFar(THREE, K, S);
-  S.add(K.done('stone'), S.mat({ map: brick }, GLOW.tower), 'tower', near);
+  yield; if (near) yield* towerNear(THREE, K); else towerFar(THREE, K, S);
+  yield; S.add(K.done('stone'), S.mat({ map: brick }, GLOW.tower), 'tower', near);
   if (K.bins.marble) S.add(K.done('marble'), S.mat({ roughness: .6 }, GLOW.tower), 'shafts'); delete K.bins.marble; if (K.bins.iron) S.add(K.done('iron'), S.mat(), 'rod');
   // columns: drums of different heights, some with a capital
   const seg = near ? 18 : 7, drum = (n, cap) => { const p = [[0, 0], [.84, 0], [.84, .03]]; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n * (cap ? .9 : 1), r = .74 + .025 * hash(i, n); if (near) p.push([r - .05, a * (cap ? .9 : 1)], [r, a * (cap ? .9 : 1) + .012], [r, b - .012], [r - .05, b]); else p.push([r, b]); } if (cap) p.push([.76, .905], [.98, .965], [.98, 1]); p.push([0, 1]); return K.lathe(p.map(([x, y]) => [x, y]), seg); };
   const rock = canvas(THREE, 256, 256, (g, w, h) => { g.fillStyle = '#e8dccd'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = ['rgba(120,90,70,.16)', 'rgba(255,250,240,.3)', 'rgba(170,110,90,.14)'][i % 3]; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, 1 + hash(i, 3) * 6, 1 + hash(i, 4) * 3); } }, [1, 1]), cm = S.mat({ map: rock, vertexColors: false }, GLOW.field);
-  columnField().forEach((l, i) => S.many(drum([2, 3, 6][i], i === 2), cm, 'columns' + i, l, 1));
+  yield; columnField().forEach((l, i) => S.many(drum([2, 3, 6][i], i === 2), cm, 'columns' + i, l, 1));
   // paved esplanade with a pale nave, on its retaining walls
   const pave = canvas(THREE, 512, 512, (g, w) => { const n = 8, s = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = .94 + hash(i, j) * .1; g.fillStyle = rgb([205, 193, 174], k); g.fillRect(i * s, j * s, s, s); g.strokeStyle = 'rgba(90,78,64,.4)'; g.strokeRect(i * s, j * s, s, s); } g.fillStyle = 'rgba(120,122,120,.45)'; g.fillRect(0, 0, w, 12); g.fillRect(0, 0, 12, w); }, [6.35, 6.35]);
   K.put('floor', K.box(142, 11, 190), { y: -11, z: 81 }); K.put('floor', K.box(142, 11, 56), { y: -11, z: 204 }); for (let k = 0; k < 4; k++) K.put('floor', K.box(12, 2, .42 * (k + 1)), { y: -2.29 - .29 * k, z: -14 - .21 * (k + 1) }); K.put('floor', K.box(.6, 1, 12), { x: -71.3, y: -1.25, z: 78 });   // steps at the openings
-  southSide(THREE, K, near); S.add(K.done('floor'), S.mat({ map: pave }, GLOW.floor), 'esplanade').renderOrder = -2;
-  const nave = S.mat({ map: pale, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, GLOW.floor); K.put('nave', K.box(7, .04, 162), { z: 95 }); K.put('nave', K.box(6, .04, 60), { x: 34.9, z: 146 }); S.add(K.done('nave'), nave, 'nave').renderOrder = -1.9;
+  yield* southSide(THREE, K, near); yield; S.add(K.done('floor'), S.mat({ map: pave }, GLOW.floor), 'esplanade').renderOrder = -2;
+  yield; const nave = S.mat({ map: pale, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, GLOW.floor); K.put('nave', K.box(7, .04, 162), { z: 95 }); K.put('nave', K.box(6, .04, 60), { x: 34.9, z: 146 }); S.add(K.done('nave'), nave, 'nave').renderOrder = -1.9;
   S.add(K.done('marble'), S.mat({ map: MARBLE(THREE), roughness: .62, color: new THREE.Color(1.3, 1.3, 1.28) }, GLOW.white), 'pavilion', 1); S.add(K.done('sand'), S.mat({ map: OCHRE(THREE) }, GLOW.wall), 'mosque', 1); S.add(K.done('roof'), S.mat({ map: TILES(THREE), roughness: .38 }, GLOW.floor), 'mosque-roof', 1); if (near) S.add(K.done('band'), BAND(THREE, S), 'carved-band');
   // what is left of the mosque's earth walls
-  const earth = canvas(THREE, 512, 512, (g, w) => { g.fillStyle = '#c29b6d'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3000; i++) { g.fillStyle = i % 2 ? 'rgba(90,50,25,.13)' : 'rgba(240,200,150,.12)'; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 3 + hash(i, 3) * 16, 2 + hash(i, 4) * 5); } g.fillStyle = 'rgba(60,32,16,.75)'; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) g.fillRect(20 + x * 85 + y % 2 * 40, 30 + y * 102, 11, 11); }, [6, 6]);
-  const wall = (x0, z0, x1, z1, lo, hi, seed, t = 1.7) => { const L = Math.hypot(x1 - x0, z1 - z0), st = near ? 1.6 : 6, n = Math.round(L / st), ry = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const f = (i + .5) / n, s = f * L, q = .5 + .28 * Math.sin(s * .13 + seed) + .22 * Math.sin(s * .41 + seed * 3) + (hash(i, seed) - .5) * .16; const h = lo + (hi - lo) * Math.max(0, q); if (h < .35) continue; K.put('earth', K.box(L / n + .02, h, t), { x: x0 + (x1 - x0) * f, z: z0 + (z1 - z0) * f, ry }); } };
+  yield; const earth = canvas(THREE, 512, 512, (g, w) => { g.fillStyle = '#c29b6d'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3000; i++) { g.fillStyle = i % 2 ? 'rgba(90,50,25,.13)' : 'rgba(240,200,150,.12)'; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 3 + hash(i, 3) * 16, 2 + hash(i, 4) * 5); } g.fillStyle = 'rgba(60,32,16,.75)'; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) g.fillRect(20 + x * 85 + y % 2 * 40, 30 + y * 102, 11, 11); }, [6, 6]);
+  yield; const wall = (x0, z0, x1, z1, lo, hi, seed, t = 1.7) => { const L = Math.hypot(x1 - x0, z1 - z0), st = near ? 1.6 : 6, n = Math.round(L / st), ry = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const f = (i + .5) / n, s = f * L, q = .5 + .28 * Math.sin(s * .13 + seed) + .22 * Math.sin(s * .41 + seed * 3) + (hash(i, seed) - .5) * .16; const h = lo + (hi - lo) * Math.max(0, q); if (h < .35) continue; K.put('earth', K.box(L / n + .02, h, t), { x: x0 + (x1 - x0) * f, z: z0 + (z1 - z0) * f, ry }); } };
   wall(-70, -13, -13, -13, .6, 5, 1); wall(13, -13, 43, -13, .4, 3.2, 2); wall(47, -13, 55, -13, 5, 11.5, 7, 2.4); wall(56, -13, 70, -13, .3, 2.6, 5); wall(-70, -12, -70, 72, .8, 5.4, 3); wall(-70, 84, -70, 174, .8, 4.6, 4); wall(70, -12, 70, 96, .5, 3.4, 6); wall(70, 108, 70, 172, .6, 4.4, 8);
-  S.add(K.done('earth'), S.mat({ map: earth }, GLOW.wall), 'ruined-walls', 1);
+  yield; S.add(K.done('earth'), S.mat({ map: earth }, GLOW.wall), 'ruined-walls', 1);
   if (near) {
     // white balustrade in front of the tower, lamp posts, and the two fountains with their green railings
     const rail = []; for (let x = -24; x <= 24; x += .42) if (Math.abs(x) > 1.6) rail.push([x, 0, 11.6, 1, 1]); S.many(K.lathe([[0, 0], [.09, 0], [.05, .12], [.1, .42], [.05, .7], [.08, .86], [0, .86]], 6), S.mat({ vertexColors: false, color: 0xf4efe6 }, GLOW.field), 'balusters', rail); for (const s of [-1, 1]) K.put('white', K.box(22.4, .14, .28), { x: s * 12.8, y: .86, z: 11.6, c: 0xf4efe6 });
@@ -209,9 +209,9 @@ const TILES = THREE => canvas(THREE, 128, 256, (g, w, h) => { for (let j = 0; j 
 const MARBLE = THREE => ashlar(THREE, [253, 251, 246], 14, 4, [8, 8], 'rgba(160,155,145,.24)', .03), OCHRE = THREE => ashlar(THREE, [205, 160, 104], 14, 6, [8, 8], 'rgba(110,75,40,.45)', .14);
 const balustrade = (K, y0, x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const y of [.12, .95]) K.put('marble', K.box(L, .09, .12).translate(0, y, 0), { x, z, ry, y: y0 }); for (let i = 0; i <= L / .3; i++) K.put('marble', K.box(.07, .9, .07).translate(-L / 2 + i * .3, .1, 0), { x, z, ry, y: y0 }); };
 // South edge of the esplanade: the open pavilion facing the Mausoleum, and between them the lower mosque with its green roofs
-function southSide(THREE, K, near) {
+function* southSide(THREE, K, near) {
   const cx = -42, cz = 203, o = { cx, cz, wall: 9.6 }, px = 15.5, pz = 19, short = [{ x0: -7.6, x1: 7.6, top: 8.2, arches: [[-5, 3.7, 4.1], [0, 4.2, 4.1], [5, 3.7, 4.1]] }], long = [{ x0: -11.6, x1: 11.6, top: 8.2, arches: [-9.6, -4.8, 0, 4.8, 9.6].map(c => [c, 3.7, 4.1]) }];
-  for (const r of [0, 2]) { facade(THREE, K, near, r * Math.PI / 2, SZ, short, SX, o); facade(THREE, K, near, (r + 1) * Math.PI / 2, SX, long, SZ, o); }
+  for (const r of [0, 2]) { yield; facade(THREE, K, near, r * Math.PI / 2, SZ, short, SX, o); yield; facade(THREE, K, near, (r + 1) * Math.PI / 2, SX, long, SZ, o); }
   K.put('sand', K.box(px * 2, P - .2, pz * 2), { x: cx, z: cz }); K.put('marble', K.box(px * 2 + .5, .22, pz * 2 + .5), { x: cx, z: cz, y: P - .2, c: 0xf4efe6 });
   for (let i = 0; i < 12; i++) K.put('marble', K.box(.5, P - (i + 1) * P / 13, 16), { x: cx + px + .5 + i * .3, z: cz, c: i % 2 ? 0xf2eee6 : 0xffffff });
   if (near) { balustrade(K, P, cx - px, cz - pz, cx + px, cz - pz); balustrade(K, P, cx - px, cz + pz, cx + px, cz + pz); balustrade(K, P, cx - px, cz - pz, cx - px, cz + pz); for (const s of [-1, 1]) balustrade(K, P, cx + px, cz + s * 8.4, cx + px, cz + s * pz); }

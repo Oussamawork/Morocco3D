@@ -155,11 +155,11 @@ function court(THREE, S, near) {
   const K = kit(THREE); for (const [x, y] of POLES) K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 9], [0, 9]], 6), { x, z: -y, c: 0xe3e5e6 }); S.add(K.done('pole'), S.mat({}, LIT.floor), 'flagpoles'); flags(THREE, S, POLES.map(([x, y]) => [x, 9, -y, 2.4, 9, .06]));
 }
 
-export function buildStadiumSite(THREE, { near = true, site = null } = {}) {
+export function* buildStadiumSite(THREE, { near = true, site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site);
-  paving(THREE, S, near); court(THREE, S, near); gates(THREE, K, S, near); fences(THREE, K, S, near); lights(THREE, K, S, near); hall(THREE, K, S, near); pool(THREE, K); olympic(THREE, K, S, near); trees(THREE, K, S, near);
-  footbridge(THREE, K, near, [234, 39], [326, -25], 10.4, 3.4); footbridge(THREE, K, near, [-93, -456], [-15, -514], 10.4, 4);
-  for (const [x, y, r] of [[351, 268, 1.13], [380, 254, 1.13]]) { K.put('conc', K.box(8, .18, 2), { x, y: 1.7, z: -y, ry: r, c: 0x2f6f63 }); for (const e of [-3.6, 3.6]) K.put('conc', K.box(.12, 2.7, 1.6), { x: x + Math.cos(r) * e, y: -1, z: -y - Math.sin(r) * e, ry: r, c: 0x59666a }); }   // the two bus shelters
+  paving(THREE, S, near); yield; court(THREE, S, near); gates(THREE, K, S, near); yield; fences(THREE, K, S, near); lights(THREE, K, S, near); yield; hall(THREE, K, S, near); pool(THREE, K); yield; olympic(THREE, K, S, near); yield; trees(THREE, K, S, near);
+  yield; footbridge(THREE, K, near, [234, 39], [326, -25], 10.4, 3.4); yield; footbridge(THREE, K, near, [-93, -456], [-15, -514], 10.4, 4);
+  yield; for (const [x, y, r] of [[351, 268, 1.13], [380, 254, 1.13]]) { K.put('conc', K.box(8, .18, 2), { x, y: 1.7, z: -y, ry: r, c: 0x2f6f63 }); for (const e of [-3.6, 3.6]) K.put('conc', K.box(.12, 2.7, 1.6), { x: x + Math.cos(r) * e, y: -1, z: -y - Math.sin(r) * e, ry: r, c: 0x59666a }); }   // the two bus shelters
   S.add(K.done('wall'), S.mat({}, LIT.floor), 'walls'); S.add(K.done('conc'), S.mat({ roughness: .7, side: THREE.DoubleSide }, LIT.white), 'structures', 1); S.add(K.done('cream'), S.mat({ roughness: .7, side: THREE.DoubleSide }, LIT.hall), 'roofs', 1); if (K.bins.steel) S.add(K.done('steel'), S.mat({}, LIT.white), 'gate-columns');
   S.update({}); return { group: S.g, update: S.update };
 }

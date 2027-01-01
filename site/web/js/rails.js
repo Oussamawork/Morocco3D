@@ -130,7 +130,7 @@ export class Rails {
     this.add(new THREE.Mesh(s.done(), plain()));
   }
   // Height of the nearest rail, for the rail bridges
-  static level(x, y) { let b = [60, null]; for (const w of WAYS) for (let i = 1; i < w.length; i++) { const p = w[i - 1], q = w[i], u = q[0] - p[0], v = q[1] - p[1], t = clamp(((x - p[0]) * u + (y - p[1]) * v) / (u * u + v * v || 1), 0, 1), d = Math.hypot(p[0] + u * t - x, p[1] + v * t - y); if (d < b[0]) b = [d, p[2] + (q[2] - p[2]) * t]; } return b[1]; }
+  static level(x, y) { let b = [60, null]; for (const w of WAYS) for (let i = 1; i < w.length; i++) { const p = w[i - 1], q = w[i], u = q[0] - p[0], v = q[1] - p[1]; if (x < p[0] - 60 && x < q[0] - 60 || x > p[0] + 60 && x > q[0] + 60 || y < p[1] - 60 && y < q[1] - 60 || y > p[1] + 60 && y > q[1] + 60) continue; const t = clamp(((x - p[0]) * u + (y - p[1]) * v) / (u * u + v * v || 1), 0, 1), d = Math.hypot(p[0] + u * t - x, p[1] + v * t - y); if (d < b[0]) b = [d, p[2] + (q[2] - p[2]) * t]; } return b[1]; }
   update(eye) {
     if (this.at && Math.hypot(eye.x - this.at[0], eye.y - this.at[1], eye.z - this.at[2]) < 60) return; this.at = [eye.x, eye.y, eye.z]; const M = new THREE.Matrix4();
     for (const { m, all, r } of this.parts) { let n = 0; for (const [x, y, z, a] of all) if (n < m.instanceMatrix.count && Math.hypot(x - eye.x, y - eye.y, z - eye.z) < r) m.setMatrixAt(n++, M.makeRotationZ(a).setPosition(x, y, z)); m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }

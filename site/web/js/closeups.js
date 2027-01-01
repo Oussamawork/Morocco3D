@@ -10,6 +10,7 @@ import './shade.js';
 import { cull } from './cull.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum, KITS, clearKits } from './hassan.js';
+import { Slices, finish } from './slices.js';
 import { buildStadiumSite } from './stadium-site.js';
 import './stadium-names.js';
 import './gate-names.js';
@@ -128,7 +129,8 @@ export function foldAway(l, clear) { DETAIL[l.id].clear = clear; for (const t of
 function fold(t, l) { if (!t.pick) return;
   const { B, V, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, [bw, br] = t.box.children;
   const D = DETAIL[l.id]; if (!D?.clear) return; const [lx, ly] = toLocal(...l.at); if (Math.hypot(lx - X, ly - Y) > 1800) return;
-  const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; return D.clear.some(p => within(p, e, n)); };
+  if (D.boxed !== D.clear) { D.boxed = D.clear; D.boxes = D.clear.map(p => { const x = p.map(q => q[0]), y = p.map(q => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; }); }   // most houses are far from every outline
+  const inside = (x, y) => { const e = x / 10 + X - lx, n = y / 10 + Y - ly; for (let i = 0; i < D.boxes.length; i++) { const b = D.boxes[i]; if (e >= b[0] && e <= b[2] && n >= b[1] && n <= b[3] && within(D.clear[i], e, n)) return true; } return false; };
   for (let b = 0; b < t.n; b++) if (inside(V[offs[b] * 2], V[offs[b] * 2 + 1])) { li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); ix.array.fill(0, t.cr[b], t.cr[b + 1]); t.sr.geometry.index.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; }
   const g = bw.geometry.attributes, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i += 4) if (inside((p.getX(i) + p.getX(i + 2)) / 2, (p.getY(i) + p.getY(i + 2)) / 2)) { g.lift.array.fill(0, i * 2, i * 2 + 8); p.array.fill(0, i * 4, i * 4 + 16); }   // a box on a roof has four corners and goes as a whole
   for (const q of [li, ix, t.sr.geometry.index, g.lift, p]) q.needsUpdate = true;
@@ -161,16 +163,18 @@ const ONCE = new Set(['zoo', 'telecom', 'nouzhat', 'beach', 'plagesale']);
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
-  const put = (near, make = build) => { KITS.length = 0; const m = make(THREE, { near, site, lite: city.q.lod < .5 }); clearKits(); joinLamps(m.group); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); if (near) cull(m.group); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
-  const far = put(false), sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
+  const make = (near, build) => build(THREE, { near, site, lite: city.q.lod < .5 }), settle = m => { joinLamps(m.group); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); return m; }, place = m => { body.add(m.group); m.group.updateMatrixWorld(true); return m; };
+  const detailed = function* () { let m = make(true, recipe || build); if (m.next) m = yield* m; yield; settle(m); yield; cull(m.group); yield; return place(m); };
+  KITS.length = 0; const far = finish(make(false, build)); clearKits(); place(settle(far)); const sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
   const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = Math.max(from * city.q.lod, landing(l.id, city.q) - long); let near = null, asked = false, recipe = null, seen = 0, set = false; const keep = ONCE.has(l.id), phone = city.q.lod < 1;
   let held = null; const drop = () => { city.prep.models.delete(held); near.group.visible = false; city.prep.free(near.group); near.group.removeFromParent(); near = null; set = false; }, hold = () => { seen = performance.now(); city.prep.models.add(held = { keep, group: () => near.group, shown: () => body.visible, seen: () => seen, drop }); };
-  const leave = d => { if (near && !keep && d >= reach * 2 && performance.now() - seen > (phone ? 20000 : 120000)) drop(); };   // far away for a while: the detailed version goes, and is built again on the next visit
+  const slices = city.slices ||= new Slices(city), work = {};   // the detailed version being built, a piece in each picture
+  const leave = d => { if (work.job && !keep && d >= reach * 2) slices.drop(work); if (near && !keep && d >= reach * 2 && performance.now() - seen > (phone ? 20000 : 120000)) drop(); };   // far away for a while: the detailed version goes, and is built again on the next visit
   return { update: () => {
     const d = away ? away(city.eye) : Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return leave(d);
-    if (!near && d < reach * 1.25) { if (!load || recipe) { if (city.prep.may()) { near = put(true, recipe || build); near.group.visible = false; hold(); } } else if (!asked) { asked = true; load().then(f => { recipe = f; city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
+    if (!near && d < reach * 1.25) { if (!load || recipe) { if (slices.free(work)) { if (!work.job && city.prep.may()) slices.start(work, detailed()); if (work.job) { near = slices.run(work) || null; if (near) { near.group.visible = false; hold(); } } } } else if (!asked) { asked = true; load().then(f => { recipe = f; city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
     const fresh = near && !set; if (fresh) set = city.prep.group(near.group); const close = near && set && d < reach * (near.group.visible || fresh ? 1.1 : 1); if (close) seen = performance.now(); else leave(d); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
   } };
@@ -194,7 +198,8 @@ CityLayer.prototype.bridges = function (decks) {
 const { lights } = CityLayer.prototype;
 CityLayer.prototype.lights = function (roads) {
   lights.call(this, roads); if (!this.heads?.length) return; const g = this.lamps.geometry, p = g.attributes.position, c = g.attributes.color, P = [], C = [];
-  const on = (x, y) => this.lit.some(d => d.some((a, i) => { const b = d[i + 1]; if (!b) return false; const u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(a[0] + u * t - x, a[1] + v * t - y) < 13; }));
+  const spans = this.lit.map(d => { const x = d.map(q => q[0]), y = d.map(q => q[1]); return [Math.min(...x) - 13, Math.min(...y) - 13, Math.max(...x) + 13, Math.max(...y) + 13]; });
+  const on = (x, y) => this.lit.some((d, k) => x > spans[k][0] && y > spans[k][1] && x < spans[k][2] && y < spans[k][3] && d.some((a, i) => { const b = d[i + 1]; if (!b) return false; const u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(a[0] + u * t - x, a[1] + v * t - y) < 13; }));
   for (let i = 0; i < p.count; i++) if (!on(p.getX(i), p.getY(i))) { P.push(p.getX(i), p.getY(i), p.getZ(i)); C.push(c.getX(i), c.getY(i), c.getZ(i)); }
   const w = new THREE.Color(0xffd7a0); for (const h of this.heads) { P.push(...h); C.push(w.r, w.g, w.b); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
@@ -212,7 +217,7 @@ CityLayer.prototype.heritage = function (walls, ...a) {
   const far = [still(ramparts(own))], shade = still(this.city.panels(E, L)), old = this.marks.filter(l => ['chellahgate', 'chellahmin', 'sala'].includes(l.id)), ball = new THREE.Sphere(new THREE.Vector3(x, y + 90, 40), 260), reach = Math.max(900 * this.q.lod, landing('chellah', this.q) - 200); let near = null, busy = false, casts = null, ready = false;
   const fetchIt = async () => {
     busy = true; let m; try { m = await import('./chellah.js'); await this.prep.rest(); } catch { setTimeout(() => { busy = false; }, 15000); return; }
-    const g = new THREE.Group(), n = m.buildChellah(THREE, { near: this.q.lod > .5, site: { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL: U.sun } }); g.position.set(x, y, 0); g.rotation.x = Math.PI / 2; g.add(n.group); g.updateMatrixWorld(true); casts = new THREE.Group();
+    const g = new THREE.Group(), n = await (this.slices ||= new Slices(this)).whole(m.buildChellah(THREE, { near: this.q.lod > .5, site: { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL: U.sun } })); g.position.set(x, y, 0); g.rotation.x = Math.PI / 2; g.add(n.group); g.updateMatrixWorld(true); casts = new THREE.Group();
     n.group.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.userData.base == null) return; const sh = flatShadow(); sh.uniforms.base.value = o.userData.base; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; casts.add(k); }); cull(n.group);
     this.scene.add(g, casts); near = { ...n, group: g }; g.visible = casts.visible = false; this.map.triggerRepaint();
   };
@@ -229,7 +234,7 @@ apart(CityLayer);   // the aqueduct of Salé leaves the list of ramparts
 const { near: closer } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   closer.call(this); const e = this.eye, w = this.wallData; if (!w || this.gates || Date.now() < (this.gatesNext || 0) || this.map.getZoom() < 14) return;
-  if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(async m => { await this.prep.rest(); m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
+  if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(async m => { await this.prep.rest(); await (this.slices ||= new Slices(this)).whole(m.takeOver(this, w, closeUp)); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
 
 // Faculties and engineering schools: the plain boxes stand there until someone comes near one; then faculties.js takes over. x, y: metres east and north of the map's zero.

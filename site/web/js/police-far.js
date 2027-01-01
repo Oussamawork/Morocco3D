@@ -4,6 +4,7 @@
 import { kit, stage } from './hassan.js';
 import { toLocal, toLngLat, ground as groundAt } from './geo.js';
 import { U } from './city.js';
+import { finish } from './slices.js';
 const TURN = .2115, C = Math.cos(TURN), N = Math.sin(TURN), hash = i => { const s = Math.sin(i * 127.1 + 1.3) * 43758.5453; return s - Math.floor(s); };
 export const SHIFT = 70;   // the landmark's own point lies at v = 70, in the main building
 const out = ([x, v]) => [x * C - (v - SHIFT) * N, x * N + (v - SHIFT) * C];
@@ -73,12 +74,13 @@ export const poolLight = (m, turn, [px, py]) => { const C = Math.cos(turn), N = 
     vec3 pools(vec3 l){ if(lampW.w<.5) return vec3(0.); float u=l.x,v=-l.z; vec2 p=vec2(u*${C.toFixed(5)}-v*${N.toFixed(5)}+${px.toFixed(2)},u*${N.toFixed(5)}+v*${C.toFixed(5)}+${py.toFixed(2)}),a=(p-lampN.xy)*lampN.z; float m=max(abs(a.x),abs(a.y)),k=smoothstep(.5,.42,m)*lampN.w; vec3 c=mix(textureLod(lampWide,(p-lampW.xy)*lampW.z+.5,0.).rgb,textureLod(lampNear,a+.5,0.).rgb,k); vec3 q=c.r*vec3(1.,.72,.46)+c.g*vec3(1.,.83,.61); return q*.55/(1.+.9*(c.r+c.g)); }`); }; const key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + [turn, px, py]; return m; };
 export const lit = m => poolLight(m, TURN, place());
 // lawns, roads, paths and water. maps: textures of the detailed version
-export function ground(THREE, K, S, maps = {}) {
+export const ground = (...a) => finish(slowGround(...a));
+export function* slowGround(THREE, K, S, maps = {}) {
   const TINT = { lawn: 0x66893f, grass: 0x66893f, road: 0x63666a, court: 0xe3d3b8, edge: 0xf0e8d8, path: 0xdccbae, water: 0x3d6690 }, groups = ['lawn', 'road', 'pave', 'grass', 'water'], of = { lawn: 'lawn', road: 'road', grass: 'grass', water: 'water' };
   const poly = (bin, P, y, c) => maps.up ? drape(THREE, K, bin, P, (x, v) => Math.max(0, maps.up(x, v)) + y, c) : K.put(bin, new THREE.ShapeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2), { y, c }), rect = (k, x0, x1, v0, v1) => poly(of[k] || 'pave', [[x0, v0], [x1, v0], [x1, v1], [x0, v1]], .03, TINT[k]), circle = (x, v, r) => row(28, i => [x + Math.cos(i / 14 * Math.PI) * r, v + Math.sin(i / 14 * Math.PI) * r]);
-  poly('lawn', WALL, .01, TINT.lawn); for (const a of AREAS) rect(...a);
+  poly('lawn', WALL, .01, TINT.lawn); for (const a of AREAS) { yield; rect(...a); } yield;
   for (let i = 1; i < NROAD.length; i++) { const [a, c] = [NROAD[i - 1], NROAD[i]], L = Math.hypot(c[0] - a[0], c[1] - a[1]), x = -(c[1] - a[1]) / L * 5, v = (c[0] - a[0]) / L * 5; poly('road', [[a[0] - x, a[1] - v], [c[0] - x, c[1] - v], [c[0] + x, c[1] + v], [a[0] + x, a[1] + v]], .03, TINT.road); }
   poly('road', circle(...RING), .03, TINT.road);
   const style = { lawn: 'vec3(1.,.9,.7)*.05+pools(vLoc+vec3(0.,0.,70.))*.5', grass: 'vec3(1.,.9,.7)*.05+pools(vLoc+vec3(0.,0.,70.))*.5', road: 'vec3(1.,.88,.7)*.07+pools(vLoc+vec3(0.,0.,70.))', pave: 'vec3(1.,.85,.62)*.1+pools(vLoc+vec3(0.,0.,70.))', water: 'vec3(.5,.75,1.)*.25' };
-  groups.forEach((k, i) => { S.add(K.done(k), lit(S.mat({ map: maps[k] || null, roughness: k === 'water' ? .15 : .92, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 - i * 4 }, style[k])), 'ground-' + k).renderOrder = -2 + i * .1; });
+  yield; for (const [i, k] of groups.entries()) { yield; S.add(K.done(k), lit(S.mat({ map: maps[k] || null, roughness: k === 'water' ? .15 : .92, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 - i * 4 }, style[k])), 'ground-' + k).renderOrder = -2 + i * .1; }
 }
