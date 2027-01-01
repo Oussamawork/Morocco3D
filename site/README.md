@@ -23,6 +23,11 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
 
+## Around the city
+
+- `web/js/shade.js` darkens the photo slowly with the distance from Rabat and Salé, in the overview only: from zoom 12.5 it fades out and at 14 it is gone, so it costs nothing close up. It is one sheet drawn by Three.js, not a map layer, because every extra MapLibre source costs 4 to 6 ms a frame on a Mac. Oussama rejected a flat grey tone with a border line: keep the photo visible and the edge soft.
+- `web/js/outline.js` is the outline, made by `build/outside.py`. `style.js` uses it for the smaller names outside.
+
 ## The city at night
 
 - `web/js/night.js`, fetched when it gets dark or someone comes close: places the street lamps, draws them into two light maps seen from above, lights the ground, and draws posts and glows. `street()` in `web/js/city.js` reads the light maps, so any shader that includes `LIGHT` can use `colour*street(w,n)`. `windowlight()` decides which windows are lit.
