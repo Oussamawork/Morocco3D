@@ -24,9 +24,11 @@ export function remember(link) {
   if (back?.told) { if (closed) count('problem', 'closed'); return say('back'); }
 }
 
-// weak phone, data saver, slow line, or the graphics chip gave up before
-const c = navigator.connection || {};
-export const light = c.saveData === true || /2g|3g/.test(c.effectiveType || '') || (navigator.deviceMemory || 8) <= 3 || kept.n > 0 || new URLSearchParams(location.search).has('light');
+// weak phone, data saver, very slow line, or the graphics chip gave up before.
+// Brave makes up the memory size (anything from half a gigabyte to the true one), so that websites cannot recognise a visitor. Believing it showed strong computers the plainest version: no leaves, hardly a car, simple monuments.
+// Whoever turns out to be too slow after all is helped by the steps in main.js, and by kept.n after a crash. A line called 3g (often just a slow answer) is measured instead: see keepTelling.
+const c = navigator.connection || {}, memory = navigator.brave ? 8 : navigator.deviceMemory || 8;
+export const light = c.saveData === true || /2g/.test(c.effectiveType || '') || memory <= 3 || kept.n > 0 || new URLSearchParams(location.search).has('light');
 // every size starts with the small ground photos; the sharp ones follow when the first view stands
 export function choose(phone) {
   const q = light ? { trees: 500, cars: 300, dpr: 1, reach: 3600, lod: .4, best: 14 } : phone ? { trees: 1300, cars: 900, dpr: 1.5, reach: 4200, lod: .6, best: 16 } : { trees: 3200, cars: 3200, dpr: 2, reach: 8000, lod: 1, best: 17 };
