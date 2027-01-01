@@ -56,7 +56,7 @@ async function start() {
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
-  if (!phone && !link?.place) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
+  if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
 }
 
@@ -229,7 +229,7 @@ const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]
 const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
-  tally('scene', k); if (phone && tab && k.startsWith('tour')) openTab(tab); if (k.startsWith('tour')) { select(null); return startTour(k.slice(4)); } guide?.close();
+  tally('scene', k); if (tab && k.startsWith('tour')) openTab(tab); if (k.startsWith('tour')) { select(null); return startTour(k.slice(4)); } guide?.close();
   const d = dayStart(simNow()), s = sunTimes(d); select(null); if (phone && tab) openTab(tab);
   if (k === 'sunset') { setTime(s.set - 14 * 6e4, 10, true); fly([-6.8372, 34.0318], 16.1, 74, sun(s.set).az - 4, .004); }
   if (k === 'heritage') { if (state.sun.alt < 8) setTime(d + 15.2 * 36e5, 1, true); tour([[[-6.8231, 34.0066], 16.6, 62, 60], [[-6.8375, 34.0128], 17, 66, -10], [[-6.8402, 34.0215], 16.9, 66, 30], [[-6.8366, 34.0308], 17, 66, 35], [[-6.8203, 34.0335], 17, 64, 330], [[-6.8226, 34.0238], 16.6, 62, 330]]); }
