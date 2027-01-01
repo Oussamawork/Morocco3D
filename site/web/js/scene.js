@@ -1,4 +1,5 @@
 // The Three.js layer that lives inside the MapLibre view: sea, landmarks, vehicles, lights.
+import { cull } from './cull.js';
 import * as THREE from 'three';
 import { ORIGIN, Path, toLocal, ground, clamp, mix, smooth, secOfDay, weekday } from './geo.js';
 import { LANDMARKS, geoms, glow } from './models.js';
@@ -30,6 +31,13 @@ export function bake(g) {
   for (const [o, m] of keep) { m.decompose(o.position, o.quaternion, o.scale); out.add(o); } out.updateMatrixWorld(true); return out;
 }
 
+// The places of all objects, once per frame as Three.js does it, but without the hidden ones (most of some 2,000): they are brought up to date when they show again.
+const plain = THREE.Object3D.prototype.updateMatrixWorld;
+function place3(o, force) {
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; }
+  for (const c of o.children) if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; } else if (c.updateMatrixWorld !== plain) c.updateMatrixWorld(force); else place3(c, force);
+}
 export class CityLayer {
   id = 'city3d'; type = 'custom'; renderingMode = '3d';
   constructor(quality) { this.q = quality; this.ready = false; }
@@ -37,7 +45,7 @@ export class CityLayer {
     this.map = map;
     const o = window.maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0), s = o.meterInMercatorCoordinateUnits();
     this.model = new THREE.Matrix4().makeTranslation(o.x, o.y, 0).scale(new THREE.Vector3(s, -s, s));
-    this.camera = new THREE.Camera(); this.scene = new THREE.Scene();
+    this.camera = new THREE.Camera(); this.scene = new THREE.Scene(); this.scene.updateMatrixWorld = function () { place3(this, false); };
     this.r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false;
     this.key = new THREE.DirectionalLight(0xffffff, 2); this.sky = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a60, 1.2); this.sky.position.set(0, 0, 1);
     this.scene.add(this.key, this.key.target, this.sky);
@@ -114,7 +122,7 @@ export class CityLayer {
     for (const l of [...LANDMARKS, ...MONUMENTS, ...NAMED]) {
       const [x, y] = toLocal(...l.at), z = l.z ?? ground(...l.at); l.x = x; l.y = y; l.gz = z; if (!l.build) continue;
       let g = l.build(); if (l.d != null) { const q = new THREE.Group(); q.add(g); g.rotation.z = l.d * Math.PI / 180; g = q; } else { const q = new THREE.Group(); q.add(g); g = q; } g.position.set(x, y, z); g = bake(g); const sh = flatShadow(), list = []; sh.uniforms.base.value = z;
-      g.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.isMesh) list.push(o); });
+      g.traverse(o => { o.frustumCulled = false; o.matrixAutoUpdate = false; if (o.isMesh) list.push(o); }); cull(g);
       l.shadow = new THREE.Group(); l.shadow.matrixAutoUpdate = false; for (const o of list) { let m; if (o.isInstancedMesh) { m = new THREE.InstancedMesh(o.geometry, sh, o.count); m.instanceMatrix = o.instanceMatrix; } else m = new THREE.Mesh(o.geometry, sh); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.frustumCulled = false; m.renderOrder = -.5; l.shadow.add(m); } this.scene.add(g, l.shadow); l.body = g; this.marks.push(l);
     }
   }
@@ -122,7 +130,7 @@ export class CityLayer {
     // Badr mosque in Agdal: one minaret, on its own outline (city.js leaves that block out)
     { const i = mins.findIndex(m => Math.hypot(m[0] + 1889, m[1] + 2348) < 3); if (i >= 0) mins.splice(i, 1); const m = mins.find(m => Math.hypot(m[0] + 1893, m[1] + 2397) < 3); if (m) m.splice(0, 6, -1894.1, -2402.1, 33.7, 36, 7.4, -.39); }
     this.wallData = walls; this.minData = mins;
-    const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
+    const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); cull(g); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
     const m6 = decks.filter(d => d.k === 'motorway' && Math.abs(d.p[0][0] + 6.7597) < 4e-4 && d.p[0][1] > 33.93 && d.p[0][1] < 33.945); const prof = m6[0] ? [...m6[0].p].sort((a, b) => a[1] - b[1]) : null;
     still(cableBridge(t => { if (!prof) return 90; const la = 33.93354 + t * .00862; let i = 0; while (i < prof.length - 2 && prof[i + 1][1] < la) i++; const a = prof[i], b = prof[i + 1]; return mix(a[2], b[2], clamp((la - a[1]) / (b[1] - a[1] || 1), 0, 1)); }));
     // shadows of ramparts and minarets, as plain upright panels
