@@ -13,8 +13,8 @@ export function valley() {
     vertexShader: 'attribute vec2 rim; uniform vec3 eye; varying vec3 w,n; varying vec2 e; void main(){ e=rim; w=position; n=normal; vec3 p=w+normalize(eye-w)*min(15.,.035*length(eye-w)+1.); gl_Position=projectionMatrix*vec4(p,1.); }',
     fragmentShader: LIGHT + `uniform vec2 river; uniform sampler2D grain; varying vec3 w,n; varying vec2 e; float g(vec2 p){ return texture2D(grain,(p+.5)/64.).r; } float f(vec2 p){ return g(p)*.5+g(p*2.1+7.)*.3+g(p*4.3+19.)*.2; }
       void main(){ float big=f(w.xy*.021),mid=f(w.xy*.09+3.),fine=f(w.xy*.55+11.),wet=smoothstep(150.,40.,abs(dot(w.xy-river,normalize(vec2(-.45,.9)))+big*50.-25.));
-        vec3 c=mix(vec3(.42,.39,.23),vec3(.60,.51,.31),smoothstep(.35,.65,big*.6+mid*.4)); c=mix(c,vec3(.29,.33,.17),smoothstep(.5,.62,mid*.55+big*.45)*.75); c=mix(c,vec3(.17,.25,.13),wet*.8);
-        float shrub=smoothstep(.56,.70,g(w.xy*.21+40.)*.5+f(w.xy*.6)*.5+wet*.08); c=mix(c,vec3(.19,.22,.11),shrub*.7); c*=.80+.4*fine;
+        vec3 c=mix(vec3(.33,.34,.25),vec3(.60,.53,.38),smoothstep(.36,.62,big*.65+mid*.35)); c=mix(c,vec3(.29,.33,.17),smoothstep(.42,.66,mid*.45+big*.55)*.45); c=mix(c,vec3(.17,.25,.13),wet*.8);
+        float shrub=smoothstep(.54,.68,f(w.xy*.34+40.)*.7+mid*.3+wet*.06); c=mix(c,vec3(.19,.22,.14),shrub*.75); c*=.84+.32*fine;
         vec3 N=normalize(n); float a=smoothstep(0.,1.,min(e.x,e.y)*1.15+(mid-.5)*.8+(big-.5)*.9); gl_FragColor=vec4(air(shadeit(c,N,1.)*.9,w),a); }` }));
   s.frustumCulled = true; s.renderOrder = -1.01; return s;
 }
