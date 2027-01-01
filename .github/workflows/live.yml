@@ -68,7 +68,8 @@ jobs:
     # A job of its own: nothing that was downloaded for the build or the checks runs where the Cloudflare key is.
     name: Publish on rabat3d.com
     needs: check
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    # Only in the main repository: a copy of it has no keys and publishes nothing.
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'Oussamawork/Morocco3D' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:

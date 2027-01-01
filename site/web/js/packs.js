@@ -18,6 +18,10 @@ export async function grab(url, tries = WAIT.length) {                          
     } catch (e) { if (i >= tries) { net.failed.add(url); throw e; } await new Promise(r => setTimeout(r, WAIT[i])); }
   } finally { net.pending--; }
 }
+// For a file that is asked for only once: when it does not arrive, "Try again" and a line that comes back ask for it once more (loading.js). Never fails: what needs the file goes without it until then.
+const missed = new Map(); export const retry = (url, f) => { net.failed.add(url); missed.set(url, f); };
+export const need = (url, use) => grab(url).then(use).catch(e => { console.warn('missing', url, e.message); retry(url, () => need(url, use)); });
+export const askAgain = () => { const l = [...missed.values()]; missed.clear(); net.failed.clear(); for (const f of l) f(); };
 // A bundle holds a whole district, so only the pieces in view are asked for: /packs/NAME/FROM-TO. After a few of those the whole bundle comes, to save requests.
 // Pieces cost one of the server's free daily requests each, whole bundles do not: when pieces are refused, whole bundles take over.
 const bytes = async (url, tries) => (await grab(url, tries)).arrayBuffer(), TIMES = 8;

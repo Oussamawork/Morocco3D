@@ -13,7 +13,7 @@ async () => {
   const man = new Map([...txt.matchAll(/^(\/[^|\r\n]*)\|(\d+)\|([0-9a-f]{8})\r?$/gm)].map(m => [m[1], [m[3], +m[2]]]));
   if (man.size !== BASE) throw new Error('base is ' + man.size);
   for (const d of DROP) man.delete(d);
-  const bytes = {}, type = {}, mime = { js: 'application/javascript', css: 'text/css', html: 'text/html', txt: 'text/plain', json: 'application/json', jpg: 'image/jpeg', bin: 'application/octet-stream' };
+  const bytes = {}, type = {}, mime = { js: 'application/javascript', css: 'text/css', html: 'text/html', txt: 'text/plain', xml: 'application/xml', json: 'application/json', jpg: 'image/jpeg', bin: 'application/octet-stream' };
   let server, count = 0;
   // the release, read from the public repository at exactly this commit; every fingerprint is checked
   for (let i = 0; i < SHAS.length; i++) {

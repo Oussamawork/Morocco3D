@@ -67,6 +67,8 @@ On a phone the map draws 30 pictures a second when nobody touches it and nothing
 
 The first view: `build/preload.mjs` (called by `build/dist.sh`) writes a list of every module and data file the first view needs into `index.html`, so that the browser asks for all of them at once instead of finding them one after the other. Keep it short: what is on it competes for the line. `web/js/first.js` names the map pieces of the usual first view and asks for them before the map is put together; run `node build/firsttiles.cjs URL` again when `HOME` in `main.js` or the zoom levels of the map data change. A piece that is missing there only comes later. The same file asks for the place a flight goes to when the flight starts (`askPlace`, called for every `map.flyTo`), with its streets. `packs.js` keeps what a request brought along for 20 seconds, so that no piece is loaded twice. `web/guide/ground-heights.bin` is `data/dem.bin` packed without loss by `build/heights-pack.py`; run that after `build/dem.py` and raise `EDITION`.
 
+When something breaks: `safely` in `web/js/fault.js` runs each part of a picture (surroundings, traffic, night, memory), and `closeups.js` each building, so that one part that fails does not take the 3D city with it. The fault still shows in the browser's console, and is counted once per visit on `/stats` as "One part of the map broke". A file that is asked for only once in a visit goes through `need` in `packs.js`: when it does not arrive, "Try again" and a line that comes back ask for it anew. `node test/faults.cjs URL [lost|broken]` checks both.
+
 Heights and canvases: Brave, Firefox and Safari can change pixels when a page reads a canvas back (protection against tracking), and a height picture then grows spikes of 256 m. So `web/js/relief.js` unpacks the height files by hand and hands them to MapLibre without a canvas. Never read data, only looks, back with `getImageData` or `toBlob`. It hooks into `readImageNow` of MapLibre's height source: check that when MapLibre is updated. `node test/noise.cjs URL [pictures folder] [clean]` imitates such a browser and looks for spikes.
 
 ## Around the city
@@ -87,6 +89,10 @@ Heights and canvases: Brave, Firefox and Safari can change pixels when a page re
 ## The visitor's guide
 
 - `web/js/guide.js` the Guide tab, the extra lines on cards and the route on the map; `web/js/guide-data.js` places, opening times, prices and all texts in three languages; `web/js/route.js` the route finder, which runs in the browser.
+- `web/js/find.js` compares typed words with names: accents, Arabic letter forms, spellings that sound alike, one wrong letter. It also lists the districts (`AREAS`) and the university campuses (`SCHOOLS`) for the search.
+- `web/js/layout.js` says which of three layouts is on: wide, an upright phone, or a phone on its side (at most 500 pixels high). `app.css` and `ride.js` repeat the same limits. On phones the back button closes what is open (`backStep` in `main.js`).
+- When the map cannot start, a small script in `index.html` says why (`noMap`). It is written in old JavaScript on purpose, so that it runs where the rest does not.
+- `node test/room.cjs URL` checks that every button is in reach on five screen sizes, the start screen, the search and the keyboard.
 - `web/guide/walk.bin` the walking network, made by `build/walknet.py` from Overture data that `build/ovpull.py` downloads. Run both again when new streets or stations open. The Worker can serve it from this repository when a release leaves it out: then update the commit and fingerprint in `server/worker.js`.
 - Share and follow me: `web/js/share.js` makes and reads the links (everything after `#`, so it never reaches the server), `web/js/me.js` shows the position (memory only, never sent), `web/js/dock.js` holds the round buttons and their texts. `node test/share.cjs URL [folder] [link|walk|refused]` checks them.
 - Guided tours: `web/js/tour.js`, fetched when a tour starts. Every stop lists its sources; keep that when you add one, and give a new tour a name in `SCENES` (i18n.js) and in `server/stats.js`. Reading aloud uses only voices on the visitor's device. `node test/tour.cjs URL [folder] [phone|desktop|voice|see-old|see-new] [language]` checks them.
@@ -137,3 +143,9 @@ Heights and canvases: Brave, Firefox and Safari can change pixels when a page re
 ## Publishing
 
 A merge into `main` is checked and goes live by itself (`.github/workflows/live.yml`). The steps, going back, changed map data and keys are in `publish/PUBLISHING.md`.
+
+## Search engines
+
+- The site may be listed since January 2027. `web/robots.txt` and `web/sitemap.xml` name the pages `/`, `/fr` and `/ar`; the last two are made from `web/index.html` by `build/pages.mjs`. `/stats` and `/api/` answer with `noindex`. `web/llms.txt` tells AI assistants what the map is and how far to trust it. None of these files may name a private page.
+- "© OpenStreetMap" stands on the map at all times (`#osm`): its licence asks for that. Do not cover or remove it.
+- `node test/search.cjs URL` checks both.

@@ -15,3 +15,6 @@ back 8
 drag 4
 noise 7
 memory 6
+search 22
+faults 21
+room 45

@@ -2,15 +2,17 @@
 
 The live map is at https://rabat3d.com. You can run it on your own computer and change how it looks. Nothing you do there changes the live site.
 
+Designs are made in a private copy of the project, [Morocco3D-design](https://github.com/Oussamawork/Morocco3D-design). It cannot publish anything. Accepted designs are carried into the main repository, and go live from there.
+
 ## Start it
 
 You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22 or newer, and an internet connection. Nothing else has to be installed, and you need no key or account besides GitHub.
 
-If the repository is private, accept the invitation from GitHub first and sign in when Git asks. [GitHub Desktop](https://desktop.github.com) does the signing in and the copying for you.
+Accept the invitation from GitHub first and sign in when Git asks. [GitHub Desktop](https://desktop.github.com) does the signing in and the copying for you.
 
 ```
-git clone https://github.com/Oussamawork/Morocco3D.git
-cd Morocco3D
+git clone https://github.com/Oussamawork/Morocco3D-design.git
+cd Morocco3D-design
 git switch -c design/my-idea
 node site/server/local.mjs live
 ```
@@ -34,7 +36,7 @@ The sharp aerial photo you see close to the ground on the live site is missing l
 
 ## What to keep in mind
 
-- Most visitors use a phone. Look at it at about 390 pixels wide too, and keep buttons at least 40 pixels high.
+- Most visitors use a phone. Look at it at about 390 pixels wide too, and keep buttons at least 40 pixels high. Turn the phone on its side as well (about 844 by 390): that layout is the last block of `site/web/app.css`.
 - Arabic runs from right to left. Use `inset-inline`, `margin-inline` and `text-align: start` instead of left and right.
 - Keep the map smooth and the first load small: no frameworks, no large fonts or pictures.
 - Keep the source line at the bottom of the map. The licences ask for it.
@@ -42,7 +44,7 @@ The sharp aerial photo you see close to the ground on the live site is missing l
 
 ## Send it
 
-Work on your own branch, never on `main`: whatever is merged there goes live on rabat3d.com by itself.
+Work on your own branch, not on `main`.
 
 ```
 git add -A
@@ -50,4 +52,4 @@ git commit -m "What changed, in a few words"
 git push -u origin design/my-idea
 ```
 
-Then open a pull request on GitHub into `main`, with pictures of the old and the new look on a computer and on a phone. A draft pull request is fine for an early idea. GitHub builds and checks every pull request by itself and keeps pictures of the map on a computer and on a phone (Checks, Short check, Artifacts). Oussama decides about the merge, and the merge puts it live.
+Then open a pull request on GitHub into `main`, with pictures of the old and the new look on a computer and on a phone. A draft pull request is fine for an early idea. GitHub builds and checks every pull request by itself and keeps pictures of the map on a computer and on a phone (Checks, Short check, Artifacts). Oussama decides which designs go live.

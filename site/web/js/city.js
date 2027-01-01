@@ -1,6 +1,6 @@
 // Buildings: walls are GPU-expanded from edges, windows are drawn in the shader, roofs carry the photo.
 import * as THREE from 'three';
-import { tileData, tileBitmap, hasTile, grab } from './packs.js';
+import { tileData, tileBitmap, hasTile, grab, need, retry } from './packs.js';
 import { ORIGIN, SHRINK, clamp } from './geo.js';
 
 const GRID = 4, Z = 14, WORLD = 6378137 * Math.PI * 2, SIDE = WORLD / 2 ** Z * SHRINK;
@@ -157,9 +157,9 @@ const heart = (V, v, n) => { let A = 0, x = 0, y = 0, l = 0, d = 0; const ox = V
 
 // houses for the gaps in the medinas of Rabat and Salé, made by build/medina.py and build/sale.py from the photo: [kind, ground, height] and one ring each
 const MORE = { '14/7880/6543': 'medina', '14/7881/6543': 'medina', '14/7881/6542': 'sale' }, more = {};
-async function infill(id) {
+async function infill(id, city) {
   const f = MORE[id]; more[f] ||= grab(`guide/${f}.txt`).then(r => r.text()).then(s => { const [ids, data] = s.trim().split('\n'), b = Uint8Array.from(atob(data), c => c.charCodeAt(0)), out = {}; let i = 0; const get = () => { let n = 0, s = 0, v; do { v = b[i++]; n |= (v & 127) << s; s += 7; } while (v > 127); return n & 1 ? -(n + 1) / 2 : n / 2; };
-    for (const k of ids.split(' ')) { const B = [], R = [], V = []; for (let n = get(); n--;) { B.push(1, 4, get(), get(), 4); const m = get(); R.push(m); let x = 0, y = 0; for (let j = 0; j < m; j++) V.push(x += get(), y += get()); } out[k] = { B, R, V }; } return out; }).catch(() => { more[f] = null; return {}; });
+    for (const k of ids.split(' ')) { const B = [], R = [], V = []; for (let n = get(); n--;) { B.push(1, 4, get(), get(), 4); const m = get(); R.push(m); let x = 0, y = 0; for (let j = 0; j < m; j++) V.push(x += get(), y += get()); } out[k] = { B, R, V }; } return out; }).catch(() => { more[f] = null; const url = `guide/${f}.txt`; retry(url, () => need(url, () => { for (const [k, t] of city.tiles) if (MORE[k] === f && t.g) { city.drop(t); city.tiles.delete(k); } })); return {}; });   // without them the quarter stands with gaps; asked for again, its houses are built anew
   return (await more[f])[id];
 }
 export class City {
@@ -203,7 +203,7 @@ export class City {
   drop(t) { this.root.remove(t.g); for (const e of t.parts) for (const k of ['wall', 'roof', 'sr', 'bw', 'br']) e[k].geometry.dispose(); for (const k of ['wall', 'roof', 'sw', 'sr']) t.mat[k].dispose(); t.uni.photo.value?.dispose(); t.g = null; }
 
   async build(t, id, tx, ty) {
-    const [buf, extra] = await Promise.all([tileData('b3', id), MORE[id] ? infill(id) : null]); if (!buf) throw 0; const D = new DataView(buf); let [nB, nQ, nV, nJ] = [0, 4, 8, 12].map(i => D.getUint32(i, true)); const org = [D.getFloat32(20, true), D.getFloat32(24, true)];
+    const [buf, extra] = await Promise.all([tileData('b3', id), MORE[id] ? infill(id, this) : null]); if (!buf) throw 0; const D = new DataView(buf); let [nB, nQ, nV, nJ] = [0, 4, 8, 12].map(i => D.getUint32(i, true)); const org = [D.getFloat32(20, true), D.getFloat32(24, true)];
     let p = 28, B = new Int16Array(buf, p, nB * 5); p += nB * 10; let Rr = new Uint16Array(buf, p, nQ); p += nQ * 2; let V = new Int16Array(buf, p, nV * 2); p += nV * 4; let names = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, p, nJ)));
     if (extra) { const join = (a, b) => { const r = new a.constructor(a.length + b.length); r.set(a); r.set(b, a.length); return r; }; B = join(B, extra.B); Rr = join(Rr, extra.R); V = join(V, extra.V); nB += extra.R.length; nQ += extra.R.length; nV += extra.V.length / 2; }
     // buildings in order of a grid of squares, largest first in each, so that only the squares in the picture are drawn

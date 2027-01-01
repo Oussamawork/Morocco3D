@@ -1,0 +1,29 @@
+# Rabat Live
+
+> A free 3D map of Rabat and Salé, Morocco, that runs in the browser at https://rabat3d.com. It shows landmarks, stadiums, trams, trains, live aircraft, weather and the sea, with guided tours and a route planner. No account is needed. Languages: Arabic, French, English.
+
+The map is drawn with WebGL 2, so most of its content is a picture and not text. This file says what is there.
+
+## Pages
+
+- [Map in English](https://rabat3d.com/): opens in the visitor's own language if it is Arabic or French
+- [Carte en français](https://rabat3d.com/fr)
+- [الخريطة بالعربية](https://rabat3d.com/ar)
+
+## Opening a place directly
+
+A link can name a place, for example https://rabat3d.com/#place=hassan (Hassan Tower), https://rabat3d.com/#place=udayas (Kasbah of the Udayas), https://rabat3d.com/#place=chellah (Chellah) or https://rabat3d.com/#place=stadium (Prince Moulay Abdellah Stadium).
+
+## How far to trust it
+
+- Live: aircraft, received by volunteers.
+- From a weather model, not measured on the spot: weather, waves, tide and air quality.
+- Calculated, so real services can differ: trams from their announced frequency, trains from an unofficial copy of the timetable.
+- Illustration: cars, people and many small details. Buildings and monuments are models, and many heights are estimates.
+- Opening hours and prices in the guide were checked in December 2026. Please confirm them with the operator.
+- An independent, non-commercial project, not affiliated with any operator or authority. Do not use it to fly or sail.
+
+## Credits
+
+- Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
+- [All parts and licences](https://rabat3d.com/licences.txt)
