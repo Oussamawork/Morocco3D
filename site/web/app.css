@@ -41,7 +41,9 @@ button{background:none;border:0;cursor:pointer;padding:0;min-height:40px}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1.25;font-weight:500;color:#fff;text-shadow:0 0 3px #04122b,0 0 8px #04122b,0 1px 2px #04122b;will-change:transform}.tag.p{font-weight:600;padding-bottom:16px}.tag.p:after{content:"";position:absolute;left:50%;bottom:0;width:1.5px;height:13px;background:#fff}.tag small{display:block;font-size:13px;font-weight:400;color:#dbe6f9}
 #load{position:fixed;inset:0;z-index:20;background:var(--blue);display:grid;place-content:center;text-align:center;transition:opacity .7s}#load b{font-size:24px;font-weight:500}#load i{display:block;width:220px;height:4px;border-radius:2px;background:#ffffff2e;margin:16px auto 0;overflow:hidden}#load u{display:block;height:100%;width:4%;background:#fff;transition:width .4s}#load.done{opacity:0;pointer-events:none}
 .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{display:none}
-#esri{position:fixed;z-index:4;inset-inline-end:4px;bottom:0;font-size:9px;line-height:10px;color:#fff;text-shadow:0 0 3px #04122b,0 0 5px #04122b;white-space:nowrap;max-width:calc(100vw - 8px);overflow:hidden;text-overflow:ellipsis}#esri a{color:inherit}
+#intro{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* what the map is, in words, for screen readers and search engines */
+#osm,#esri{position:fixed;z-index:4;bottom:0;font-size:9px;line-height:10px;color:#fff;text-shadow:0 0 3px #04122b,0 0 5px #04122b;white-space:nowrap}#osm{inset-inline-start:4px;text-decoration:none}@media(max-width:820px){#osm span{display:none}}
+#esri{inset-inline-end:4px;max-width:calc(100vw - 92px);overflow:hidden;text-overflow:ellipsis}#esri a{color:inherit}
 @media(max-width:820px){
  #brand{font-size:17px;padding:0 12px}#top{gap:8px;inset-inline:10px;top:calc(10px + var(--safe-t))}#find{flex:1}#lang button{width:32px}
  #tabs{top:calc(62px + var(--safe-t));inset-inline-start:10px}#panel{top:calc(108px + var(--safe-t));inset-inline:10px;width:auto;max-height:52vh;z-index:7}

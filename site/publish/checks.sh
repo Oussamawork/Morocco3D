@@ -15,7 +15,7 @@ t() { local name=$1 most=$2; shift 2; timeout "$most" node "$@" > "$L/check-$nam
 (t func 560 build/func.cjs $U; t turn 250 test/turn.cjs $U; t noise 300 test/noise.cjs $U; t memory 200 test/memory.cjs $U) & A=$!
 (t desktop 560 test/guide.cjs $U "" desktop; t people 400 test/people.cjs $U "" desktop; t faults 480 test/faults.cjs $U) & B=$!
 (t phone 400 test/guide.cjs $U "" phone; t arabic 150 test/guide.cjs $U "" arabic; t walk-consuls 300 test/walk.cjs $U "" phone Consuls; t walk-hassan 300 test/walk.cjs $U "" phone Hassan; t walk-stadium 300 test/walk.cjs $U "" phone stadium) & C=$!
-(t back 300 test/back.cjs $U; t share 480 test/share.cjs $U; t tour 400 test/tour.cjs $U) & D=$!
+(t back 300 test/back.cjs $U; t share 480 test/share.cjs $U; t search 150 test/search.cjs $U; t tour 400 test/tour.cjs $U) & D=$!
 wait $A $B $C $D
 # these fail on a busy machine, so they run alone
 t drag 200 test/drag.cjs $U; t planes-desktop 300 test/planes.cjs $U "" desktop; t planes-phone 300 test/planes.cjs $U "" phone
