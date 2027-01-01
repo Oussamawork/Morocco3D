@@ -22,7 +22,7 @@ const STOPS = {
     { p: 'consuls', at: [-6.8347, 34.0282], z: 17.7, pitch: 58, b: 5, src: [fr('Rue_des_Consuls'), 'https://dk.com/blogs/general/everything-you-need-to-see-in-rabat-the-2026-world-book-capital'],
       en: 'Until 1912, foreign consuls lived on this street, and it still carries their name. Today it is known for crafts: leather, wood, jewellery and the Rbati carpet.',
       fr: "Jusqu'en 1912, les consuls étrangers habitaient cette rue, qui porte encore leur nom. Elle est aujourd'hui connue pour son artisanat : cuir, bois, bijoux et tapis rbati.",
-      ar: 'حتى سنة 1912 كان القناصل الأجانب يسكنون هذا الشارع الذي ما زال يحمل اسمهم. ويشتهر اليوم بالصناعة التقليدية: الجلد والخشب والحلي والزربية الرباطية.' },
+      ar: 'حتى سنة 1912 كان القناصل الأجانب يسكنون هذه الزنقة التي ما زالت تحمل اسمهم. وتشتهر اليوم بالصناعة التقليدية: الجلد والخشب والحلي والزربية الرباطية.' },
     { p: 'baboudaia', at: [-6.8366, 34.0310], z: 18.2, pitch: 60, b: 308, src: [wiki('Bab_Oudaya')],
       en: 'The great gate of the kasbah dates from 1195 to 1199. It stood inside the city walls already, so it was made to impress rather than to defend.',
       fr: "La grande porte de la kasbah date des années 1195 à 1199. Déjà située à l'intérieur des murailles de la ville, elle servait plus à impressionner qu'à défendre.",
@@ -31,7 +31,7 @@ const STOPS = {
       en: 'Inside are lanes in blue and white, and a mosque founded in 1150. After 1609, refugees from Spain made the river mouth their own small state, the Republic of Salé. The Andalusian Garden is younger: it was laid out from 1915 to 1918.',
       fr: "À l'intérieur, des ruelles bleues et blanches et une mosquée fondée en 1150. Après 1609, des réfugiés venus d'Espagne firent de l'embouchure un petit État, la république de Salé. Le jardin andalou est plus récent : il a été créé de 1915 à 1918.",
       ar: 'في الداخل أزقة زرقاء وبيضاء ومسجد أسس سنة 1150. وبعد 1609 أقام لاجئون من إسبانيا عند المصب دولة صغيرة هي جمهورية سلا. أما الحديقة الأندلسية فأحدث، إذ أنشئت بين 1915 و1918.' },
-    { p: 'chellah', at: [-6.8222, 34.0060], z: 17.5, pitch: 60, b: 150, src: [wiki('Chellah'), 'https://telquel.ma/instant-t/2024/05/21/rabat-le-chellah-rouvre-apres-trois-ans-de-travaux_1873230/'],
+    { p: 'chellah', at: [-6.8222, 34.0062], z: 17.2, pitch: 56, b: 165, src: [wiki('Chellah'), 'https://telquel.ma/instant-t/2024/05/21/rabat-le-chellah-rouvre-apres-trois-ans-de-travaux_1873230/'],
       en: 'First came the Roman town of Sala Colonia. From 1284 the Marinid sultans buried their dead here, and the gate was finished in 1339. Storks nest on the ruined minaret. After three years of works, Chellah reopened in 2024.',
       fr: "Ici se trouvait d'abord la ville romaine de Sala Colonia. À partir de 1284, les sultans mérinides y enterrèrent leurs morts ; la porte fut achevée en 1339. Des cigognes nichent sur le minaret en ruine. Après trois ans de travaux, le Chellah a rouvert en 2024.",
       ar: 'كانت هنا أولا مدينة سلا كولونيا الرومانية. ومنذ 1284 دفن فيها المرينيون موتاهم، واكتمل الباب سنة 1339. وتعشش اللقالق فوق المئذنة المتهدمة. وبعد ثلاث سنوات من الأشغال أعيد فتح شالة سنة 2024.' },
@@ -62,12 +62,13 @@ const T = {
 };
 const w = (k, o) => { let s = T[getLang()][k]; for (const [a, b] of Object.entries(o || {})) s = s.replace(`{${a}}`, b); return s; };
 const ICON = { prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14"/>', hear: '<path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>', quiet: '<path d="M4 10v4h4l5 4V6L8 10zM17 9.500l5 5M22 9.500l-5 5"/>' };
-let a, box, id = null, i = 0, step = 0, playing = false, shown = false, ended = false, aloud = false, timer = 0, moved = false;
+let a, box, id = null, i = 0, step = 0, playing = false, shown = false, ended = false, aloud = false, timer = 0, moved = false, held = -1e9;
+export const grabbed = () => !!id && performance.now() - held < 700;   // this tap only paused the tour
 export const where = () => id ? `${id}.${i + 1}` : null;
 
 function init(app) {
   a = app; box = document.createElement('section'); box.id = 'tour'; box.hidden = true; box.setAttribute('aria-live', 'polite'); document.body.append(box); a.watch(box);
-  a.map.on('dragstart', () => { if (id && playing) pause(); });       // a visitor who looks around is not pulled away
+  for (const e of ['mousedown', 'touchstart', 'wheel']) a.map.on(e, () => { if (id && playing) { pause(); held = performance.now(); } });       // a visitor who looks around is not pulled away
   document.addEventListener('visibilitychange', () => { if (id && document.hidden) pause(); }); if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { if (id) draw(); });
 }
 export function open(app, tour, n = 1) {

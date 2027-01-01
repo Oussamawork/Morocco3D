@@ -138,7 +138,7 @@ function rain(now) {
 
 // --- picking
 function onClick(e) {
-  if (pickAt(e.lngLat.toArray())) return;
+  if (guide?.grabbed() || pickAt(e.lngLat.toArray())) return;
   const o = {}, hits = [], add = (v, s, r) => { if (city.project(s.x, s.y, s.z, o)) { const d = Math.hypot(o.x - e.point.x, o.y - e.point.y); if (d < r) hits.push([d, v]); } };
   if (show.flights) for (const p of live.planes) add({ kind: 'flight', id: p.id }, p, 30); if (show.tram) for (const v of live.trams) add({ kind: 'tram', id: v.id }, spot(v), 26); if (show.train) for (const v of live.trains) add({ kind: 'train', id: v.id }, spot(v), 30);
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
