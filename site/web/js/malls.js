@@ -38,11 +38,12 @@ function shop(THREE, S, near, id, up) {
   const planter = (F, x, v, w, d) => { const [e, n] = F.at(x, v), y = up(e, n); K.put('low', K.box(w, .6, d), { x: e, y: y - .1, z: -n, ry: F.ang, c: 0xe9e5db }); for (let t = -w / 2 + .5; t < w / 2 - .2; t += .9) bush(...F.at(x + t, v), .55, y + .62); };
   const bed = (x, v, a) => beds.push([x, up(x, v), -v, 1, 1, a, hash(x, v) < .25 ? [.86, .8, .68] : [.97, .96, .92]]), shade = (x, v, c, r = 1.5) => shades.push([x, up(x, v), -v, r, 1, hash(x, v) * 6, c]);
   const white = g => { g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
+  const three = g => { for (const k in g.attributes) { const a = g.attributes[k], n = a.itemSize * 6; g.setAttribute(k, new THREE.Float32BufferAttribute([...a.array.slice(0, n * 2), ...a.array.slice(n * 4, n * 5)], a.itemSize)); } return white(g); };   // both sides and the front, nobody sees the rest
   const finish = () => {
-    if (ribs.length) { S.many(white(K.box(1, 1, 1)), S.mat({}, 'vec3(1.,.8,.55)*.07'), 'ribs', ribs.map(([x, y, z, w, h, a, c]) => [x, y, z, w, h, a, c]), 0); }
-    const leaf = () => white(new THREE.IcosahedronGeometry(1, 1).scale(1, .9, 1).translate(0, .2, 0)), green = 'vec3(1.,.8,.5)*.1';
-    if (plants.length) S.many(leaf(), low(S.mat({ flatShading: true }, green)), 'plants', plants, 0); if (roofs.length) S.many(leaf(), S.mat({ flatShading: true }, green), 'roofs', roofs, 0);
-    if (flowers.length) S.many(white(new THREE.IcosahedronGeometry(1, 0)), low(S.mat({ flatShading: true }, green)), 'flowers', flowers, 0);
+    if (ribs.length) { S.many(three(K.box(1, 1, 1)), S.mat({}, 'vec3(1.,.8,.55)*.07'), 'ribs', ribs.map(([x, y, z, w, h, a, c]) => [x, y, z, w, h, a, c]), 0); }
+    const leaf = n => white(new THREE.IcosahedronGeometry(1, n).scale(1, .9, 1).translate(0, .2, 0)), green = 'vec3(1.,.8,.5)*.1';
+    if (plants.length) S.many(leaf(id === 'sof' ? 0 : 1), low(S.mat({ flatShading: true }, green)), 'plants', plants, 0); if (roofs.length) S.many(leaf(0), S.mat({ flatShading: true }, green), 'roofs', roofs, 0);
+    if (flowers.length) S.many(white(new THREE.OctahedronGeometry(1.1, 0)), low(S.mat({ flatShading: true }, green)), 'flowers', flowers, 0);
     if (beds.length) { const k = kit(THREE); k.put('b', k.box(.68, .1, 1.35), { y: .3, z: .25 }); k.put('b', k.box(.68, .1, .8).rotateX(.75), { y: .32, z: -.66 }); for (const [x, z] of [[-.3, -.4], [.3, -.4], [-.3, .85], [.3, .85]]) k.put('b', k.box(.05, .3, .05), { x, z, c: 0x8a7a62 }); S.many(k.done('b'), low(S.mat({}, 'vec3(1.,.85,.6)*.12')), 'loungers', beds, 0); }
     if (shades.length) { const k = kit(THREE); k.put('s', k.lathe([[1, 2.1], [0, 2.75]], 8)); k.put('s', k.lathe([[.99, 2.08], [0, 2.7]], 8)); k.put('s', k.box(.035, 2.5, .035), { c: 0x8a7a62 }); S.many(k.done('s'), S.mat({ side: THREE.DoubleSide }, 'vec3(1.,.85,.6)*.14'), 'parasols', shades, 1); }
     if (jets.length) S.many(white(new THREE.ConeGeometry(.16, 1, 7, 1, true).translate(0, .5, 0)), low(S.mat({ transparent: true, opacity: .62, roughness: .2, depthWrite: false }, 'vec3(.8,.95,1.)*.7')), 'jets', jets, 0);
@@ -182,7 +183,7 @@ const TREES = { car: { palms: [[-196, -84], [-190, -60], [-186, -36], [-206, -10
 // low lamps on the squares, in the gardens and round the pools, invented: [east, north]
 const LAMPS = { car: [...SQUARE.map(([x, v]) => [x + 3.5, v - 5]), [-44, -38], [-20, -52], [44, 22], [30, -30], [60, 0], [0, 14], [-100, -96], [-70, -98], [-212, -82], [-190, -72], [-188, -50], [-246, -50], [-262, -82]], meg: [[-126, -55], [-122, -40], [-118, -24], [58, 14], [60, 0]],
   sof: [[-24, 70], [-10, 86], [5, 70], [-30, 44], [24, 54], [-24, -60], [8, -62], [-22, -94], [8, -92], [-38, -76], ...range(5, i => [24.5 + i * 9.6, -32 - i * 20.4]), ...range(5, i => [9 + i * 9.6, -40 - i * 18]), ...range(5, i => [78 + i * 8.2, -14 - i * 17])], rit: [[84, 72], [112, 66], [236, 212], [262, 216], [229, 30], [228, 50], [224, 72], [226, 88], [262, 90], [270, 68], [279, 46], [276, 32], [250, 26], [240, 84], [140, 90], [110, 105], [170, 120]] };
-const PLACE = { car: { build: carrousel, ball: [330, 10], reach: 620 }, meg: { build: mega, ball: [110, 8], reach: 520 }, sof: { build: sofitel, ball: [180, 22], reach: 640 }, rit: { build: ritz, ball: [380, 8], reach: 640 } }, MID = { car: [-50, -40], meg: [-31, -17], sof: [5, 0], rit: [200, 115] };
+const PLACE = { car: { build: carrousel, ball: [330, 10], reach: 760 }, meg: { build: mega, ball: [110, 8], reach: 520 }, sof: { build: sofitel, ball: [180, 22], reach: 760 }, rit: { build: ritz, ball: [380, 8], reach: 900 } }, MID = { car: [-50, -40], meg: [-31, -17], sof: [5, 0], rit: [200, 115] };
 const make = (id, up) => (THREE, { near = true, site = null } = {}) => { const S = stage(THREE, site); PLACE[id].build(THREE, S, near, up); return { group: S.g, update: S.update }; };
 export const builders = Object.fromEntries(Object.keys(PLACE).map(id => [id, make(id, () => 0)]));
 
