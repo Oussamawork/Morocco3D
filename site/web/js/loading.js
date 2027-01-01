@@ -4,11 +4,24 @@ import { getLang } from './i18n.js';
 import { count } from './count.js';
 
 const SAY = {
-  en: { got: '{n} MB loaded', slow: 'Slow connection. The map will appear in a moment.', more: 'Loading the rest of the map', bad: 'Part of the map did not arrive.', again: 'Try again', gone: 'This phone ran out of graphics memory. Close other tabs and reload the page.' },
-  fr: { got: '{n} Mo chargés', slow: 'Connexion lente. La carte arrive dans un instant.', more: 'Chargement du reste de la carte', bad: "Une partie de la carte n'est pas arrivée.", again: 'Réessayer', gone: "Ce téléphone manque de mémoire graphique. Fermez d'autres onglets et rechargez la page." },
-  ar: { got: 'تم تحميل {n} م.ب', slow: 'الاتصال بطيء. ستظهر الخريطة بعد لحظات.', more: 'جار تحميل بقية الخريطة', bad: 'لم يصل جزء من الخريطة.', again: 'حاول مجددا', gone: 'نفدت ذاكرة الرسوميات في هذا الهاتف. أغلق علامات تبويب أخرى وأعد تحميل الصفحة.' },
+  en: { got: '{n} MB loaded', slow: 'Slow connection. The map will appear in a moment.', more: 'Loading the rest of the map', bad: 'Part of the map did not arrive.', again: 'Try again', back: 'The map needed too much memory and started again. It continues here with a little less detail.', gone: 'This phone ran out of graphics memory. Close other tabs and reload the page.' },
+  fr: { got: '{n} Mo chargés', slow: 'Connexion lente. La carte arrive dans un instant.', more: 'Chargement du reste de la carte', bad: "Une partie de la carte n'est pas arrivée.", again: 'Réessayer', back: "La carte demandait trop de mémoire et a redémarré. Elle continue ici avec un peu moins de détails.", gone: "Ce téléphone manque de mémoire graphique. Fermez d'autres onglets et rechargez la page." },
+  ar: { got: 'تم تحميل {n} م.ب', slow: 'الاتصال بطيء. ستظهر الخريطة بعد لحظات.', more: 'جار تحميل بقية الخريطة', bad: 'لم يصل جزء من الخريطة.', again: 'حاول مجددا', back: 'احتاجت الخريطة إلى ذاكرة أكثر من المتاح فأعيد تشغيلها. وهي تتابع هنا بتفاصيل أقل قليلا.', gone: 'نفدت ذاكرة الرسوميات في هذا الهاتف. أغلق علامات تبويب أخرى وأعد تحميل الصفحة.' },
 };
 const say = k => (SAY[getLang()] || SAY.en)[k], $ = id => document.getElementById(id), kept = { get n() { try { return +sessionStorage.getItem('rl-gl') || 0; } catch { return 0; } }, set n(v) { try { sessionStorage.setItem('rl-gl', v); } catch { /* private window */ } } };
+
+// Where the visitor was, kept in this tab only. A page that ends normally takes the note with it; when it is still there, the phone closed the page (or took the graphics away), and the map opens at the same place.
+const store = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* private window */ } }, read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
+const note = read('rl-at'), age = Date.now() - (note?.t || 0); store('rl-at'); let broke = false;
+if (Date.now() - (read('rl-gl-t') || 0) > 12e5) kept.n = 0;            // twenty quiet minutes: full detail again
+const closed = !!note && note.seen && age < 3e4 && !note.lost; if (closed) { kept.n++; store('rl-gl-t', Date.now()); }   // closed while someone was looking
+export const back = note && age < 6e5 && kept.n < 4 ? { hash: note.hash, told: closed || note.lost && note.seen } : null;
+export function remember(link) {
+  const put = lost => store('rl-at', JSON.stringify({ hash: link(), t: Date.now(), seen: !document.hidden, lost })); setInterval(() => { if (!document.hidden && !broke) put(); }, 3000);
+  document.addEventListener('visibilitychange', () => { if (!broke) put(); }); addEventListener('pagehide', () => { if (!broke) store('rl-at'); }); addEventListener('pageshow', e => { if (e.persisted && !broke) put(); });
+  watchGraphics.lost = () => { broke = true; put(true); };
+  if (back?.told) { if (closed) count('problem', 'closed'); return say('back'); }
+}
 
 // weak phone, data saver, slow line, or the graphics chip gave up before
 const c = navigator.connection || {};
@@ -21,7 +34,7 @@ export function choose(phone) {
 // a lost graphics context: start again in the light version, and stop after three times
 export function watchGraphics(map, city) {
   if (light) city.city.shadows = false;
-  map.on('webglcontextlost', () => { if (document.hidden) return; count('problem', 'graphics'); kept.n++; if (kept.n < 4) setTimeout(() => location.reload(), 1200); else pill(say('gone')); });
+  map.on('webglcontextlost', () => { watchGraphics.lost?.(); if (document.hidden) return; count('problem', 'graphics'); kept.n++; store('rl-gl-t', Date.now()); if (kept.n < 4) setTimeout(() => location.reload(), 1200); else pill(say('gone')); });
 }
 
 export const lean = style => { style.sources.sat.maxzoom = 14; return style; };

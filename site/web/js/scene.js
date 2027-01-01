@@ -1,6 +1,6 @@
 // The Three.js layer that lives inside the MapLibre view: sea, landmarks, vehicles, lights.
 import { cull } from './cull.js';
-import { Prepare, send } from './prepare.js';
+import { Prepare, send, oneDepth } from './prepare.js';
 import * as THREE from 'three';
 import { ORIGIN, SHRINK, Path, toLocal, ground, clamp, mix, smooth, secOfDay, weekday } from './geo.js';
 import { LANDMARKS, geoms, glow } from './models.js';
@@ -35,7 +35,7 @@ export function bake(g) {
 // The places of all objects, once per frame as Three.js does it, but without the hidden ones (most of some 2,000): they are brought up to date when they show again.
 const plain = THREE.Object3D.prototype.updateMatrixWorld; let prep = null;
 function place3(o, force) {
-  if (o.material && (!o._ready || o._mask)) prep.gate(o);
+  if (o.material && (o._ready !== prep.round || o._mask)) prep.gate(o);
   if (o.matrixAutoUpdate) o.updateMatrix();
   if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; }
   for (const c of o.children) if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; } else if (c.updateMatrixWorld !== plain) c.updateMatrixWorld(force); else place3(c, force);
@@ -248,7 +248,7 @@ export class CityLayer {
     this.near();
     this.update(state.ms);
     if (this.ready && !this.nights && (state.night > .05 || this.map.getZoom() > 16.4 && window.rabat?.ready)) { this.nights = true; import('./night.js').then(m => { this.nightly = new m.Night(this); }).catch(e => { console.warn('night', e.message); setTimeout(() => { this.nights = false; }, 15000); }); }
-    this.nightly?.update(state.night); this.prep.look(); this.prep.work(); this.prep.sweep(this.parts());
+    this.nightly?.update(state.night); this.prep.look(); this.prep.work(); this.prep.sweep(this.parts()); this.prep.pack(); oneDepth(this.map);
     this.r.resetState(); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); this.r.render(this.scene, this.camera); this.r.resetState();
   }
   // everything that may leave the graphics memory while it is out of sight: what hangs in the scene, and both versions of each monument
