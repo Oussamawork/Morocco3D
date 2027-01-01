@@ -18,7 +18,7 @@ export const opening = (cx, w, y0, top, steps = 3, n = 9) => {
 };
 const pale = [X0 - 12, X1 + 7, Z0 - 2.6, Z1 + 7.6], inner = (x, z, e) => x > X0 - e && x < X1 + e && z > Z0 - e && z < Z1 + e || Math.abs(x - MAIN.x) < MAIN.w + e && z > 0 && z < MAIN.z + e;
 let at; const place = () => at ||= toLocal(...AT), world = (x, z) => { const [px, py] = place(), [e, n] = out([x, z]); return [e + px, n + py]; };
-export const inMmvi = (x, y) => { const [px, py] = place(), e = x - px, n = y - py; return Math.abs(e) < 60 && Math.abs(n) < 60 && inner(e * C + n * N, e * N - n * C, 3.2); };   // no mapped tree through the arcades
+export const inMmvi = (x, y) => { const [px, py] = place(), e = x - px, n = y - py; const u = e * C + n * N, z = e * N - n * C; return Math.abs(e) < 60 && Math.abs(n) < 60 && (inner(u, z, 5.5) || u < -36 && u > -47 && z > 10 && z < 20.5); };   // no mapped tree through the arcades or the sculptures
 const g = 1.5, W = MAIN.w + g;
 export const MMVI = { turn: TURN, z: Z, h: 17, ball: [52, 8], reach: 620, sink: 0, load: () => import('./mmvi.js').then(m => m.buildMmvi),
   pad: [{ z: Z - .05, soft: 9, poly: [[pale[0], pale[2]], [pale[1], pale[2]], [pale[1], pale[3]], [pale[0], pale[3]]].map(out) }],

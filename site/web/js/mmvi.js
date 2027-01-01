@@ -36,7 +36,7 @@ export function buildMmvi(THREE, { near = true, site = null, lite = false } = {}
   for (const s of [-1, 1]) { K.put('bay', K.box(.4, 8.5, .42), { x: s * 1.8, y: .2, z: -.66, c: SHADE }); K.put('bay', K.box(.47, .34, .62), { x: s * 1.79, y: 2.16, z: -.24, c: GREY }); K.put('bay', K.box(.44, .25, .6), { x: s * 1.79, y: FLOOR, z: -.24, c: 0xd8d4cb }); }
   K.put('bay', K.box(4, .12, .3), { y: 8.28, z: .02, c: WHITE });
   const bay = K.done('bay'), all = RUNS.flat();
-  const LIGHT = { wall: 'vec3(1.,.76,.47)*(.11+.62*exp(-max(y-.3,0.)/3.2)+.34*exp(-abs(y-9.)/1.1))*(1.-.9*max(vUp.y,0.))', inside: 'vec3(1.,.78,.5)*(.5+.6*exp(-max(y-.5,0.)/3.))*(1.-.6*max(vUp.y,0.))' };
+  const LIGHT = { wall: 'vec3(1.,.72,.4)*(.2+1.*exp(-max(y-.3,0.)/3.2)+.34*exp(-abs(y-9.)/1.1))*(1.-.9*max(vUp.y,0.))', inside: 'vec3(1.,.78,.5)*(.5+.6*exp(-max(y-.5,0.)/3.))*(1.-.6*max(vUp.y,0.))' };
   S.many(bay, S.mat({ side: two, roughness: .85 }, LIGHT.wall), 'arcade', all.map(q => [q.x, 0, q.z, q.k, 1, q.ry]), 1);
 
   // --- behind the arcades: gallery wall, floor, ceiling, windows, large pictures
