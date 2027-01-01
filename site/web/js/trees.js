@@ -14,6 +14,7 @@ import { inPolice, garden } from './police-far.js';
 import { inAirport, avenue } from './airport-far.js';
 import { inParliament } from './parliament-far.js';
 import { inFort } from './rottembourg-far.js';
+import { coastPalms } from './coast-far.js';
 import { inKasr } from './kasralbahr-far.js';
 import { inMmvi, mmviGarden } from './mmvi-far.js';
 import { inCathedral } from './cathedral-far.js';
@@ -85,7 +86,7 @@ export class Trees {
     this.casts.vertexShader = 'attribute vec4 at; attribute vec2 kind; uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec3 w=vec3(at.xy+position.xy*kind.x+slope*max(position.z,0.)*at.w,at.z+.25); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.02*d+.5); gl_Position=projectionMatrix*vec4(w,1.); }';
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
     this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees());
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees()); this.grow(...coastPalms());
   }
   t = { value: 0 }; radius = { value: 0 }; stand = { value: new THREE.Vector3(0, 0, 1e6) }; dir = new THREE.Vector3(); look = new THREE.Vector3(); ball = new THREE.Sphere(new THREE.Vector3(), 34); dirty = true;
   async fetch(name, f) {

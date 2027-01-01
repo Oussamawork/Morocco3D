@@ -19,9 +19,9 @@ export const HOUSES = [
 export const PALACE = { o: [-8, -19.4, 25, 23], c: [1, -10, 16, 10], h: 8.6 };
 export const FLOOR = 3.6, height = b => b.h || b.n * FLOOR + .5;
 export const inKasr = (x, y) => { const e = x + 2266.2, n = y + 148.3, u = e * C + n * N, z = e * N - n * C; return (u > -142 && u < 50 && z > -62 && z < 92) || (u > -48 && u < 46 && z > -100 && z < -60) || (u > 14 && u < 64 && z > 100 && z < 150) || (u > 46 && u < 116 && z > -16 && z < 8); };   // no mapped tree here
-export const KASR = { turn: Math.atan2(N, C), z: 20.8, h: 18, ball: [165, 5], reach: 640, long: 60, sink: .5, land: 17, face: 318, load: () => import('./kasralbahr.js').then(m => m.buildKasr),
-  pad: [{ z: 20.3, soft: 12, poly: [[-136, 86], [-136, -18], [-110, -34], [44, -34], [44, 86]].map(out) }, { z: 16.6, soft: 7, poly: [[-36, -72], [-28, -92], [18, -92], [34, -76]].map(out) }],
-  clear: [[[-142, 92], [-142, -27], [-117, -44], [-84, -52], [-72, -62], [52, -62], [52, 92]], [[-72, -62], [-72, -44], [60, -44], [60, -84], [30, -100], [-16, -102], [-48, -84]], [[16, 102], [64, 102], [64, 150], [16, 150]], [[99, -40], [119, -40], [119, -12], [99, -12]]].map(p => p.map(out)) };
+export const KASR = { turn: Math.atan2(N, C), z: 21.4, h: 18, ball: [165, 5], reach: 640, long: 60, sink: .5, land: 17, face: 318, load: () => import('./kasralbahr.js').then(m => m.buildKasr),
+  pad: [{ z: 20.2, soft: 16, poly: [[-138, 94], [-138, -18], [-112, -34], [60, -34], [60, 102], [10, 102]].map(out) }, { z: 16.6, soft: 7, poly: [[-36, -72], [-28, -92], [18, -92], [34, -76]].map(out) }],
+  clear: [[[-142, 92], [-142, -27], [-117, -44], [-116, -42], [-91, -60], [-72, -62], [52, -62], [52, 92]], [[-72, -62], [-72, -44], [60, -44], [60, -84], [30, -100], [-16, -102], [-48, -84]], [[16, 102], [64, 102], [64, 150], [16, 150]], [[99, -40], [119, -40], [119, -12], [99, -12]]].map(p => p.map(out)) };
 let face; const facade = T => face ||= canvas(T, 128, 128, (g, W) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, W); g.fillStyle = '#5b5a55'; g.fillRect(42, 46, 44, 62); g.beginPath(); g.arc(64, 46, 22, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(120,96,66,.35)'; g.fillRect(0, 0, W, 4); }, [FLOOR, FLOOR]);
 export function farKasr(THREE, { site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), b = (bin, x0, z0, x1, z1, y0, y1, c) => K.put(bin, K.box(x1 - x0, y1 - y0, z1 - z0), { x: (x0 + x1) / 2, y: y0, z: (z0 + z1) / 2, c }), W = 0xf3eadb, flat = (p, d, y, c) => K.put('ground', K.plate(p.map(([x, z]) => [x, -z]), [], d).rotateX(-Math.PI / 2), { y, c });
