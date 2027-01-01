@@ -25,7 +25,7 @@ export const LAMPS = [...[18, 40, 62, 100, 128, 150, 178, 204, 240, 264, 288].fl
 const high = ([u, z]) => u > 342 ? UPPERMOST : u > 302 ? TERRACE : rise(u, z);
 export const essaisLamps = () => ({ rows: LAMPS.flatMap(p => [...world(p), Z0 + high(p) + 3.9, 0, 0, 3, 0]) });
 export const ESSAIS = { turn: TURN, z: Z0, h: 12, ball: [420, 10], reach: 700, long: 330, land: 17.1, face: 114, sink: 0, load: () => import('./essais.js').then(m => m.buildEssais),
-  pad: [MAIN, UPPER].map(P => ({ z: (e, n) => Z0 + under(e * C + n * N, e * N - n * C) - .25, soft: 26, grow: 20, poly: P.map(out) })), clear: [[[-50, -74], [386, -74], [386, 72], [-50, 72]].map(out), [[69, -60], [69, -40], [85, -40], [85, -60]].map(p => out(nw(...p)))] };
+  pad: [MAIN, UPPER].map(P => ({ exact: 1, z: (e, n) => Z0 + under(e * C + n * N, e * N - n * C) - .25, soft: 26, grow: 20, poly: P.map(out) })), clear: [[[-50, -74], [386, -74], [386, 72], [-50, 72]].map(out), [[69, -60], [69, -40], [85, -40], [85, -60]].map(p => out(nw(...p)))] };
 export function farEssais(THREE, { site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), b = (bin, u0, u1, y0, y1, z0, z1, c) => K.put(bin, K.box(u1 - u0, y1 - y0, z1 - z0), { x: (u0 + u1) / 2, y: y0, z: (z0 + z1) / 2, c });
   b('wall', 300, 343, 5, TERRACE, -31, 24, 0xd9c3a6); b('wall', 342, 368, 6, UPPERMOST, -20, 10, 0xd9c3a6); b('water', 321.8, 333.2, 7, TERRACE + .3, -23.2, 18, 0x3f5f45); K.put('water', K.lathe([[0, .5], [4.6, .5], [4.9, 0]], 16), { c: 0x5d8f84 });
