@@ -14,7 +14,7 @@ function set(m) { mode = m; const b = $('b-me'); b.dataset.mode = m; b.setAttrib
 export function startMe(app) {
   a = app; const m = a.map; dot = document.createElement('div'); dot.id = 'me'; dot.hidden = true; dot.innerHTML = '<i></i><b></b>'; $('tags').append(dot);
   m.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  m.addLayer({ id: 'me-ring', type: 'fill', source: 'me', paint: { 'fill-color': '#2f7bff', 'fill-opacity': .16, 'fill-outline-color': '#2f7bff' } });
+  m.addLayer({ id: 'me-ring', type: 'fill', source: 'me', layout: { visibility: 'none' }, paint: { 'fill-color': '#2f7bff', 'fill-opacity': .16, 'fill-outline-color': '#2f7bff' } }, m.getLayer('g-case') ? 'g-case' : undefined);   // off while empty and next to the route lines: every separate group of ground layers draws the whole ground once more (guide.js)
   m.on('dragstart', e => { if (!(e.originalEvent?.touches?.length > 1)) leaveMe(); }); m.on('rotatestart', e => { if (mode === 'turn' && e.originalEvent) set('on'); });
   for (const e of ['touchstart', 'touchend', 'touchcancel']) m.on(e, x => { held = x.originalEvent.touches.length > 0; }); m.on('mousedown', () => { held = true; }); addEventListener('mouseup', () => { held = false; });   // on a slow phone a drag is only announced a frame later, and moving the map before that would end it
   document.addEventListener('visibilitychange', () => { if (mode === 'off') return; if (document.hidden) quiet(); else listen(); });   // no listening in the background
@@ -31,7 +31,7 @@ function listen() {
   quiet(); if (!navigator.geolocation) return stop('none'); seen = performance.now();
   watch = navigator.geolocation.watchPosition(got, e => { if (e.code === 1) stop('denied'); else if (mode === 'wait') stop('none'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
 }
-function stop(why) { quiet(); fix = at = dir = null; ring = ''; stale = false; dot.classList.remove('old'); dot.hidden = true; a.map.getSource('me').setData({ type: 'FeatureCollection', features: [] }); removeEventListener('deviceorientationabsolute', face); removeEventListener('deviceorientation', face); set('off'); say(why ? d(why) : ''); }
+function stop(why) { quiet(); fix = at = dir = null; ring = ''; stale = false; dot.classList.remove('old'); dot.hidden = true; a.map.getSource('me').setData({ type: 'FeatureCollection', features: [] }); a.map.setLayoutProperty('me-ring', 'visibility', 'none'); removeEventListener('deviceorientationabsolute', face); removeEventListener('deviceorientation', face); set('off'); say(why ? d(why) : ''); }
 function got(p) {
   const { longitude: x, latitude: y, accuracy: r, heading: h, speed: v } = p.coords; if (mode === 'off') return;
   if (x < AREA[0] || x > AREA[2] || y < AREA[1] || y > AREA[3]) return stop('outside');
@@ -61,7 +61,7 @@ export function meFrame(now) {
   const dt = clamp((now - prev) / 1000, 0, .1); prev = now; if (!at || !fix || mode === 'off') return; const m = a.map, k = 1 - Math.exp(-dt * 3);
   at = Math.hypot(fix.x - at[0], fix.y - at[1]) > .003 ? [fix.x, fix.y] : [at[0] + (fix.x - at[0]) * k, at[1] + (fix.y - at[1]) * k];
   if (!stale && !asking && now - seen > 45000) { asking = true; navigator.geolocation.getCurrentPosition(p => { asking = false; got(p); }, () => { asking = false; if (mode === 'off' || performance.now() - seen < 45000) return; stale = true; dot.classList.add('old'); say(d('lost')); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); }   // silence can also mean that the visitor stands still: ask before saying that the signal is gone
-  const key = [at[0].toFixed(6), at[1].toFixed(6), Math.round(fix.r)].join(); if (key !== ring) { ring = key; m.getSource('me').setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(...at, clamp(fix.r, 4, 5000))] } }); }
+  const key = [at[0].toFixed(6), at[1].toFixed(6), Math.round(fix.r)].join(); if (key !== ring) { ring = key; m.getSource('me').setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(...at, clamp(fix.r, 4, 5000))] } }); if (m.getLayoutProperty('me-ring', 'visibility') === 'none') m.setLayoutProperty('me-ring', 'visibility', 'visible'); }
   const see = a.city.project(...toLocal(...at), ground(...at) + 1, o); dot.hidden = !see; if (!see) return;
   dot.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px)`; const f = dot.firstChild; f.hidden = dir == null; if (dir != null) f.style.transform = `rotateX(${Math.min(52, m.getPitch()).toFixed(0)}deg) rotateZ(${(dir - m.getBearing()).toFixed(1)}deg)`;
   if (!here() || held || m.isMoving()) return;                                  // never fight with a finger or a flight

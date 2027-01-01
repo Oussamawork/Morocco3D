@@ -88,6 +88,9 @@ NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
 PLOTS = [[(-6.85519, 33.98286), (-6.8539, 33.9838), (-6.85314, 33.98468), (-6.85246, 33.98525), (-6.8517, 33.98559), (-6.85079, 33.98566), (-6.84973, 33.98512), (-6.84871, 33.98449), (-6.84973, 33.98367), (-6.85057, 33.98305), (-6.85091, 33.98254), (-6.85186, 33.98191), (-6.85284, 33.98179), (-6.85519, 33.98179)],     # between the Ibn Sina tower and the two avenues
     [(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
+# Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
+YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
+COURTS = [poly(w) for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and ((w['tags'].get('surface') in ('clay', 'hard', 'acrylic', 'concrete', 'asphalt')) or w['tags'].get('sport') in ('tennis', 'basketball', 'handball', 'volleyball', 'padel'))]
 VAC, SHUT = [], []
 def ragged(l):
     """a plot drawn by hand, its long straight sides bent inwards by up to 18 m, as open ground ends"""
@@ -185,6 +188,9 @@ def square(k_):
         small = unary_union([b for b in B if 40 < b.area < 420]); big = unary_union([b for b in B if b.area >= 420])
         yard = stone.difference(made.buffer(.3)).intersection(VILLAS).intersection(small.buffer(9)).difference(big.buffer(7)).difference(small.buffer(1)).buffer(-.7).buffer(.7)
         yard = unary_union([g for g in flatten(yard) if g.area > 14]); stone = stone.difference(yard); lawn = unary_union([lawn, yard])
+    if sq.intersects(YARDS):
+        court = unary_union([trim(g) for g in COURTS if near_(g) and g.intersects(YARDS)]).difference(unary_union([road, bld, bed, keep])); stone = stone.difference(court); lawn = lawn.difference(court); paths = unary_union([paths, court])
+        open__ = stone.difference(made.buffer(.3)).intersection(YARDS).buffer(-4.5).buffer(3); big = unary_union([g for g in flatten(open__) if g.area > 500 and g.within(YARDS.buffer(-3))]); stone = stone.difference(big); lawn = unary_union([lawn, big])
     alley = unary_union([l.buffer(r, cap_style='round') for l, r, t, w in lanes]); inner = [b for b in B if medina.intersects(b)]
     alley = unary_union([alley, unary_union([alley] + inner).buffer(4.5).buffer(-4.5), walk.intersection(medina)]).difference(bld).difference(flat).difference(lawn).difference(paths).difference(keep).intersection(medina.buffer(6))
     KINDS = [('road', road), ('bed', bed), ('stone', stone), ('lawn', lawn), ('path', paths), ('alley', alley), ('pool', pool), ('earth', earth)]
