@@ -51,7 +51,7 @@ export class Night {
 
   // --- the light maps
   maps() {
-    const rt = (n, mips) => new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: mips, depthBuffer: false });
+    const rt = (n, mips) => new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: mips ? THREE.LinearMipmapNearestFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: mips, depthBuffer: false });
     this.near = rt(this.weak ? 512 : 1024, false); this.wide = rt(1024, true); this.cam = new THREE.Camera(); this.draw = new THREE.Scene();
     this.splat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { box: { value: new THREE.Vector4() }, px: { value: 1024 } },
       vertexShader: `attribute vec4 aim; uniform vec4 box; uniform float px; varying vec4 v; void main(){ float lane=step(1.5,aim.z)*step(aim.z,2.5), big=step(.5,aim.z)*step(aim.z,1.5), wash=step(3.5,aim.z), R=lane>.5?20.:wash>.5?17.:big>.5?48.:36.; vec2 p=position.xy+aim.xy*(lane>.5?.3:1.8); gl_Position=vec4((p-box.xy)/box.z*2.,0.,1.); gl_PointSize=2.*R/box.z*px; v=vec4(aim.w,position.z,lane>.5?.6:wash>.5?.34:big>.5?1.15:.85,R/(lane>.5?4.5:wash>.5?6.:big>.5?9.:7.)); }`,
@@ -66,14 +66,14 @@ export class Night {
 
   // --- light on the ground: a sheet over the land that brightens what is drawn below it
   floor() {
-    const n = this.weak ? 90 : 150, P = new Float32Array(n * n * 3), I = []; this.span = Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * 2 - 1; return Math.sinh(t * 4.2) / Math.sinh(4.2) * 9000; });
+    const phone = this.c.q.lod < 1, n = phone ? 100 : 150, P = new Float32Array(n * n * 3), I = []; this.span = Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * 2 - 1; return Math.sinh(t * 4.2) / Math.sinh(4.2) * 9000; });
     for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; I.push(a, a + 1, a + n, a + n, a + 1, a + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I);
     const mk = (dst, out) => new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: dst, blendDst: THREE.OneFactor,
       vertexShader: LIGHT + 'varying vec3 w; void main(){ w=position; vec3 p=w; p+=normalize(eye-p)*min(4.,.02*length(eye-p)+.5); gl_Position=projectionMatrix*vec4(p,1.); }',
       fragmentShader: LIGHT + `varying vec3 w; void main(){ vec3 e=street(w,vec3(0.,0.,1.))*exp(-pow(length(w-eye)/far,1.6)); ${out} gl_FragColor=vec4(e,1.); }` });
     // the first pass shows more of the photo, the second adds light, because the photo is nearly black in places
-    const passes = [mk(THREE.DstColorFactor, 'e/=1.+.35*max(e.r,max(e.g,e.b));'), mk(THREE.OneFactor, 'e=(e-.05)*.42/(1.+.7*max(e.r,max(e.g,e.b)));')];
+    const passes = [mk(THREE.DstColorFactor, 'e/=1.+.35*max(e.r,max(e.g,e.b));'), mk(THREE.OneFactor, `e=(e-.05)*${phone ? '.58' : '.42'}/(1.+.7*max(e.r,max(e.g,e.b)));`)].slice(phone ? 1 : 0);   // phones draw only the second one, stronger
     this.sheet = passes.map((m, i) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -.45 + i * .01; o.visible = false; this.c.scene.add(o); return o; });
   }
   drape(cx, cy) { const s = this.span, n = s.length, a = this.sheet[0].geometry.attributes.position, p = a.array; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = ground(...toLngLat(x, y)) + .5; } a.needsUpdate = true; }
@@ -88,7 +88,7 @@ export class Night {
     this.glow = new THREE.Points(new THREE.BufferGeometry(), m); this.glow.frustumCulled = false; this.c.scene.add(this.glow);
   }
 
-  // the posts near the visitor: a pole at the kerb with an arm over the road; in lanes a lantern on a thin one
+  // the posts near the visitor: a pole at the kerb with an arm over the road; in lanes a low lantern on a thinner pole
   poles() {
     const P = [], K = [], box = (x0, x1, y, z0, z1, k) => { const g = new THREE.BoxGeometry(x1 - x0, y, z1 - z0).toNonIndexed(), a = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < a.count; i++) { P.push(a.getX(i) + (x0 + x1) / 2, a.getY(i), a.getZ(i) + (z0 + z1) / 2); K.push(n.getX(i), n.getY(i), n.getZ(i), k); } };
     box(-.09, .09, .18, 0, 1, 0); box(0, 1.5, .1, 0, .1, 1); box(1.4, 2.2, .3, -.02, .12, 2);
@@ -112,7 +112,8 @@ export class Night {
     const [mx, my] = c.middle(), d = Math.hypot(mx - e.x, my - e.y) || 1, k = Math.min(1, 750 / d), x = e.x + (mx - e.x) * k, y = e.y + (my - e.y) * k;
     if (this.dirty || !this.at || Math.hypot(x - this.at[0], y - this.at[1]) > 260) {
       const px = 2600 / this.near.width, X = Math.round(x / px) * px, Y = Math.round(y / px) * px; c.r.resetState();
-      if (this.dirty) U.lampW.value.copy(this.bake(this.wide, 0, 0, 16000)); U.lampN.value.copy(this.bake(this.near, X, Y, 2600)); U.lampNear.value = this.near.texture; U.lampWide.value = this.wide.texture;
+      if (this.dirty) U.lampW.value.copy(this.bake(this.wide, 0, 0, 16000)).setW(c.q.lod < 1 ? 300 : 1100);   // w: how far from the eye walls still tell their lit side from the dark one
+      U.lampN.value.copy(this.bake(this.near, X, Y, 2600)); U.lampNear.value = this.near.texture; U.lampWide.value = this.wide.texture;
       this.dirty = false; this.at = [X, Y]; this.drape(X, Y);
     }
   }

@@ -19,8 +19,8 @@ export const LIGHT = `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far
   // night.js draws the lamps into those maps: their light at a point in the world, on a surface that faces n. Nothing by day.
   vec3 street(vec3 w,vec3 n){ if(night<.05||lampW.w<.5) return vec3(0.);
     float side=1.-abs(n.z); vec3 a=lamps(w.xy+n.xy*2.5); float s=a.r+a.g, z=w.z-a.b*100./max(s,.004), v=z<0.?1.:1./(1.+z*z*.06);
-    if(side>.5&&length(w-eye)>1100.) v*=.75; else if(side>.5){ vec3 b=lamps(w.xy-n.xy*5.); float t=b.r+b.g; v*=clamp(.42+1.7*(s-t)/(s+t+.02),.06,1.15); } else v*=n.z<0.?.3:1.;
-    vec2 g=textureLod(lampWide,(w.xy-lampW.xy)*lampW.z+.5,3.5).rg; vec3 glow=vec3(.050,.055,.066)+vec3(.62,.46,.30)*min(.27,(g.r+g.g)*.9);
+    if(side>.5&&length(w-eye)>lampW.w) v*=.75; else if(side>.5){ vec3 b=lamps(w.xy-n.xy*5.); float t=b.r+b.g; v*=clamp(.42+1.7*(s-t)/(s+t+.02),.06,1.15); } else v*=n.z<0.?.3:1.;
+    vec2 g=textureLod(lampWide,(w.xy-lampW.xy)*lampW.z+.5,4.).rg; vec3 glow=vec3(.050,.055,.066)+vec3(.62,.46,.30)*min(.27,(g.r+g.g)*.9);
     return ((a.r*vec3(1.,.63,.32)+a.g*vec3(1.,.83,.61))*v*1.5+glow*(.65+.35*n.z))*smoothstep(.3,.75,night); }
   // one window after dark: dark rooms, lamps of different warmth, a few television sets; shops close in the evening
   vec3 windowlight(float room,float flr,float seed,float kind,bool shop){ seed=floor(seed*255.+.5)/255.; float r=h3(vec3(room*3.+1.,flr*5.+2.,seed*131.)), q=h3(vec3(room*7.+3.,flr*11.+5.,seed*57.)), home=.45+1.1*h1(seed*613.); if(shop) return step(1.-shops*(.25+.75*h1(seed*19.)),h1(room*3.+seed*71.))*mix(vec3(1.,.74,.44),vec3(.86,.90,.90),step(.7,h1(room*5.+seed*37.)))*night*(.42+.42*q);
