@@ -11,9 +11,11 @@ function picture() {
   const d = g.getImageData(0, 0, SIZE, SIZE).data, o = new Uint8Array(SIZE * SIZE); for (let i = 0; i < o.length; i++) o[i] = d[i * 4 + 3];
   const t = new THREE.DataTexture(o, SIZE, SIZE, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-export const QUIET = { town: { value: picture() }, still: { value: new THREE.Color() } };
-export const quiet = `uniform sampler2D town; uniform vec3 still;
-  vec3 quiet(vec3 c,vec2 p){ float k=1.-textureLod(town,(p-vec2(${MID[0]}.,${MID[1]}.))/${SPAN}.+.5,0.).r; return k<.01?c:mix(c,still*(.70+.34*min(1.,dot(c,vec3(.3,.55,.15)))),k*.9); }`;
+// 0 for a square that lies wholly in the city, so that its houses skip the look at the picture
+export const rim = (x, y, r) => [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => inTown(x + a, y + b)) && !P.some(p => Math.abs(p[0] - x) < r && Math.abs(p[1] - y) < r) ? 0 : 1;
+export const QUIET = { afield: { value: 1 }, town: { value: picture() }, still: { value: new THREE.Color() } };
+export const quiet = `uniform sampler2D town; uniform vec3 still; uniform float afield;
+  vec3 quiet(vec3 c,vec2 p){ if(afield<.5) return c; float k=1.-textureLod(town,(p-vec2(${MID[0]}.,${MID[1]}.))/${SPAN}.+.5,0.).r; return k<.01?c:mix(c,still*(.70+.34*min(1.,dot(c,vec3(.3,.55,.15)))),k*.9); }`;
 
 // roads for cars and lamps: only the parts inside, cut where they cross the border
 export function clip(roads) {
@@ -36,7 +38,7 @@ const geo = (type, coordinates) => ({ type: 'geojson', data: { type: 'Feature', 
 export const SOURCES = { 'out-land': { ...geo('MultiPolygon', LAND), tolerance: .2 }, 'out-edge': geo('LineString', EDGE) };
 export const OVER = [
   { id: 'out-land', type: 'fill', source: 'out-land', paint: { 'fill-color': '#6c7466', 'fill-antialias': false, 'fill-opacity': .9 } },
-  { id: 'out-edge', type: 'line', source: 'out-edge', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .4, 15.5, 0] } },
+  { id: 'out-edge', type: 'line', source: 'out-edge', maxzoom: 15.5, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .4, 15.5, 0] } },
 ];
 const IN = ['within', { type: 'Polygon', coordinates: [[...TOWN, TOWN[0]]] }];
 export const town = (a, b) => ['case', IN, a, b];                       // one value in the city, another outside

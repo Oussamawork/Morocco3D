@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { tileData, tileBitmap, hasTile, grab } from './packs.js';
 import { ORIGIN, SHRINK, clamp } from './geo.js';
-import { QUIET, quiet } from './outside.js';
+import { QUIET, quiet, rim } from './outside.js';
 
 const GRID = 4, Z = 14, WORLD = 6378137 * Math.PI * 2, SIDE = WORLD / 2 ** Z * SHRINK;
 const mx = ORIGIN[0] / 360 + .5, my = (1 - Math.asinh(Math.tan(ORIGIN[1] * Math.PI / 180)) / Math.PI) / 2;
@@ -163,7 +163,7 @@ export class City {
   constructor(quality) {
     this.q = quality; this.root = new THREE.Group(); this.tiles = new Map(); this.busy = 0; this.visible = true; this.shadows = true;
     const m = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: {}, ...o });
-    this.mats = o => { const uni = { ...U, org: { value: new THREE.Vector2(...o) }, side: { value: SIDE }, photo: { value: null }, has: { value: 0 } }; return { wall: m(WALLV, WALLF, { uniforms: uni, side: THREE.DoubleSide, ...MARK(0) }), roof: m(ROOFV, ROOFF, { uniforms: uni, ...MARK(64) }), sw: m(SHW, SHF, { uniforms: uni, ...sten }), sr: m(SHR, SHF, { uniforms: uni, ...sten }), uni }; };
+    this.mats = o => { const uni = { ...U, org: { value: new THREE.Vector2(...o) }, afield: { value: rim(...o, SIDE / 2) }, side: { value: SIDE }, photo: { value: null }, has: { value: 0 } }; return { wall: m(WALLV, WALLF, { uniforms: uni, side: THREE.DoubleSide, ...MARK(0) }), roof: m(ROOFV, ROOFF, { uniforms: uni, ...MARK(64) }), sw: m(SHW, SHF, { uniforms: uni, ...sten }), sr: m(SHR, SHF, { uniforms: uni, ...sten }), uni }; };
   }
   // which tiles are wanted, nearest first
   update(eye, frustum) {
