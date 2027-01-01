@@ -80,7 +80,7 @@ function frame(now) {
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
-    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
+    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.wind = (wx.wind_speed_10m ?? 14) / 3.6; state.windDir = wx.wind_direction_10m ?? 320; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
     state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
@@ -154,7 +154,7 @@ function onClick(e) {
   if (hits.length) { const v = hits.sort((a, b) => a[0] - b[0])[0][1]; select(v); return uncover(v.kind === 'mark' ? LANDMARKS.find(l => l.id === v.id).at : (q => toLngLat(q.x, q.y))(tramStops.find(q => q.n === v.id))); }
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
-const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
+const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.aim || l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
 function select(s) { if (s) guide?.close(); if (s?.kind === 'flight') getAir(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
@@ -235,7 +235,9 @@ let toastT;
 function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
 // On a phone the open card covers the lower part: aim for the part of the map above it. The card grows once the nearest stops are known.
 const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 115 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
-const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
+// The ground's height is often still loading when a flight lands, which leaves the place too low or too high in the picture: bring it in once the height is known, unless someone has moved on.
+const settle = () => { const was = () => [map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6), map.getZoom().toFixed(3), map.getPitch().toFixed(1)].join(), at = was(); const t0 = performance.now(); let t = t0; const i = setInterval(() => { const now = performance.now(), k = 1 - Math.exp((t - now) / 200); t = now; if (now - t0 > 15000 || map.isMoving() || following || app.walking || was() !== at) return clearInterval(i); const z = map.queryTerrainElevation(map.getCenter()), d = z == null ? 0 : z - map.getCenterElevation(); if (Math.abs(d) > .3) map.setCenterElevation(map.getCenterElevation() + d * (calm ? 1 : k)); }, 50); };
+const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.once('moveend', settle); map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
   tally('scene', k); if (tab && k.startsWith('tour')) openTab(tab); if (k.startsWith('tour')) { select(null); return startTour(k.slice(4)); } guide?.close();
@@ -270,7 +272,7 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const n of [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []]) if (score(n) >= 0) { out.push([score(n) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
+  for (const l of LANDMARKS) for (const n of [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []]) if (score(n) >= 0) { out.push([score(n) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.aim || l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
   for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || (b[4] || 0) - (a[4] || 0) || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
