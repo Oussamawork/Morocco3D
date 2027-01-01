@@ -82,3 +82,5 @@
 @media(max-width:820px){[data-look=marble] #now:not(.open){color:#fff}}
 [dir=rtl][data-look] #now:not(.open) h2{text-align:left}
 [data-look] #top:focus-within{z-index:9}[data-look] .g-f input{border-bottom:1px solid var(--soft)!important;border-radius:0!important;padding:0 2px;background:none;color:var(--ink)}
+/* Fustat's joined pairs turn "ابحث" into something that reads as another word */
+[data-look=kasbah] *{font-variant-ligatures:no-common-ligatures no-contextual}
