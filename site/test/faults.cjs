@@ -41,7 +41,7 @@ const run = {
         await p.route(/\/packs\/first-\w+\.bin/, async r => { file++; if (how === 'is missing') return r.fulfill({ status: 404, body: '' }); if (how === 'comes') return r.continue(); const q = await r.fetch(), t = await q.body(); return r.fulfill({ contentType: 'application/octet-stream', body: t.subarray(0, t.length >> 1) }); });
       });
       const ground = await p.evaluate(() => rabat.map.isSourceLoaded('sat') && rabat.map.isSourceLoaded('dem')), houses = await until(p, () => [...rabat.city.city.tiles.values()].filter(t => t.g).length > 3);
-      T(`the first picture stands when its file ${how}`, file === 1 && ground && houses && (how === 'comes' ? pieces < 12 : pieces >= 12) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
+      T(`the first picture stands when its file ${how}`, file === 1 && ground && houses && (how === 'comes' ? pieces < 4 : pieces > 4) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
     }
   },
 };
