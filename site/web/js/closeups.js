@@ -156,7 +156,7 @@ function joinLamps(g) {
     const m = new THREE.Mesh(new THREE.BufferGeometry(), s[0].material); m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); m.name = 'lamp'; m.userData = s[0].userData; s[0].parent.add(m); for (const o of s) { o.removeFromParent(); o.geometry.dispose(); } }
 }
 // places whose detailed version also changes trees or paths when it is built: once is enough, so they stay
-const ONCE = new Set(['zoo', 'telecom', 'beach', 'plagesale']);
+const ONCE = new Set(['zoo', 'telecom', 'nouzhat', 'beach', 'plagesale']);
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
