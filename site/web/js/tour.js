@@ -31,7 +31,7 @@ const STOPS = {
       en: 'Inside are lanes in blue and white, and a mosque founded in 1150. After 1609, refugees from Spain made the river mouth their own small state, the Republic of Salé. The Andalusian Garden is younger: it was laid out from 1915 to 1918.',
       fr: "À l'intérieur, des ruelles bleues et blanches et une mosquée fondée en 1150. Après 1609, des réfugiés venus d'Espagne firent de l'embouchure un petit État, la république de Salé. Le jardin andalou est plus récent : il a été créé de 1915 à 1918.",
       ar: 'في الداخل أزقة زرقاء وبيضاء ومسجد أسس سنة 1150. وبعد 1609 أقام لاجئون من إسبانيا عند المصب دولة صغيرة هي جمهورية سلا. أما الحديقة الأندلسية فأحدث، إذ أنشئت بين 1915 و1918.' },
-    { p: 'chellah', at: [-6.8222, 34.0062], z: 17.2, pitch: 56, b: 165, src: [wiki('Chellah'), 'https://telquel.ma/instant-t/2024/05/21/rabat-le-chellah-rouvre-apres-trois-ans-de-travaux_1873230/'],
+    { p: 'chellah', at: [-6.8224, 34.0068], z: 17.3, pitch: 56, b: 82, src: [wiki('Chellah'), 'https://telquel.ma/instant-t/2024/05/21/rabat-le-chellah-rouvre-apres-trois-ans-de-travaux_1873230/'],
       en: 'First came the Roman town of Sala Colonia. From 1284 the Marinid sultans buried their dead here, and the gate was finished in 1339. Storks nest on the ruined minaret. After three years of works, Chellah reopened in 2024.',
       fr: "Ici se trouvait d'abord la ville romaine de Sala Colonia. À partir de 1284, les sultans mérinides y enterrèrent leurs morts ; la porte fut achevée en 1339. Des cigognes nichent sur le minaret en ruine. Après trois ans de travaux, le Chellah a rouvert en 2024.",
       ar: 'كانت هنا أولا مدينة سلا كولونيا الرومانية. ومنذ 1284 دفن فيها المرينيون موتاهم، واكتمل الباب سنة 1339. وتعشش اللقالق فوق المئذنة المتهدمة. وبعد ثلاث سنوات من الأشغال أعيد فتح شالة سنة 2024.' },
@@ -80,11 +80,11 @@ export function close() { if (!id) return; step++; clearTimeout(timer); hush(); 
 export function text() { if (id) { hush(); draw(); if (playing && shown) dwell(step); } }   // the language changed
 
 const S = () => STOPS[id][i], words = () => S()[getLang()] || S().en, wait = ms => new Promise(r => setTimeout(r, ms));
-async function go(k = i) {
-  const me = ++step; clearTimeout(timer); hush(); i = k; shown = false; ended = false; playing = true; draw();
-  const s = S(), small = innerWidth < 821, top = small ? 110 : 60, low = small ? box.getBoundingClientRect().top || innerHeight * .55 : $('time').getBoundingClientRect().top;
+async function go(k = i, run = true) {
+  const me = ++step; clearTimeout(timer); hush(); i = k; shown = false; ended = false; playing = run; draw();
+  const s = S(), small = innerWidth < 821, side = small ? 0 : (box.offsetWidth + 14) / 2 * (document.dir === 'rtl' ? 1 : -1), top = small ? 110 : 60, low = small ? box.getBoundingClientRect().top || innerHeight * .55 : $('time').getBoundingClientRect().top;
   a.stop(); const land = new Promise(r => { a.map.once('moveend', r); setTimeout(r, 9000); });
-  a.map.flyTo({ center: s.at, offset: [0, (top + low) / 2 + (low - top) * .08 - innerHeight / 2], zoom: s.z - (small ? .6 : 0), pitch: s.pitch, bearing: s.b, duration: a.calm ? 0 : 4500, curve: 1.2, essential: true });
+  a.map.flyTo({ center: s.at, offset: [side, (top + low) / 2 + (low - top) * .08 - innerHeight / 2], zoom: s.z - (small ? .6 : 0), pitch: s.pitch, bearing: s.b, duration: a.calm ? 0 : 4500, curve: 1.2, essential: true });
   await land; if (me !== step) return;                                 // stopped, skipped or paused on the way
   for (let t = performance.now() + 12000, still = 0; performance.now() < t && still < 3;) { await wait(250); if (me !== step) return; still = net.pending || !a.map.areTilesLoaded() ? 0 : still + 1; }   // tell about a place once it is there
   shown = true; draw(); if (playing) { a.spin(.012); dwell(me); }
@@ -94,7 +94,7 @@ function dwell(me) {
   if (aloud && voice()) speak(() => { timer = setTimeout(on, 1500); }, read * 2.5); else timer = setTimeout(on, read);
 }
 function pause() { playing = false; clearTimeout(timer); hush(); a.spin(0); a.map.stop(); if (!shown) { step++; shown = true; } draw(); }
-function resume() { if (ended) return go(0); playing = true; step++; draw(); a.spin(.012); dwell(step); }
+function resume() { if (ended) return go(0); playing = true; if (!shown) return draw(); step++; draw(); a.spin(.012); dwell(step); }
 
 // Reading aloud uses only voices that are on the device, so that nothing is sent to a speech service.
 const voice = () => 'speechSynthesis' in window ? speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(getLang())) : null;
@@ -109,6 +109,6 @@ function draw() {
   box.hidden = false; box.innerHTML = `<button class="x" data-a="close" aria-label="${w('close')}" title="${w('close')}">×</button><p class="t-n">${tx(SCENES['tour' + id])[0]} · ${w('of', { i: i + 1, n })}</p><h2>${tx(PLACES[s.p])[0]}</h2>`
     + (shown ? '' : `<p class="t-w">${w('wait')}</p>`) + `<div${shown ? '' : ' class="t-h"'}><p>${words()}</p><p class="t-s">${w(s.src.length > 1 ? 'srcs' : 'src')}: ${s.src.map(u => `<a href="${u}" target="_blank" rel="noopener">${/wikipedia/.test(u) ? 'Wikipedia' : new URL(u).hostname.replace('www.', '')}</a>`).join(', ')}</p></div>` + (ended ? `<p class="t-e">${w('end')}</p>` : '')
     + `<div class="t-c">${b('prev', w('prev'), rtl ? 'next' : 'prev', !i)}${b('play', w(playing ? 'pause' : ended ? 'again' : 'play'), playing ? 'pause' : 'play')}${b('next', w('next'), rtl ? 'prev' : 'next', i === n - 1)}${voice() ? b('hear', w(aloud ? 'quiet' : 'hear'), aloud ? 'quiet' : 'hear') : ''}<button class="t-g" data-a="way">${w('way')}</button></div>`;
-  const act = { close, prev: () => go(i - 1), next: () => go(i + 1), play: () => playing ? pause() : resume(), hear: () => { aloud = !aloud; hush(); if (aloud && shown && !playing) { speak(() => {}, 9e4); } else if (playing && shown) dwell(step); draw(); }, way: () => { const p = s.p; close(); a.route(p); } };
+  const act = { close, prev: () => go(i - 1, playing), next: () => go(i + 1, playing), play: () => playing ? pause() : resume(), hear: () => { aloud = !aloud; hush(); if (aloud && shown && !playing) { speak(() => {}, 9e4); } else if (playing && shown) dwell(step); draw(); }, way: () => { const p = s.p; close(); a.route(p); } };
   for (const e of box.querySelectorAll('[data-a]')) e.onclick = act[e.dataset.a]; if (old) box.querySelector(`[data-a="${old}"]:not([disabled])`)?.focus();
 }
