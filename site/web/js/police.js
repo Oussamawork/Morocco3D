@@ -9,25 +9,14 @@ import { BLOCKS, LOW, LAMPS, SHIFT, WALL, ground, lit, world, POLICE } from './p
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
 import { edge, skins as around } from './police-edge.js';
-import { SHIELD, fountain, jet, skins as gateSkins } from './police-gate.js';
+import { fountain, jet, skins as gateSkins } from './police-gate.js';
+import { emblem, pentagram } from './officers.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const WHITE = 0xf5f3ee, STONE = 0xffffff, GREY = 0x858990, DARK = 0x1b202a, F = 4.05;
 // some windows lit at night, each bay of each floor for itself
 const LIT = (share, k) => `vec3(1.,.47,.18)*${k}*step(${(1 - share).toFixed(2)},fract(sin(dot(floor(vec2((vLoc.x+vLoc.z)/3.1+.02,vLoc.y/4.05)),vec2(12.99,78.23)))*43758.55))`;
 const GLOW = { stone: 'vec3(1.,.74,.4)*(.16+.75*exp(-y/7.)+.7*exp(-max(y-22.6,0.)/2.)*step(22.6,y))', white: 'vec3(1.,.85,.62)*(.13+.35*exp(-y/8.))', grey: 'vec3(1.,.85,.65)*.14', win: LIT(.42, '13.'), curtain: `vec3(.75,.85,1.)*.33+${LIT(.3, '4.')}`, flag: 'vec3(2.6)', sign: 'vec3(1.,.93,.78)*1.1', soft: 'vec3(1.,.86,.62)*.5', lattice: 'vec3(1.,.9,.7)*(.4+.4*exp(-y/12.))' };
-
-const starPath = (g, x, y, r, in_ = .382) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, k = i % 2 ? r * in_ : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k, y + Math.sin(a) * k); } g.closePath(); };
-const pentagram = (g, x, y, r, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * PI * 4 / 5; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.stroke(); };
-// the emblem as a picture, for the smaller signs
-function emblem(g, w, h, crown = true) {   // centre of the shield at 62 % of the height
-  const u = w * .47, X = x => w / 2 + x * u, Y = y => h * .6 - y * u, trace = k => { g.beginPath(); SHIELD.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x * k), Y(y * k))); g.closePath(); };
-  trace(1); g.fillStyle = '#b79a62'; g.fill(); trace(.93); g.fillStyle = '#e0c68e'; g.fill(); trace(.83); g.fillStyle = '#b5202b'; g.fill();
-  g.save(); trace(.83); g.clip(); g.fillStyle = '#1c6b43'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s), Y(.9)); g.lineTo(X(s * .72), Y(.9)); g.quadraticCurveTo(X(s * .6), Y(-.3), X(s * .05), Y(-1.2)); g.lineTo(X(s), Y(-1.3)); g.closePath(); g.fill(); }
-  g.fillStyle = '#e5cf9c'; g.strokeStyle = '#e5cf9c'; g.lineWidth = u * .03; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * .04), Y(-1)); g.quadraticCurveTo(X(s * .56), Y(-.5), X(s * .62), Y(.5)); g.stroke(); for (let i = 0; i < 8; i++) { const t = i / 8, x = s * (.16 + .46 * Math.sin(t * PI / 2)), y = -.86 + 1.4 * t; for (const d of [-1, 1]) { g.save(); g.translate(X(x + d * .07), Y(y + .06)); g.rotate(s * .2 + d * .55); g.beginPath(); g.ellipse(0, 0, u * .04, u * .11, 0, 0, 7); g.fill(); g.restore(); } } }
-  g.restore(); pentagram(g, X(0), Y(.24), u * .36, u * .1, '#e5cf9c'); pentagram(g, X(0), Y(.24), u * .345, u * .05, '#1c6b43'); g.fillStyle = '#e5cf9c'; g.font = `700 ${u * .36}px "Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif`; g.textAlign = 'center'; g.fillText('ش', X(0), Y(-.42));
-  if (!crown) return; const cy = Y(.94); g.fillStyle = '#a81c26'; g.beginPath(); g.ellipse(X(0), cy, u * .4, u * .3, 0, PI, 0); g.fill(); g.fillStyle = '#d3b573'; g.fillRect(X(-.4), cy - u * .03, u * .8, u * .16); for (let i = 0; i < 5; i++) { const a = PI * (i + .5) / 5; for (let j = 1; j < 5; j++) { const k = j / 4; g.beginPath(); g.arc(X(0) - Math.cos(a) * u * .42 * Math.sqrt(1 - (k * .8) ** 2) * 1, cy - Math.sin(k * 1.3) * u * .32, u * .045, 0, 7); g.fill(); } } starPath(g, X(0), cy - u * .4, u * .12); g.fill();
-}
 
 // the ground around the site must be known before the wall and the streets can lie on it
 export async function ready() { const P = [[-230, -520], [-230, 320], [260, 320], [260, -520]].map(world), X = P.map(p => p[0]), Y = P.map(p => p[1]), ok = await readEarth(level, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)); return (T, o) => buildPolice(T, { ...o, up: ok ? (x, v) => earth(...world([x, v])) - POLICE.z : () => -.1 }); }
@@ -149,10 +138,8 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
 
   const bright = k => new THREE.Color(k, k, k);   // the front faces north and lies in shade most of the day
   const pic = (map, glow, o = {}) => S.mat({ vertexColors: false, map, side: two, roughness: .6, ...o }, glow), cut = { alphaTest: .35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
-  const A = around(THREE, emblem), lay = (map, order, glow) => S.mat({ map, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order * 4 }, glow), POOL = '+pools(vLoc+vec3(0.,0.,70.))';
-  const G = gateSkins(THREE), skins = {
-    bricks: [S.mat({ map: G.bricks, roughness: .9 }, 'vec3(1.,.74,.5)*(.3+.9*exp(-y/3.))'), 1], clad: [S.mat({ map: G.clad, roughness: .35 }, 'vec3(1.,.9,.75)*(.28+.35*exp(-y/5.))'), 1], mosaic: [pic(G.mosaic, 'vec3(.75)')], pane: [pic(G.pane, 'vec3(1.,.85,.6)*1.1', { roughness: .1, metalness: .2 })], leaves: [pic(G.leaves, 'vec3(.8)', { alphaTest: .5 })], steel: [S.mat({ roughness: .3, metalness: .4 }, GLOW.soft)],
-    bronze: [S.mat({ roughness: .38, metalness: .35, side: two }, 'vec3(1.,.88,.7)*.75'), 1], field: [pic(G.field, 'vec3(.9)')], blacktile: [S.mat({ map: G.black, roughness: .2, metalness: .15 }, 'vec3(.5)'), 1], rimtile: [S.mat({ map: G.rim, roughness: .3 }, GLOW.soft)], livery2: [pic(A.livery2, 'vec3(.3)', cut)],
+import { fountain, jet, skins as gateSkins } from './police-gate.js';
+import { emblem, pentagram } from './officers.js';
     oLawn: [lit(lay(turf, 1, 'vec3(1.,.9,.7)*.04' + POOL + '*.45'))], oPave: [lit(lay(A.flags, 2, 'vec3(1.,.9,.7)*.08' + POOL))], oRoad: [lit(lay(A.asphalt, 3, 'vec3(1.,.88,.7)*.06' + POOL))], oGreen: [lit(lay(turf, 4, 'vec3(1.,.9,.7)*.05' + POOL + '*.45'))], mark: [lit(S.mat({ vertexColors: false, color: 0xe9e7e0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }, 'vec3(.1)' + POOL))], bands: [lit(lay(A.bands, 4, 'vec3(1.,.85,.62)*.1' + POOL + '*.6'))],
     oEarth: [lit(lay(turf, 1, 'vec3(1.,.9,.7)*.03' + POOL + '*.45'))], rim: [lit(lay(null, 7, 'vec3(.08)' + POOL + '*.6'))], kerb: [lit(lay(A.kerb, 7, 'vec3(.1)' + POOL))], rail: [S.mat({ vertexColors: false, color: 0x1d2126, roughness: .5 }, 'vec3(.3)'), 1], pickets: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.3')], palings: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.25')], hedge: [S.mat({ map: A.leaves }, 'vec3(1.,.85,.5)*.12'), 1], spray: [S.mat({ map: spray, alphaTest: .4, side: two }, 'vec3(1.,.8,.5)*.15')],
     carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [pic(A.livery, 'vec3(.3)', cut)], hood: [pic(A.hood, 'vec3(.3)', cut)], figure: [S.mat({ roughness: .8 }, 'vec3(1.,.85,.6)*.35'), 1],

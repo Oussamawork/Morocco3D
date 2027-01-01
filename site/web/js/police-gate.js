@@ -1,12 +1,10 @@
 // The entrance at the street corner and the emblem fountain of the police headquarters, read from the Le360 film of the opening (May 2026).
 // Sizes are measured against the people in the film. Cameras and equipment are left out on purpose.
 import { canvas } from './hassan.js';
+import { SHIELD } from './officers.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const WHITE = 0xf7f7f6, BROWN = 0x8a3f2c, GOLD = 0xbfa67f, LEAF = 0xd6cbb6;
-// half the outline of the shield, from the tip up the side to the flared corner and along the hollow top; in units of half its width
-export const HALF = [[0, -1.38], [.2, -1.22], [.44, -.92], [.66, -.52], [.82, -.08], [.91, .34], [.94, .7], [1, 1], [.76, .87], [.5, .78], [.25, .73], [0, .72]];
-export const SHIELD = [...HALF, ...HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
 
 // the emblem as a solid body: u = half its width, D = its depth; it faces +z before it is turned by ry
 export function shield(THREE, K, { x, y, z, ry = 0 }, u, D, back = false, fine = true) {
