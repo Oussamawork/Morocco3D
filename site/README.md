@@ -131,6 +131,8 @@ The first view: `build/preload.mjs` (called by `build/dist.sh`) writes a list of
 
 ## Publishing
 
+The full steps, the checks and the scripts are in `publish/PUBLISHING.md`. In short:
+
 1. `bash build/dist.sh dist/web` on a fresh copy of `web` and `server`, run the checks, then `node build/bundle.mjs`: it packs what changed into `live/release.txt`. Commit and push.
 2. The publishing step reads that file at the pushed commit, checks its fingerprint and every file's fingerprint, uploads the assets and then the Worker (bindings: ASSETS, BUILD, COUNTS; the two secrets are kept).
 3. `node build/bundle.mjs --done` and commit, so that the next release starts from what is live.
