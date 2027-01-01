@@ -280,11 +280,11 @@ const lay = (THREE, S, site) => (o, f, soft) => {
   m.onBeforeCompile = (p, r) => { before.call(m, p, r); p.uniforms.stand = site.eye; p.vertexShader = 'uniform vec3 stand;\n' + p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = modelMatrix * vec4(transformed, 1.); vec3 d = stand - q.xyz; q.xyz += normalize(d) * min(9., .02 * length(d) + .6); gl_Position = projectionMatrix * viewMatrix * q; }'); }; m.customProgramCacheKey = () => key + 'lay'; return m;
 };
 
-export function buildChellah(THREE, { near = true, site = null } = {}) {
+export function* buildChellah(THREE, { near = true, site = null } = {}) {
   const all = new THREE.Group(), parts = [], part = (e, n, y, ry, draw) => { const S = stage(THREE, site); S.lay = lay(THREE, S, site); draw(kit(THREE), S); S.g.position.set(e, y, -n); S.g.rotation.y = ry; S.g.traverse(o => { if (o.userData.cast) o.userData.base = y; }); S.g.updateMatrix(); all.add(S.g); parts.push(S); };
   const tex = { earth: pise(THREE), stone: ashlar(THREE, [200, 166, 131], 36, 12, .16), brick: ashlar(THREE, [204, 150, 111], 44, 13, .2), carved: carved(THREE), blocks: ashlar(THREE, [198, 177, 150], 13, 7, .42) }, facing = a => Math.atan2(Math.sin(a * Math.PI / 180), -Math.cos(a * Math.PI / 180));
-  part(0, 0, 0, 0, (K, S) => walls(THREE, K, S, near, tex.earth)); part(...GATE.at, 54.6, facing(GATE.face), (K, S) => gate(THREE, K, S, near, tex));
-  part(0, 0, 0, 0, (K, S) => town(THREE, K, S, near, tex)); part(0, 0, 0, 0, (K, S) => land(THREE, K, S, near)); part(0, 0, 0, 0, (K, S) => garden(THREE, K, S, near));
-  part(118, 79.5, 27.2, .858, (K, S) => sanctuary(THREE, K, S, near, tex));
+  yield; part(0, 0, 0, 0, (K, S) => walls(THREE, K, S, near, tex.earth)); yield; part(...GATE.at, 54.6, facing(GATE.face), (K, S) => gate(THREE, K, S, near, tex));
+  yield; part(0, 0, 0, 0, (K, S) => town(THREE, K, S, near, tex)); yield; part(0, 0, 0, 0, (K, S) => land(THREE, K, S, near)); yield; part(0, 0, 0, 0, (K, S) => garden(THREE, K, S, near));
+  yield; part(118, 79.5, 27.2, .858, (K, S) => sanctuary(THREE, K, S, near, tex));
   const update = o => { for (const p of parts) p.update(o); }; update({}); return { group: all, update };
 }

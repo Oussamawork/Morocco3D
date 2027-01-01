@@ -7,9 +7,9 @@ import { TOWN } from './outline.js';
 
 const SIZE = 128, SPAN = 80000, REACH = 7000, GONE = 14, FULL = 12.5;   // the picture of distances is 80 km wide; the shade is complete 7 km from the city
 function distances() {
-  const P = TOWN.map(p => toLocal(...p)), o = new Uint8Array(SIZE * SIZE);
+  const P = TOWN.map(p => toLocal(...p)), o = new Uint8Array(SIZE * SIZE).fill(255), xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs) - REACH, x1 = Math.max(...xs) + REACH, y0 = Math.min(...ys) - REACH, y1 = Math.max(...ys) + REACH;
   for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) {
-    const x = ((i + .5) / SIZE - .5) * SPAN, y = ((j + .5) / SIZE - .5) * SPAN; let d = 1e12, c = false;
+    const x = ((i + .5) / SIZE - .5) * SPAN, y = ((j + .5) / SIZE - .5) * SPAN; if (x < x0 || x > x1 || y < y0 || y > y1) continue; let d = 1e12, c = false;   // most of the picture is farther away than that
     for (let k = 0, l = P.length - 1; k < P.length; l = k++) { const [u, v] = P[l], [s, w] = P[k], q = s - u, r = w - v, f = Math.max(0, Math.min(1, ((x - u) * q + (y - v) * r) / (q * q + r * r || 1))); d = Math.min(d, (u + q * f - x) ** 2 + (v + r * f - y) ** 2); if (v > y !== w > y && x < (u - s) * (y - w) / (v - w) + s) c = !c; }
     o[j * SIZE + i] = c ? 0 : Math.min(255, Math.sqrt(d) / REACH * 255);
   }

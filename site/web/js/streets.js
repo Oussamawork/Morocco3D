@@ -34,7 +34,7 @@ const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Ma
 const newSale = (x, y) => x > 200 && y > 1300 && [[1222, 1726, 846, 2199], [846, 2199, 218, 2666]].some(([a, b, c, d]) => ((c - a) * (y - b) - (d - b) * (x - a)) / Math.hypot(c - a, d - b) < -25);
 const LEVEL = [.05, .05, .19, .19, .19, .05, .1, .08, .08, .08, .08];   // road, tram bed, pavement, lawn, park path, medina lane, basin, empty plot, open country (earth to grass), its rim, shore (sand to rock): metres above the ground
 const bell = new MessageChannel(), calls = []; bell.port1.onmessage = () => calls.shift()?.();
-const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
+export const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
   hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
 // --- the ground exactly as the map draws it
@@ -45,7 +45,8 @@ async function loadRelief(level, x, y) {
   const p = (async () => { if (!hasTile('dem', id)) return null; const { data } = await level(`pack://dem/${id}`, { data: await tileData('dem', id) }), b = await createImageBitmap(new Blob([data]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, 256, 256).data, o = new Float32Array(65536); for (let i = 0; i < 65536; i++) o[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768; return o; })();
   relief.set(id, p); p.then(o => relief.set(id, o), () => relief.delete(id)); return p;
 }
-const px = (i, j) => { const t = relief.get(`12/${i >> 8}/${j >> 8}`); return t?.length ? t[(j & 255) * 256 + (i & 255)] : 0; };
+let lastKey = -1, last = null;   // one tile answers thousands of questions in a row
+const px = (i, j) => { const k = (i >> 8) * 4096 + (j >> 8); if (k !== lastKey) { const t = relief.get(`12/${i >> 8}/${j >> 8}`); if (!t?.length) return 0; lastKey = k; last = t; } return last[(j & 255) * 256 + (i & 255)]; };
 export function earth(x, y) { const [a, b] = relief12(x, y), u = a * 256, v = b * 256, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j; return (px(i, j) * (1 - p) + px(i + 1, j) * p) * (1 - q) + (px(i, j + 1) * (1 - p) + px(i + 1, j + 1) * p) * q; }
 
 // for other models that lie on the real ground: fetch the heights between two corners (metres), then read earth()
