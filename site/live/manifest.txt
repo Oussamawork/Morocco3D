@@ -53,7 +53,8 @@ guide/medina.txt|36386|5847c2b5
 guide/sale-ground.txt|49460|8d5d13d8
 guide/sale.txt|10773|f74de3bf
 guide/salesights-ground.txt|109460|a6a9b0af
-index.html|7023|3403b733
+guide/walk.bin|1121748|99706903
+index.html|7070|0c99d056
 js/agdal-far.js|3949|3293e5f8
 js/agdal.js|11696|742d4b50
 js/airport-far.js|8095|1df0d913
@@ -79,7 +80,7 @@ js/cathedral.js|20798|3aff483d
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|35010|c9ccb93d
 js/city.js|35379|f7fa5877
-js/closeups.js|24019|7171daa7
+js/closeups.js|23726|4b5007d3
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|13108|0c5b3278
 js/coast-plots.js|1948|8f2e783d
@@ -121,7 +122,7 @@ js/library-far.js|4122|6ce76ee5
 js/library.js|19922|dd93dbd7
 js/liveries.js|11953|9310fd4b
 js/loading.js|5359|178a5d8b
-js/main.js|48033|4f0a3149
+js/main.js|48078|aefccd8b
 js/malls-plan.js|6718|32fc3bd5
 js/malls.js|34426|8fd09c31
 js/marina-far.js|10943|1aca9760
@@ -145,7 +146,7 @@ js/nouzhat.js|10240|7edc2873
 js/officers.js|5707|1dcb75cb
 js/oudayas.js|41805|318e0e35
 js/outline.js|1090|e5d91080
-js/packs.js|4191|0ee90a5f
+js/packs.js|3959|5d52125e
 js/park-far.js|990|352868fd
 js/park-kit.js|9309|9ce3db04
 js/park-plan.js|88810|77f3f8ca
@@ -167,10 +168,11 @@ js/police-gate.js|10087|1102516c
 js/police.js|21345|1eefb71e
 js/poste-far.js|2008|65f3fbc8
 js/poste.js|12425|9b3be66b
-js/prepare.js|5945|81c03b56
+js/prepare.js|6192|d69781cf
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|14096|0beaeb78
+js/relief.js|1500|4303b6be
 js/ride.js|16393|96511e46
 js/roofs.js|21866|da4f19b9
 js/rottembourg-far.js|2881|d4b5bd83
@@ -195,7 +197,7 @@ js/stadium-site.js|21701|603593b9
 js/stadium.js|14158|6e777b89
 js/station-far.js|2120|3080889b
 js/station.js|15387|6afc1804
-js/streets.js|37442|8394c99d
+js/streets.js|37154|69801ca6
 js/style.js|6935|dd7896d6
 js/telecom-far.js|2238|3d38ddb7
 js/telecom.js|12468|84fe0d2f
