@@ -4,14 +4,21 @@
 // ENSIAS, 8 October 2011, Nbl, and 4 April 2018, Lucyexams; Mohammadia School of Engineers, 19 August 2004, Aannaque; Scientific Institute, 4 August 2010, Tettawni.
 // Floor counts and heights are read from these pictures, good to a storey. Assumed because no picture shows them: the medical faculty's low pavilions and lecture halls
 // (only their roofs are known, from the air), that its tower is the long building in the west, INPT's teaching blocks, where exactly the porch of the Scientific Institute and the entrance of ENSIAS sit in their fronts,
-// the student houses, everything of the faculties marked plain below, and every back side.
+// the student houses, everything of the faculties marked plain below, every back side, and all that stands on the roofs.
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 import { toLocal } from './geo.js';
 import { PLAN } from './faculties-plan.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
-const WHITE = 0xf1eee6, CREAM = 0xe6dfd0, GREY = 0xb0aca4, GLASS = 0x33424d, ROOF = 0xcfcac0;
+const WHITE = 0xf1eee6, CREAM = 0xe6dfd0, GREY = 0xb0aca4, GLASS = 0x33424d, ROOF = 0xcfcac0, ROOFS = [0xe6e1d6, 0xd6d0c4, 0xc3c1bc, 0xdcc9b4, 0xd2a78c, 0xefece4, 0xcbbfa9];
+// roof covering, 24 m a side: strips of felt with their seams, patches, and the stains of standing water
+let feltT, sootT, cellT;
+const felt = T => feltT ||= canvas(T, 512, 512, (g, W) => { g.fillStyle = '#f3f3f3'; g.fillRect(0, 0, W, W); for (let i = 0; i < 24; i++) { const k = 232 + hash(i, 1) * 23 | 0; g.fillStyle = `rgb(${k},${k},${k - 3})`; g.fillRect(i * W / 24, 0, W / 24, W); g.fillStyle = 'rgba(70,64,56,.28)'; g.fillRect(i * W / 24, 0, 1.3, W); g.fillRect(i * W / 24, hash(i, 2) * W, W / 24, 1.3); }
+  for (let i = 0; i < 34; i++) { const x = 40 + hash(i, 3) * (W - 80), y = 40 + hash(i, 4) * (W - 80), r = 9 + hash(i, 5) * 30, q = g.createRadialGradient(x, y, r * .2, x, y, r); q.addColorStop(0, 'rgba(96,84,66,.07)'); q.addColorStop(.8, 'rgba(96,84,66,.11)'); q.addColorStop(1, 'rgba(96,84,66,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(84,80,74,.22)'; g.fillRect(hash(i, 6) * (W - 70), hash(i, 7) * (W - 50), 20 + hash(i, 8) * 46, 14 + hash(i, 9) * 30); }
+  for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? 'rgba(60,54,44,.10)' : 'rgba(255,255,255,.18)'; g.fillRect(hash(i, 10) * W, hash(i, 11) * W, 2, 2); } }, [24, 24]);
+const soot = T => sootT ||= canvas(T, 4, 64, (g, W, H) => { const q = g.createLinearGradient(0, H, 0, 0); q.addColorStop(0, 'rgba(52,44,34,.62)'); q.addColorStop(.4, 'rgba(60,52,42,.28)'); q.addColorStop(1, 'rgba(60,52,42,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); });
+const cells = T => cellT ||= canvas(T, 128, 192, (g, W, H) => { g.fillStyle = '#c9ced2'; g.fillRect(0, 0, W, H); g.fillStyle = '#16243d'; g.fillRect(4, 4, W - 8, H - 8); g.fillStyle = 'rgba(160,180,205,.35)'; for (let i = 1; i < 6; i++) g.fillRect(4 + i * 20, 4, 1, H - 8); for (let i = 1; i < 9; i++) g.fillRect(4, 4 + i * 20, W - 8, 1); }, [1, 1]);
 const pairs = ([z, ...v]) => ({ z, p: Array.from({ length: v.length / 2 }, (_, i) => [v[i * 2], v[i * 2 + 1]]) });
 const within = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 // the outline moved outwards by d
@@ -21,12 +28,31 @@ const grow = (p, d) => p.map((b, i) => { const a = p.at(i - 1), c = p[(i + 1) % 
 function tools(THREE, S, near) {
   const K = kit(THREE), all = [], V = p => new THREE.Vector2(p[0], p[1]);
   const walls = (bin, p, y0, y1, c) => p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); K.put(bin, sheet(THREE, [y0, y1].map(y => [[a[0], y, -a[1], 0, y], [b[0], y, -b[1], L, y]])), { c }); });
-  const cap = (bin, p, y, c, hole) => { const s = new THREE.Shape(p.map(V)); if (hole) s.holes = [new THREE.Path(hole.map(V))]; K.put(bin, new THREE.ShapeGeometry(s).rotateX(-PI / 2), { y, c }); };
+  const cap = (bin, p, y, c, hole) => { const s = new THREE.Shape(p.map(V)); if (hole) s.holes = [new THREE.Path(hole.map(V))]; K.put(bin === 'roof' ? 'top' : bin, new THREE.ShapeGeometry(s).rotateX(-PI / 2), { y, c }); };   // its texture counts in metres
   const slab = (bin, p, y0, y1, c) => { walls(bin, p, y0, y1, c); cap(bin, p, y1, c); };
   // a piece of glass on the wall from a to b, between the distances s and e, now and then lit at night
   const pane = (a, b, s, e, y0, y1, off, seed, share = .35) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], q = t => [a[0] + u[0] * t + u[1] * off, a[1] + u[1] * t - u[0] * off], A = q(s), B = q(e); K.put(hash(seed, 3) < share ? 'lit' : 'win', sheet(THREE, [y0, y1].map(y => [[A[0], y, -A[1]], [B[0], y, -B[1]]])), { c: GLASS }); };
+  // what stands on a roof, invented but the same on every visit: dirt along the parapet, a stair house, cooling units in rows, vents, tanks, solar panels that look south
+  const dress = (p, y, c, rim) => {
+    const inn = grow(p, -1.3), e = p.reduce((m, q, i) => { const r = p[(i + 1) % p.length], l = Math.hypot(r[0] - q[0], r[1] - q[1]); return l > m[0] ? [l, Math.atan2(r[1] - q[1], r[0] - q[0])] : m; }, [0, 0])[1], ca = Math.cos(e), sa = Math.sin(e), xs = p.map(q => q[0]), vs = p.map(q => q[1]), x0 = Math.min(...xs), v0 = Math.min(...vs), dx = Math.max(...xs) - x0, dv = Math.max(...vs) - v0, s = Math.round(p[0][0] * 13 + p[0][1] * 7), taken = []; let n = 0; const R = () => hash(s, ++n);
+    p.forEach((a, i) => { const j = (i + 1) % p.length, b = p[j], A = inn[i], B = inn[j]; if ((b[0] - a[0]) * (B[0] - A[0]) + (b[1] - a[1]) * (B[1] - A[1]) > 0) K.put('soot', sheet(THREE, [[[a[0], y + .03, -a[1], 0, 0], [b[0], y + .03, -b[1], 0, 0]], [[A[0], y + .03, -A[1], 0, 1], [B[0], y + .03, -B[1], 0, 1]]])); });
+    const edge = (x, v) => within(p, x, v) ? p.reduce((m, a, i) => { const b = p[(i + 1) % p.length], ux = b[0] - a[0], uy = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * ux + (v - a[1]) * uy) / (ux * ux + uy * uy || 1))); return Math.min(m, Math.hypot(a[0] + ux * t - x, a[1] + uy * t - v)); }, 1e9) : -1;
+    const area = Math.abs(p.reduce((m, a, i) => { const b = p[(i + 1) % p.length]; return m + (a[0] * b[1] - b[0] * a[1]) / 2; }, 0)), free = (r, tries = 9) => { for (let i = 0; i < tries; i++) { const x = x0 + R() * dx, v = v0 + R() * dv; if (edge(x, v) < r + .7 || taken.some(q => Math.hypot(q[0] - x, q[1] - v) < q[2] + r)) continue; taken.push([x, v, r]); return frame(x, v, e, y); } };
+    const can = (F, x, v, r, h, col, b = 0) => { const [e0, n0] = F.at(x, v); K.put('wall', K.lathe([[r, 0], [r, h * .86], [r * .5, h], [0, h]], 9), { x: e0, y: y + b, z: -n0, c: col }); };
+    if (area > 150) { const F = free(3.1, 14); if (F) { F.box('wall', -2.4, 2.4, -1.7, 1.7, 0, 2.6, c); F.box('wall', -2.6, 2.6, -1.9, 1.9, 2.6, 2.78, 0xf2efe7); F.box('dark', -.5, .5, -1.76, -1.68, 0, 2.05, 0x5b6a70); if (R() < .6) can(F, 1.1, .2, .7, 1.4, R() < .35 ? 0x3d6ea5 : 0xf4f3ee, 2.78); } }
+    if (area > 260 && R() < .55) for (let g = 0, m = area > 900 ? 2 : 1; g < m; g++) { const F = free(4.6, 16); if (!F) continue; const S0 = frame(...F.at(0, 0), 0, y), q = (x, v, h) => { const [a, b] = S0.at(x, v); return [a, y + h, -b]; }; for (const d of [-2.4, 0, 2.4]) { K.put('panel', sheet(THREE, [[[...q(-4, d - .75, .25), 0, 0], [...q(4, d - .75, .25), 8, 0]], [[...q(-4, d + .75, 1.05), 0, 1], [...q(4, d + .75, 1.05), 8, 1]]])); S0.box('dark', -4, 4, d + .72, d + .76, 0, 1.03, 0x8d9294); } }
+    for (let g = 0, m = Math.min(5, area / 320); g < m; g++) { const F = free(2.2); if (!F) continue; const k = 2 + Math.floor(R() * 3); for (let i = 0; i < k; i++) { const x = (i - (k - 1) / 2) * 1.35; F.box('wall', x - .5, x + .5, -.22, .22, .12, .92, 0xe4e4df); F.box('dark', x - .34, x + .2, -.25, -.22, .22, .82, 0x4b5154); } F.box('dark', -k * .7, k * .7, .3, .42, .05, .17, 0x9a9d9c); }
+    for (let g = 0, m = Math.min(12, 1 + area / 110); g < m; g++) { const F = free(.5, 5), t = R(); if (!F) continue; if (t < .5) { can(F, 0, 0, .16, .8, 0xa9adac); can(F, 0, 0, .3, .2, 0x8b9090, .72); } else if (t < .8) F.box('wall', -.45, .45, -.45, .45, 0, .55 + R() * .5, 0xdedad0); else can(F, 0, 0, .55, 1.15, R() < .3 ? 0x3d6ea5 : 0xf1f0ea); }
+    if (area > 420) for (let g = 0; g < area / 700; g++) { const F = free(1.9); if (F) { F.box('wall', -1.6, 1.6, -.9, .9, 0, .4, 0xe9e6dc); F.box('win', -1.45, 1.45, -.75, .75, .4, .62, 0x93a9b0); } }
+  };
+  // a way in: on the longest free wall, or the one that faces x, v
+  const entrance = (o, col, seed = 0) => { const { p } = o; let w = null; p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 8) return; const nx = (b[1] - a[1]) / L, ny = (a[0] - b[0]) / L, ok = [.3, .5, .7].every(t => !all.some(q => q !== o && within(q.p, a[0] + (b[0] - a[0]) * t + nx * 4, a[1] + (b[1] - a[1]) * t + ny * 4))); if (ok && (!w || L > w.L)) w = { a, b, L }; }); if (!w) return;
+    const { a, b, L } = w, F = frame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), o.z), k = Math.min(3.2, L * .3), tall = seed % 2 ? o.top - o.z + 1.1 : 4.1;
+    F.box('wall', -k - .5, k + .5, -.55, .1, -1, tall, col); F.box('dark', -k + .2, k - .2, -.62, -.5, .1, 2.9, 0x26333a); if (near) for (let i = 0; i <= 4; i++) { const x = (-k + .2) + (2 * k - .4) * i / 4; F.box('wall', x - .05, x + .05, -.68, -.6, .1, 2.9, 0xe8e8e3); } F.box('wall', -k - .9, k + .9, -3, -.1, 3.05, 3.35, 0xf3f0e8); for (const x of [-k - .5, k + .5]) F.box('wall', x - .16, x + .16, -2.8, -2.5, -1, 3.05, 0xdad5c9); for (let i = 0; i < 3; i++) F.box('wall', -k - .6 - i * .4, k + .6 + i * .4, -3 - i * .4, -.1, -1.2, .1 - i * .15, 0xa9a498);
+    if (tall > 6) F.box('win', -k * .55, k * .55, -.62, -.5, 4.2, tall - 1.6, GLASS); };
   // a block on its outline. n floors of f metres; win: 'ribbon', 'holes', 'tall' or none
-  const block = (o, { n = 3, f = 3.7, c = WHITE, win = 'ribbon', bay = 3.3, w = 1.7, sill = 1, head = .75, roof = ROOF, rim = .8, brow = .16, bc, base = 0, share, sides } = {}) => {
+  const block = (o, { n = 3, f = 3.7, c = WHITE, win = 'ribbon', bay = 3.3, w = 1.7, sill = 1, head = .75, roof = ROOF, rim = .8, brow = .16, bc, base = 0, share, sides, fins, foot } = {}) => {
+    if (roof === ROOF) roof = ROOFS[Math.floor(hash(o.p[0][0], o.p[0][1]) * ROOFS.length)];
     const { p } = o, y = o.z + base, top = y + n * f; o.top = top; all.push(o);
     walls('wall', p, base ? y : y - 3, top, c); cap('roof', p, top, roof);
     o.glaze = () => { let id = Math.round(p[0][0] * 7 + p[0][1] * 13);
@@ -35,22 +61,22 @@ function tools(THREE, S, near) {
         const open = Array.from({ length: m }, (_, k) => free(k));
         for (let j = 0; j < n; j++) { const y0 = y + j * f + sill, y1 = y + (j + 1) * f - head;
           if (win === 'ribbon' && !near) { for (let k = 0, s = -1; k <= m; k++) { if (open[k] && s < 0) s = k; if (!open[k] && s >= 0) { pane(a, b, .4 + s * step, .4 + k * step, y0, y1, .07, ++id, .3); s = -1; } } continue; }
+          if (near && fins && !j) for (let k = 0; k <= m; k++) if (open[Math.min(k, m - 1)]) { const t = .4 + k * step, ca = (b[0] - a[0]) / L, sa = (b[1] - a[1]) / L; K.put('wall', K.box(.3, n * f + .2, .34), { x: a[0] + ca * t + nx * .1, y, z: -(a[1] + sa * t + ny * .1), ry: Math.atan2(sa, ca), c: fins }); }
           for (let k = 0; k < m; k++) if (open[k]) { const s = .4 + k * step, g = win === 'ribbon' ? .06 : (step - w) / 2; pane(a, b, s + g, s + step - g, win === 'tall' ? y0 - .6 : y0, y1, .07, ++id, share); } } }); };
     if (brow && win === 'ribbon') for (let j = near ? 0 : n; j <= n; j++) { const q = grow(p, brow); walls('wall', q, y + j * f - (j ? head : 0), y + j * f + (j === n ? rim : sill * .55), bc ?? c); if (j < n) cap('wall', q, y + j * f + sill * .55, bc ?? c); }
     if (near) { const q = grow(p, brow && win === 'ribbon' ? brow : .1), r = grow(p, -.3); walls('wall', q, top - .25, top + rim, bc ?? c); walls('wall', [...r].reverse(), top, top + rim, c); cap('wall', q, top + rim, bc ?? c, r); } else walls('wall', grow(p, .05), top, top + rim, c);
-    // a stair house and a few machines on the roof, invented
-    if (near && win !== 'none') { const xs = p.map(q => q[0]), vs = p.map(q => q[1]), x0 = Math.min(...xs), v0 = Math.min(...vs), dx = Math.max(...xs) - x0, dv = Math.max(...vs) - v0, e = p.reduce((m, q, i) => { const r = p[(i + 1) % p.length], l = Math.hypot(r[0] - q[0], r[1] - q[1]); return l > m[0] ? [l, Math.atan2(r[1] - q[1], r[0] - q[0])] : m; }, [0, 0])[1], in2 = grow(p, -2.4), s = Math.round(p[0][0] * 13 + p[0][1] * 7), m = Math.min(9, 2 + dx * dv / 160 | 0);
-      for (let i = 0; i < m; i++) { const x = x0 + hash(s, i) * dx, v = v0 + hash(s, i + 50) * dv; if (!within(in2, x, v) || !within(p, x + 2, v + 2) || !within(p, x - 2, v - 2)) continue; const big = i === 0 && dx * dv > 260, [w, d, h] = big ? [4.6, 3.2, 2.7] : [1.5, .9, 1.1]; K.put(big ? 'wall' : 'roof', K.box(w, h, d), { x, y: top, z: -v, ry: e, c: big ? c : 0xb9bcba }); } }
+    if (foot) { const q = grow(p, .07); walls('wall', q, y - 2, y + .9, foot); cap('wall', q, y + .9, foot, p); }
+    if (near && win !== 'none') dress(p, top, c, rim);
     return o;
   };
   // a turned frame: boxes given along (x) and across (v) a direction
   const frame = (cx, cy, ang, y = 0) => { const co = Math.cos(ang), si = Math.sin(ang), at = (x, v) => [cx + x * co - v * si, cy + x * si + v * co]; return { at, ang, box: (bin, x0, x1, v0, v1, y0, y1, c) => { const [e, n] = at((x0 + x1) / 2, (v0 + v1) / 2); K.put(bin, K.box(x1 - x0, y1 - y0, v1 - v0), { x: e, y: y + y0, z: -n, ry: ang, c }); }, poly: l => l.map(q => at(...q)) }; };
   const finish = () => {
     for (const o of all) o.glaze(); const two = THREE.DoubleSide, over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
-    const skin = { wall: [S.mat({}, 'vec3(1.,.8,.55)*(.025+.1*exp(-max(y,0.)/3.))'), 1], roof: [S.mat({}, '.02')], dark: [S.mat({ roughness: .5, side: two }, 'vec3(1.,.9,.7)*.12'), 1], win: [S.mat({ roughness: .18, metalness: .25, ...over }, 'vec3(.7,.85,1.)*.25')], lit: [S.mat({ roughness: .2, metalness: .2, ...over }, 'vec3(18.,7.6,2.9)')], pave: [S.mat({ ...over }, 'vec3(1.,.85,.62)*.14')] };
+    const skin = { wall: [S.mat({}, 'vec3(1.,.8,.55)*(.025+.1*exp(-max(y,0.)/3.))'), 1], roof: [S.mat({}, '.02')], top: [S.mat({ map: felt(THREE) }, '.02')], soot: [S.mat({ map: soot(THREE), transparent: true, depthWrite: false, ...over }, '0.')], panel: [S.mat({ map: cells(THREE), roughness: .25, metalness: .3, side: two }, '.02')], dark: [S.mat({ roughness: .5, side: two }, 'vec3(1.,.9,.7)*.12'), 1], win: [S.mat({ roughness: .18, metalness: .25, ...over }, 'vec3(.7,.85,1.)*.25')], lit: [S.mat({ roughness: .2, metalness: .2, ...over }, 'vec3(18.,7.6,2.9)')], pave: [S.mat({ ...over }, 'vec3(1.,.85,.62)*.14')] };
     for (const k of Object.keys(K.bins)) if (skin[k]) S.add(K.done(k), skin[k][0], k, skin[k][1]); S.update({});
   };
-  return { K, all, walls, cap, slab, pane, block, frame, finish };
+  return { K, all, walls, cap, slab, pane, block, entrance, frame, finish };
 }
 const round = (w, d, r, n = 5) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].flatMap(([a, b], q) => Array.from({ length: n + 1 }, (_, i) => { const t = (q - 1 + i / n) * PI / 2; return [a * (w / 2 - r) + Math.cos(t) * r, b * (d / 2 - r) + Math.sin(t) * r]; }));
 const sign = (THREE, S, F, x, v, y, w, h, face, lines, { bg, ink = '#fff' } = {}) => {   // face: 1 looks along +v, -1 along -v
@@ -159,11 +185,12 @@ function agdal(THREE, S, near) {
   if (near) sign(THREE, S, F, 0, -.56, 8.72, 11, 1.25, -1, [['UNIVERSITÉ MOHAMMED V   جامعة محمد الخامس', .5, .62]], { ink: '#33373a' }), sign(THREE, S, F, 0, -.66, 7.4, 10, 1.1, -1, [['INSTITUT SCIENTIFIQUE   المعهد العلمي', .5, .7]], { ink: '#1d2022' });
   T.finish();
 }
-// campuses without a free photograph: their real outlines, with plain fronts in the manner of their neighbours
-const plain = (id, o) => (THREE, S, near) => { const T = tools(THREE, S, near); for (const q of Object.values(blocks(id))) T.block(q, { n: 3, f: 3.6, c: 0xf0ede4, rim: .9, ...o }); T.finish(); };
+// campuses without a free photograph: their real outlines, with plain fronts in four manners so that neighbours differ; storeys, colours and entrances are invented
+const MANNERS = [{ c: 0xf0ede4, bc: 0xe2d3b8, win: 'ribbon', f: 3.6, door: 0xc9ab7c }, { c: 0xf4f0e6, win: 'holes', bay: 3.3, w: 1.9, f: 3.6, foot: 0xa8664a, door: 0xa8664a }, { c: 0xe9d9bd, win: 'tall', bay: 3.2, w: 1.5, f: 3.7, fins: 0xf6f2e8, door: 0xf6f2e8 }, { c: 0xe7e6e1, win: 'holes', bay: 4.2, w: 2.9, f: 3.5, fins: 0x8d9a94, foot: 0x9a9890, door: 0x5f7c74 }];
+const plain = (id, list, most = 3) => (THREE, S, near) => { const T = tools(THREE, S, near), E = []; Object.values(blocks(id)).forEach((q, i) => { const A = Math.abs(q.p.reduce((m, a, j) => { const b = q.p[(j + 1) % q.p.length]; return m + (a[0] * b[1] - b[0] * a[1]) / 2; }, 0)), { door, ...o } = MANNERS[list[i % list.length]], n = A < 140 ? 1 : Math.max(1, most - (A > 1400 ? 1 : Math.floor(hash(i, 5) * 2))); T.block(q, { n, rim: .9, ...o }); if (A > 170) E.push([q, door, i]); }); for (const e of E) T.entrance(...e); T.finish(); };
 
 const CAMPUS = { med: { build: medicine, ball: [185, 12] }, inpt: { build: inpt, ball: [165, 10] }, ens: { build: ensias, ball: [190, 8] }, emi: { build: emi, ball: [330, 10] }, sci: { build: agdal, ball: [370, 8] },
-  law: { build: plain('law', { win: 'holes', bay: 3.4, w: 2 }), ball: [180, 8] }, edu: { build: plain('edu', { n: 2 }), ball: [150, 6] }, eco: { build: plain('eco', { n: 2, f: 3.8 }), ball: [220, 6] }, let: { build: plain('let', { n: 2, win: 'holes', w: 2.1 }), ball: [170, 6] }, den: { build: plain('den', { bay: 3 }), ball: [170, 8] } };
+  law: { build: plain('law', [1, 2, 3, 1, 0], 4), ball: [180, 8] }, edu: { build: plain('edu', [1, 0, 2]), ball: [150, 6] }, eco: { build: plain('eco', [0, 2, 1, 3, 2]), ball: [220, 6] }, let: { build: plain('let', [2, 1, 3]), ball: [170, 6] }, den: { build: plain('den', [3, 0, 2, 1]), ball: [170, 8] } };
 const make = id => (THREE, { near = true, site = null } = {}) => { const S = stage(THREE, site); CAMPUS[id].build(THREE, S, near); return { group: S.g, update: S.update }; };
 export const builders = Object.fromEntries(Object.keys(CAMPUS).map(id => [id, make(id)]));
 
@@ -181,5 +208,9 @@ export function takeOver(city, closeUp) {
     if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (hit.some(P => { const x = p.getX(i) / 10 + X, y = p.getY(i) / 10 + Y; return within(P, x, y) || P.some(c => Math.hypot(c[0] - x, c[1] - y) < .6); })) { lb.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
     for (const a of [li, ix, sx, lb, p]) a.needsUpdate = true;
   };
-  city.closeups.push({ update: () => { if (left.length) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
+  // the grounds: their module comes when someone is near enough to see paths
+  const sites = Object.keys(CAMPUS).map(id => [id, ...toLocal(...PLAN[id].at)]), laid = new Map(); let busy = false, next = 0;
+  const grounds = () => { const e = city.eye, z = city.map.getZoom(), far = ([id, x, y]) => Math.max(0, Math.hypot(x - e.x, y - e.y, PLAN[id].z - e.z) - CAMPUS[id].ball[0]), reach = 1100 * city.q.lod; for (const s of sites) { const o = laid.get(s[0]); if (o) { const d = far(s); o.G.visible = z > 13.5 && d < reach * 1.5; if (o.cars) o.cars.visible = d < 520; } }
+    if (busy || z < 14.5 || Date.now() < next) return; const s = sites.filter(q => !laid.has(q[0]) && far(q) < reach).sort((a, b) => far(a) - far(b))[0]; if (!s) return; busy = true; import('./campus-ground.js').then(m => m.lay(city, ...s)).then(o => { laid.set(s[0], o); }).catch(x => { console.warn('campus', s[0], x); next = Date.now() + 12000; }).finally(() => { busy = false; city.map.triggerRepaint(); }); };
+  city.closeups.push({ update: () => { grounds(); if (left.length) settle(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { seen.add(t); fold(t); } } });
 }
