@@ -4,7 +4,7 @@ import { toLocal, ground, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { d, say, label } from './dock.js';
 const $ = id => document.getElementById(id), rad = Math.PI / 180, AREA = [-7.05, 33.86, -6.62, 34.15];   // the part of the map that has a city
-let a, mode = 'off', watch = null, fix = null, at = null, dir = null, seen = 0, told = false, stale = false, asking = false, prev = 0, dot, ring = '', compass = 0;   // mode: off, wait, free (dot only), on (centred), turn (centred and turning)
+let a, held = false, mode = 'off', watch = null, fix = null, at = null, dir = null, seen = 0, told = false, stale = false, asking = false, prev = 0, dot, ring = '', compass = 0;   // mode: off, wait, free (dot only), on (centred), turn (centred and turning)
 export const here = () => mode === 'on' || mode === 'turn';
 const metres = m => { const ar = getLang() === 'ar'; return m < 1000 ? `${Math.round(m / 10) * 10} ${ar ? 'م' : 'm'}` : `${(m / 1000).toFixed(1)} ${ar ? 'كم' : 'km'}`; };
 const canTurn = () => 'DeviceOrientationEvent' in window && matchMedia('(pointer:coarse)').matches;
@@ -16,6 +16,7 @@ export function startMe(app) {
   m.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   m.addLayer({ id: 'me-ring', type: 'fill', source: 'me', paint: { 'fill-color': '#2f7bff', 'fill-opacity': .16, 'fill-outline-color': '#2f7bff' } });
   m.on('dragstart', e => { if (!(e.originalEvent?.touches?.length > 1)) leaveMe(); }); m.on('rotatestart', e => { if (mode === 'turn' && e.originalEvent) set('on'); });
+  for (const e of ['touchstart', 'touchend', 'touchcancel']) m.on(e, x => { held = x.originalEvent.touches.length > 0; }); m.on('mousedown', () => { held = true; }); addEventListener('mouseup', () => { held = false; });   // on a slow phone a drag is only announced a frame later, and moving the map before that would end it
   document.addEventListener('visibilitychange', () => { if (mode === 'off') return; if (document.hidden) quiet(); else listen(); });   // no listening in the background
   $('b-me').onclick = press; set('off');
 }
@@ -63,7 +64,7 @@ export function meFrame(now) {
   const key = [at[0].toFixed(6), at[1].toFixed(6), Math.round(fix.r)].join(); if (key !== ring) { ring = key; m.getSource('me').setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(...at, clamp(fix.r, 4, 5000))] } }); }
   const see = a.city.project(...toLocal(...at), ground(...at) + 1, o); dot.hidden = !see; if (!see) return;
   dot.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px)`; const f = dot.firstChild; f.hidden = dir == null; if (dir != null) f.style.transform = `rotateX(${Math.min(52, m.getPitch()).toFixed(0)}deg) rotateZ(${(dir - m.getBearing()).toFixed(1)}deg)`;
-  if (!here() || m.isMoving()) return;                                  // never fight with a finger or a flight
+  if (!here() || held || m.isMoving()) return;                                  // never fight with a finger or a flight
   const [X, Y] = middle(), far = Math.hypot(o.x - X, o.y - Y), move = {}; if (mode === 'turn' && dir != null) { const b = ((dir - m.getBearing()) % 360 + 540) % 360 - 180; if (Math.abs(b) > 1.5) move.bearing = m.getBearing() + b * k; }
   if (far > 1.5) { const p = m.unproject([o.x, o.y]), q = m.unproject([o.x + (X - o.x) * k, o.y + (Y - o.y) * k]), c = m.getCenter(), j = clamp(1, 0, .01 / (Math.hypot(p.lng - q.lng, p.lat - q.lat) || 1)); move.center = [c.lng + (p.lng - q.lng) * j, c.lat + (p.lat - q.lat) * j]; }
   if (move.center || move.bearing != null) m.jumpTo(move);
