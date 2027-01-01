@@ -56,6 +56,7 @@ def poly(w): p = [N[n]['p'] for n in w['nodes'] if n in N]; return Polygon(p).bu
 def rings(r): L = [line(W[m['ref']]) for m in r['members'] if m['type'] == 'way' and m['ref'] in W and m.get('role') != 'inner' and len(W[m['ref']]['nodes']) > 1]; m = linemerge(L) if L else None; return unary_union([Polygon(g.coords).buffer(0) for g in getattr(m, 'geoms', [m]) if m is not None and g.is_ring]) if L else Polygon()
 CAR = {'motorway': 3.6, 'trunk': 3.5, 'primary': 3.4, 'secondary': 3.3, 'tertiary': 3.3, 'motorway_link': 4.5, 'trunk_link': 4.5, 'primary_link': 4.5, 'secondary_link': 4.5, 'tertiary_link': 4.5, 'residential': 3.1, 'unclassified': 3.1, 'service': 4, 'living_street': 5}
 BIG = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
+BATHS = {332076054, 1274935462, 1274935463, 821253914, 821253915, 1504216095}     # the pools of the Sofitel, the Ritz-Carlton and the Story hotel
 cars, walks, lanes, cross, areas, green, lots, tram, POOLS = [], [], [], [], [], [], [], [], []
 for w in W.values():
     t = w.get('tags') or {}; h = t.get('highway')
@@ -73,12 +74,14 @@ for w in W.values():
     elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden'): green.append(poly(w))
     elif t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey', 'rooftop'): lots.append(poly(w))
     elif t.get('railway') == 'tram' and not t.get('bridge') and t.get('tunnel') != 'yes': tram.append(line(w))
-    elif t.get('amenity') == 'fountain': POOLS.append(poly(w))
+    elif t.get('amenity') == 'fountain' or t.get('leisure') == 'swimming_pool' and w['id'] in BATHS: POOLS.append(poly(w))
     elif t.get('place') == 'square': areas.append(poly(w))
 for r in REL.values():
     t = r.get('tags') or {}
     if t.get('landuse') in ('grass', 'flowerbed') or t.get('leisure') in ('park', 'garden'): green.append(rings(r))
     elif t.get('highway') == 'pedestrian' or t.get('place') == 'square': areas.append(rings(r))
+# the Ritz-Carlton: nobody mapped the terrace round its pools, the lawn before it and the garden court; where they end is assumed
+rx, ry = loc(-6.8437, 33.9188); areas.append(at(rx, ry, (229, 24), (296, 45), (277, 110), (212, 89))); green += [at(rx, ry, *l) for l in ([(231, 12), (318, 38), (292, 120), (279, 112), (297, 45), (229, 23)], [(104, -6), (200, 24), (192, 47), (174, 41), (176, 36), (151, 32), (147, 34), (107, 21), (105, 26), (96, 23)], [(162, 168), (243, 193), (239, 207), (224, 203), (196, 192), (168, 182), (158, 179)])]
 print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', len(cross), 'lots', len(lots), 'green', len(green))
 
 # Empty plots: plain earth. Mapped ones, and a few drawn by hand beside the new landmarks (PLOTS). Only building sites and some of the mapped plots get a wall, which is invented.
@@ -86,7 +89,7 @@ print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', 
 NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
 PLOTS = [[(-6.85519, 33.98286), (-6.8539, 33.9838), (-6.85314, 33.98468), (-6.85246, 33.98525), (-6.8517, 33.98559), (-6.85079, 33.98566), (-6.84973, 33.98512), (-6.84871, 33.98449), (-6.84973, 33.98367), (-6.85057, 33.98305), (-6.85091, 33.98254), (-6.85186, 33.98191), (-6.85284, 33.98179), (-6.85519, 33.98179)],     # between the Ibn Sina tower and the two avenues
     [(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
-VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
+VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988), (-6.8326, 33.9657, -6.82815, 33.96955)]])      # Hay Riad, Souissi and round Mega Mall
 VAC, SHUT = [], []
 def ragged(l):
     """a plot drawn by hand, its long straight sides bent inwards by up to 18 m, as open ground ends"""
