@@ -5,7 +5,7 @@ import { canvas } from './hassan.js';
 import { sheet, palms, beam } from './shapes.js';
 import { force, paint } from './officers.js';
 const PI = Math.PI, TAU = PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-const GREEN = 0x1d5a38, GOLD = 0xd8b35a, STONE = 0xe9dccd, F = 37.2;
+const GREEN = 0x1d5a38, GOLD = 0xd8b35a, STONE = 0xe9dccd, F = 37.2, KERB = .19;   // the pavement of streets.js lies this much above the ground
 
 export function garden(THREE, K, S, { b, lite, up }) {
   const two = THREE.DoubleSide, sides = f => { f(-1); f(1); }, span = (s, a, c) => s > 0 ? [a, c] : [-c, -a];
@@ -65,15 +65,17 @@ export function garden(THREE, K, S, { b, lite, up }) {
     for (const x of [11.4, 18.6]) { K.put('dark', K.box(.5, .34, .3), { x: s * x, y: .12, z: 14.3, c: 0x1f2326 }); K.put('bulb', new THREE.PlaneGeometry(.4, .24).rotateX(-.9).rotateY(PI).translate(0, .47, 0), { x: s * x, z: 14.14 }); } });
 
   // --- officers and police cars
-  const { car, officer } = force(THREE, K), P = paint(THREE), cut = { transparent: true, side: two, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 };
-  sides(s => officer(s * 4, .08, 9.9, -PI / 2, 1)); for (const [x, z, a] of [[2.6, 24.6, .5], [3.7, 25, 3.5], [-2.2, 18, -1.5]]) officer(x, .09, z, a, 0);
-  for (const [x, z, a, k] of [[-22, 41.8, 0, 0], [-15.6, 41.8, 0, 1], [25, 41.8, PI, 0]]) car(x, up(x, z), z, a, k); for (const [x, z, a] of [[-18.8, 40.3, -.4], [-17.9, 40.1, 3.3], [21.3, 41.2, -1.2], [13.5, 41.6, -1.7]]) officer(x, up(x, z), z, a, 0);
+  const { car } = force(THREE, K), P = paint(THREE), cut = { transparent: true, side: two, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 };
+  for (const [x, z, a, k] of [[-22, 41.8, 0, 0], [-15.6, 41.8, 0, 1], [25, 41.8, PI, 0]]) car(x, up(x, z) + KERB - .07, z, a, k);
+  // two at the steps, a pair talking and one walking on the path; on the pavement another pair, one with a radio and one walking
+  const people = [{ x: -4, y: .08, z: 9.9, a: -PI / 2, pose: 'ease' }, { x: 4, y: .08, z: 9.9, a: -PI / 2, pose: 'front' }, { x: 2.5, y: .09, z: 24.6, a: -.35, pose: 'talk' }, { x: 3.6, y: .09, z: 25, a: PI - .35, pose: 'ease', woman: 1 }, { x: -2.2, y: .09, z: 15, a: -PI / 2, pose: 'walk', go: 17 },
+    ...[[-18.9, 40.3, .22, 'talk'], [-17.9, 40.08, PI + .22, 'front'], [21.3, 41.2, -1.2, 'radio']].map(([x, z, a, pose]) => ({ x, y: up(x, z) + KERB, z, a, pose, dress: 0 })), { x: 7, y: up(7, 41.6) + KERB, z: 41.6, a: 0, pose: 'walk', go: 11, rise: up(18, 41.6) - up(7, 41.6), dress: 0, woman: 1 }];
 
   const marble = canvas(THREE, 256, 256, (g, w) => { g.fillStyle = '#e0cdbf'; g.fillRect(0, 0, w, w); for (let i = 0; i < 420; i++) { g.fillStyle = ['rgba(190,150,135,.25)', 'rgba(250,240,232,.35)', 'rgba(150,130,122,.16)'][i % 3]; g.beginPath(); g.ellipse(hash(i) * w, hash(i, 2) * w, 4 + hash(i, 3) * 13, 2 + hash(i, 4) * 5, hash(i, 5) * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(110,90,80,.45)'; g.fillRect(0, 0, 2, w); g.fillRect(0, 0, w, 2); }, [1.5, 1.24]);
   const ornament = canvas(THREE, 128, 128, (g, w) => { g.fillStyle = '#c99f45'; g.fillRect(0, 0, w, w); g.strokeStyle = '#6f4f1a'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, w - 12); g.translate(w / 2, w / 2); for (const q of [0, PI / 4]) { g.rotate(q); g.strokeRect(-26, -26, 52, 52); } for (let i = 0; i < 8; i++) { g.rotate(PI / 4); g.fillStyle = '#f0d587'; g.beginPath(); g.ellipse(0, -34, 5, 13, 0, 0, 7); g.fill(); } g.beginPath(); g.arc(0, 0, 12, 0, 7); g.fill(); });
   const lay = (map, k) => ({ map, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -4 * k });
-  return { poles,
+  return { poles, people,
     lawn: [S.mat(lay(turf, 1), 'vec3(1.,.9,.5)*.12')], stars: [S.mat(lay(stars, 2), 'vec3(1.,.8,.48)*.28')], hedge: [leafy, 1], bloom: [S.mat({ map: bloom }, 'vec3(1.,.85,.5)*.18')], marble: [S.mat({ map: marble, roughness: .6 }, 'vec3(1.,.8,.48)*.22'), 1], ornament: [S.mat({ map: ornament, roughness: .35, metalness: .3 }, 'vec3(1.,.8,.4)*.4')],
-    carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [S.mat({ map: P.livery, ...cut }, 'vec3(.3)')], hood: [S.mat({ map: P.hood, ...cut }, 'vec3(.3)')], figure: [S.mat({ roughness: .8 }, 'vec3(1.,.85,.6)*.35'), 1],
+    carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [S.mat({ map: P.livery, ...cut }, 'vec3(.3)')], hood: [S.mat({ map: P.hood, ...cut }, 'vec3(.3)')],
   };
 }

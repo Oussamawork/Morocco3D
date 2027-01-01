@@ -7,6 +7,7 @@ import { sheet, roofing } from './shapes.js';
 import { volumes, OUTLINE, COURTS, P, BASE, WING, PARLIAMENT, world } from './parliament-far.js';
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
+import { crew } from './crew.js';
 import { garden } from './parliament-garden.js';
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const STONE = 0xffffff, WARM = 0xe9dcc8, RED = 0x8f2f27, WHITE = 0xf5f1e7, GREEN = 0x1d5a38, GOLD = 0xd8b35a, BAY = 4.85, W = P.w / 2, IN = 16.5, H = P.h + BASE, TOP = 11.8 + BASE, D = P.z;
@@ -48,7 +49,7 @@ function buildParliament(THREE, { near = true, site = null, lite = false, up } =
   for (let i = 0; i < 30; i++) { const x = -86 + hash(i) * 148, z = hash(i, 3) < .5 || Math.abs(x) < 52 ? -47 + hash(i, 1) * 9 : -40 + hash(i, 1) * 70; if (x > 34 && z < -17 || Math.abs(x) < 54 && z > -2) continue; b('plain', x - .9, x + .9, WING - .5, WING + .2 + hash(i, 2) * .5, z - .7, z + .7, i % 3 ? 0xd8d8d4 : 0xa9b8ba); if (i % 3) K.put('dark', new THREE.CircleGeometry(.5, 14).rotateX(-PI / 2), { x, y: WING + .22 + hash(i, 2) * .5, z, c: 0x3d4144 }); }
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * (7 + i * 3.3); b('plain', x - 1.1, x + 1.1, H - .1, H + .28, -9.6, -5.4, 0xe2ddd2); b('sky', x - .95, x + .95, H + .28, H + .36, -9.4, -5.6, 0x7f97a3); }
   K.put('iron', K.lathe([[0, 0], [.07, 0], [.045, 7], [.1, 7.05], [0, 7.2]], 7), { y: H, z: D - 1, c: 0xe9e9e6 });
-  const { poles, ...G } = garden(THREE, K, S, { b, lite, up }); flags(THREE, S, [[0, H + 7.1, D - 1, 2.9, H + 1, .045], ...poles], { lite });
+  const { poles, people, ...G } = garden(THREE, K, S, { b, lite, up }), ticks = [true, false].map(own => crew(THREE, S, people.filter(p => p.z < 38 === own), { lite, own })); flags(THREE, S, [[0, H + 7.1, D - 1, 2.9, H + 1, .045], ...poles], { lite });
   // --- surfaces
   const stone = canvas(THREE, 512, 512, (g, w, h) => { const R = 9; for (let j = 0; j < R; j++) for (let i = 0; i < 6; i++) { const o = (j % 2) * w / 12, k = .94 + hash(i, j) * .11, t = hash(j, i + 9) * 12; g.fillStyle = `rgb(${206 * k | 0},${(164 - t) * k | 0},${(128 - t) * k | 0})`; for (const q of [0, -w]) g.fillRect((i * w / 6 + o) % w + q, j * h / R, w / 6 - 1, h / R - 1); } }, [9, 8.1]);
   const carved = canvas(THREE, 128, 128, (g, w) => { g.fillStyle = '#b98d66'; g.fillRect(0, 0, w, w); g.strokeStyle = '#7d5a3d'; g.lineWidth = 7; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.strokeRect(i * 64 + 14, j * 64 + 14, 36, 36); g.save(); g.translate(i * 64 + 32, j * 64 + 32); g.rotate(PI / 4); g.strokeRect(-18, -18, 36, 36); g.restore(); } }, [.55, .55]);
@@ -70,5 +71,5 @@ function buildParliament(THREE, { near = true, site = null, lite = false, up } =
   add('capital', { map: capital }, FLOOD, 1); add('shutter', { map: shutter }, SOFT); add('zellige', { map: zellige, roughness: .4 }, SOFT); add('water', { roughness: .1, metalness: .2 }, 'vec3(.5,.9,1.)*.3'); add('sky', { roughness: .15, metalness: .3 }, 'vec3(1.,.85,.6)*.3'); S.many(K.done('tooth'), S.mat({}, FLOOD), 'teeth', teeth);
   for (const [k, [m, cast]] of Object.entries(G)) S.add(K.done(k), m, k, cast); for (const [k, c] of [['beaconG', 0x2fe07a], ['beaconR', 0xff3b30]]) S.lamp(K.done(k), c, .6);
   add('pave', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'vec3(1.,.8,.48)*.28'); S.lamp(K.done('bulb'), 0xffdfa8, 1.5); S.update({});
-  return { group: S.g, update: S.update };
+  return { group: S.g, update: o => { S.update(o); if (o.time) for (const f of ticks) f(o.time); } };
 }

@@ -1,5 +1,5 @@
-// Police cars in the colours of the force, officers in uniform and the emblem, for the police headquarters and the Parliament.
-// They are an illustration. They never show who stands where, and nothing about guarding a place belongs here.
+// Police cars in the colours of the force and the emblem, for the police headquarters and the Parliament.
+// The officers are in crew.js. All of them are an illustration. They never show who stands where, and nothing about guarding a place belongs here.
 import { canvas } from './hassan.js';
 import { carShape } from './streets.js';
 
@@ -18,16 +18,13 @@ export function emblem(g, w, h, crown = true) {   // centre of the shield at 62 
   if (!crown) return; const cy = Y(1.14); g.fillStyle = '#a81c26'; g.beginPath(); g.ellipse(X(0), cy, u * .4, u * .3, 0, PI, 0); g.fill(); g.fillStyle = '#d3b573'; g.fillRect(X(-.4), cy - u * .03, u * .8, u * .16); for (let i = 0; i < 5; i++) { const a = PI * (i + .5) / 5; for (let j = 1; j < 5; j++) { const k = j / 4; g.beginPath(); g.arc(X(0) - Math.cos(a) * u * .42 * Math.sqrt(1 - (k * .8) ** 2) * 1, cy - Math.sin(k * 1.3) * u * .32, u * .045, 0, 7); g.fill(); } } starPath(g, X(0), cy - u * .4, u * .12); g.fill();
 }
 
-// both stand on height y; a turns them, 0 looks along x
+// a car stands on height y; a turns it, 0 looks along x
 export function force(THREE, K) {
   const car = (x, y, z, a, kind) => { const g = carShape(kind), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.tint, bins = { body: [], glass: [], trim: [] }, base = y + .07; for (let i = 0; i < p.count; i += 3) { const k = t.getW(i); bins[k === 2 ? 'body' : k === 3 ? 'glass' : 'trim'].push(i); }
     for (const [k, L] of Object.entries(bins)) { const q = new THREE.BufferGeometry(), P = [], M = [], col = []; for (const i of L) for (let j = i; j < i + 3; j++) { P.push(p.getX(j), p.getZ(j), -p.getY(j)); M.push(n.getX(j), n.getZ(j), -n.getY(j)); col.push(t.getX(j), t.getY(j), t.getZ(j)); } q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); const bin = k === 'body' ? 'carbody' : k === 'glass' ? 'carglass' : 'cartrim', from = K.bins[bin]?.c.length || 0; K.put(bin, q, { x, y: base, z, ry: a, c: 0xffffff }); if (k === 'trim') for (let i = 0; i < col.length; i++) K.bins[bin].c[from + i] = col[i]; }
     const C = Math.cos(a), N = Math.sin(a), put = (bin, g, c) => K.put(bin, g, { x, y: base, z, ry: a, c }), top = kind === 1 ? 1.72 : 1.45, hood = kind === 1 ? .98 : .92;
     for (const s of [-1, 1]) put('livery', new THREE.PlaneGeometry(3.3, .62).translate(0, .62, .905).rotateY(s > 0 ? 0 : PI)); put('hood', new THREE.PlaneGeometry(1.25, .95).rotateZ(-PI / 2).rotateX(-PI / 2).rotateZ(-.16).translate(1.45, hood - .02, 0)); put('dark', K.box(.3, .07, 1.15).translate(-.45, top + .02, 0), 0x16181c); for (const s of [-1, 1]) put(s > 0 ? 'beaconG' : 'beaconR', K.box(.24, .1, .48).translate(-.45, top + .08, s * .3), 0xffffff); };
-  const officer = (x, y, z, a, white) => { const put = (bin, g, c) => K.put(bin, g, { x, y, z, ry: a, c }), NAVY = 0x2a3a58, SKIN = [0xc99873, 0xb57f5a, 0xa06c48][Math.floor(hash(x, z) * 3)];   // looks along +x of its own frame
-    for (const s of [-1, 1]) { put('figure', new THREE.CylinderGeometry(.085, .07, .82, 8).translate(0, .47, s * .1), 0x222d44); put('figure', K.box(.28, .1, .11).translate(.05, 0, s * .1), 0x0c0d10); put('figure', new THREE.CylinderGeometry(.055, .045, .6, 7).rotateX(s * .12).translate(-.01, 1.17, s * .26), NAVY); put('figure', new THREE.SphereGeometry(.05, 7, 5).translate(.01, .85, s * .3), white ? 0xf2f2f0 : SKIN); }
-    put('figure', new THREE.CylinderGeometry(.19, .155, .6, 10).scale(.72, 1, 1.05).translate(0, 1.17, 0), NAVY); put('figure', new THREE.CylinderGeometry(.168, .168, .07, 10).scale(.76, 1, 1.05).translate(0, .9, 0), 0xf2f2f0); put('figure', new THREE.CylinderGeometry(.05, .06, .1, 7).translate(0, 1.5, 0), SKIN); put('figure', new THREE.SphereGeometry(.105, 10, 8).scale(1, 1.18, .9).translate(.01, 1.62, 0), SKIN); put('figure', new THREE.CylinderGeometry(.14, .115, .07, 12).translate(0, 1.72, 0), white ? 0xf4f4f2 : 0x141a28); put('figure', new THREE.CylinderGeometry(.117, .117, .04, 12).translate(0, 1.675, 0), 0xa3232c); put('figure', K.box(.1, .015, .17).translate(.13, 1.655, 0), 0x0c0d10); put('figure', K.box(.02, .05, .05).translate(.118, 1.7, 0), 0xd6b765); put('figure', K.box(.012, .06, .09).translate(.135, 1.3, .07), 0xd6b765); };
-  return { car, officer };
+  return { car };
 }
 
 export function paint(THREE) {

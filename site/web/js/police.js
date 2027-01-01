@@ -10,6 +10,7 @@ import { BLOCKS, LOW, LAMPS, SHIFT, WALL, ground, lit, world, POLICE } from './p
 import { readEarth, earth } from './streets.js';
 import { level } from './closeups.js';
 import { edge, skins as around } from './police-edge.js';
+import { crew } from './crew.js';
 import { emblem, pentagram, SHIELD } from './officers.js';
 
 const PI = Math.PI, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -103,7 +104,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
     K.put('gold', K.lathe([[0, 0], [1.15, 0], [1.3, .7], [1.1, .75], [0, .75]], 16), { ...at, y: y + 2.7, c: 0xcdb488 }); for (const [x, z] of [[0, 0], [.55, .4], [-.55, .4], [.55, -.4], [-.55, -.4]]) K.put('gold', new THREE.SphereGeometry(.62, 10, 7), { x: at.x + x * Math.cos(turn) + z * Math.sin(turn), y: y + 3.9, z: at.z - x * Math.sin(turn) + z * Math.cos(turn), c: 0xa81c26 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; for (let j = 0; j < 5; j++) { const t = j / 5 * 1.45; K.put('gold', new THREE.IcosahedronGeometry(.2, 1), { x: at.x + Math.cos(a) * 1.28 * Math.cos(t), y: y + 3.6 + Math.sin(t) * 1.15, z: at.z + Math.sin(a) * 1.28 * Math.cos(t), c: 0xdcc493 }); } }
     const star = new THREE.Shape(range(10, i => { const a = PI / 2 + i * PI / 5, r = i % 2 ? .28 : .72; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })); K.put('gold', new THREE.ExtrudeGeometry(star, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), { ...at, y: y + 5.2, c: 0xdcc493 }); }
-  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); poles.push(E.flag); flags(THREE, S, poles, { lite });
+  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); const tick = crew(THREE, S, E.people, { lite, own: true }); poles.push(E.flag); flags(THREE, S, poles, { lite });
   for (const [a, b] of [[88.2, 145.6]]) flat('bands', -26.6, 26.6, a, b, .06);
 
   // --- south of the avenue: plain volumes, and the minaret that shows above them in the photographs
@@ -148,7 +149,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
   const skins = {
     oLawn: [lit(lay(turf, 1, 'vec3(1.,.9,.7)*.04' + POOL + '*.45'))], oPave: [lit(lay(A.flags, 2, 'vec3(1.,.9,.7)*.08' + POOL))], oRoad: [lit(lay(A.asphalt, 3, 'vec3(1.,.88,.7)*.06' + POOL))], oGreen: [lit(lay(turf, 4, 'vec3(1.,.9,.7)*.05' + POOL + '*.45'))], mark: [lit(S.mat({ vertexColors: false, color: 0xe9e7e0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }, 'vec3(.1)' + POOL))], bands: [lit(lay(A.bands, 4, 'vec3(1.,.85,.62)*.1' + POOL + '*.6'))],
     kerb: [lit(lay(A.kerb, 7, 'vec3(.1)' + POOL))], rail: [S.mat({ vertexColors: false, color: 0x1d2126, roughness: .5 }, 'vec3(.3)'), 1], pickets: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.3')], palings: [S.mat({ map: A.bars, alphaTest: .5, side: two }, 'vec3(1.,.8,.5)*.25')], hedge: [S.mat({ map: A.leaves }, 'vec3(1.,.85,.5)*.12'), 1], spray: [S.mat({ map: spray, alphaTest: .4, side: two }, 'vec3(1.,.8,.5)*.15')],
-    carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [pic(A.livery, 'vec3(.3)', cut)], hood: [pic(A.hood, 'vec3(.3)', cut)], figure: [S.mat({ roughness: .8 }, 'vec3(1.,.85,.6)*.35'), 1],
+    carbody: [S.mat({ color: 0xf4f5f4, roughness: .28, metalness: .1, side: two }, 'vec3(.16)'), 1], carglass: [S.mat({ color: 0x1a2027, roughness: .1, metalness: .3, side: two }, 'vec3(.2)')], cartrim: [S.mat({ roughness: .5, side: two }, 'vec3(.2)')], livery: [pic(A.livery, 'vec3(.3)', cut)], hood: [pic(A.hood, 'vec3(.3)', cut)],
     stone: [S.mat({ map: ashlar }, GLOW.stone), 1], white: [S.mat({ map: panels, roughness: .6 }, GLOW.white), 1], grey: [S.mat({ roughness: .5, metalness: .2 }, GLOW.grey), 1], dark: [S.mat({ roughness: .35, metalness: .2 }, 'vec3(1.,.8,.6)*.2'), 1], roof: [S.mat({ side: two }, GLOW.grey), 1], brick: [S.mat({}, GLOW.stone), 1], turf: [S.mat({ map: turf }, 'vec3(1.,.9,.6)*.08')],
     win: [S.mat({ map: win, roughness: .18, metalness: .25, side: two }, GLOW.win)], curtain: [S.mat({ map: curtain, color: bright(1.5), roughness: .12, metalness: .3, side: two }, GLOW.curtain)], flag: [pic(gate, 'vec3(1.5)', { roughness: .2, color: bright(1.7) })], lattice: [S.mat({ map: lattice, side: two, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }, GLOW.lattice)], under: [pic(lattice, GLOW.soft)], pave: [S.mat({ map: slabs }, GLOW.soft)],
     emblem: [pic(shield(true), 'vec3(.8)', { ...cut, color: bright(1.4) })], shield: [pic(shield(false), GLOW.sign, cut)], motto: [pic(motto, 'vec3(.5)', { ...cut, color: bright(2.4) })], name: [pic(name, 'vec3(.5)', { ...cut, color: bright(2.4) })], street: [pic(street, GLOW.sign, cut)], hall: [pic(hall, 'vec3(.5)', { ...cut, color: bright(1.2) })], zellige: [pic(zellige(null, 1.25), 'vec3(.9)')], zel: [pic(zellige([2.4, 2.4]), 'vec3(.9)')], board: [S.mat({ color: 0xf3f2ee }, 'vec3(.9)')], flagcloth: [pic(flagcloth, 'vec3(1.,.85,.7)*.6', { color: bright(1.35) })],
@@ -156,5 +157,5 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
   };
   for (const k of Object.keys(K.bins)) if (skins[k] && K.bins[k].p.length) { S.add(K.done(k), skins[k][0], k, skins[k][1]); delete K.bins[k]; }
   for (const [k, c] of [['beaconG', 0x2fe07a], ['beaconR', 0xff3b30]]) { S.lamp(K.done(k), c, 2); delete K.bins[k]; }
-  ground(THREE, K, S, { up, lawn: turf, grass: turf, pave: slabs, water: ripples }); S.update({}); return { group: S.g, update: S.update };
+  ground(THREE, K, S, { up, lawn: turf, grass: turf, pave: slabs, water: ripples }); S.update({}); return { group: S.g, update: o => { S.update(o); if (o.time) tick(o.time); } };
 }
