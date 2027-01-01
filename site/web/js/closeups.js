@@ -27,6 +27,7 @@ import { farMedersa, MEDERSA, farMosque, MOSQUE, inMosque } from './sale-far.js'
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farMarina, MARINA } from './marina-far.js';
 import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
@@ -62,6 +63,7 @@ const DETAIL = {
   poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
+  marina: { build: farMarina, ...MARINA },
   ...PLACES3,
   mmvi: { build: farMmvi, ...MMVI },
   archeo: { build: farArcheo, ...ARCHEO },

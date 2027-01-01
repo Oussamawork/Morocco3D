@@ -168,6 +168,8 @@ export class City {
     const m = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: {}, ...o });
     this.mats = o => { const uni = { ...U, org: { value: new THREE.Vector2(...o) }, side: { value: SIDE }, photo: { value: null }, has: { value: 0 } }; return { wall: m(WALLV, WALLF, { uniforms: uni, side: THREE.DoubleSide, ...MARK(0) }), roof: m(ROOFV, ROOFF, { uniforms: uni, ...MARK(64) }), sw: m(SHW, SHF, { uniforms: uni, ...sten }), sr: m(SHR, SHF, { uniforms: uni, ...sten }), uni }; };
   }
+  // are the houses within r metres of a spot there? Walk mode asks before it looks for free ground
+  ready(x, y, r = 90) { if (!this.visible) return true; for (const i of [-r, r]) for (const j of [-r, r]) { const id = `${Z}/${Math.floor((x + i) / SIDE + mx * 2 ** Z)}/${Math.floor(my * 2 ** Z - (y + j) / SIDE)}`; if (hasTile('b3', id) && !this.tiles.get(id)?.g) return false; } return true; }
   // which tiles are wanted, nearest first
   update(eye, frustum) {
     this.root.visible = this.visible; if (!this.visible) return; const want = [], R = this.q.reach, cx = Math.floor((eye.x / (SIDE / SHRINK) / SHRINK + mx * 2 ** Z)), cy = Math.floor(my * 2 ** Z - eye.y / SIDE), n = Math.ceil(R / SIDE);
