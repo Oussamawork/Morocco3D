@@ -11,13 +11,15 @@ import { mosqueLamps } from './assounna-far.js';
 import { agdalLamps } from './agdal-far.js';
 import { airportLamps } from './airport-far.js';
 import { gareLamps, gareTop } from './gare-far.js';
-import { aqueductLamps } from './salesights-far.js';
+import { SPOT } from './salesights-far.js';
 import { kamraLamps } from './kamra-far.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
 const N = 7;                                                         // numbers per lamp: x, y, z of the head, direction from the pole to the road, kind, white or warm
 export const KIND = { street: 0, avenue: 1, lane: 2, model: 3 };     // lane: a low lantern; model: the post belongs to a detailed bridge
 const ROAD = { motorway: [36, 8.5, 10, 1, 1], trunk: [34, 7.5, 9.5, 1, 1], primary: [32, 6.5, 9, 1, 1], secondary: [32, 5.5, 8.5, 1, 0], tertiary: [32, 4.6, 7.5, 0, 0] };   // spacing, distance from the middle, height, kind, white
+// the avenue at the aqueduct of Salé: its lamps stand on the strips between the carriageways, not in the road
+const aqueductLamps = () => { const [X, Y, t] = SPOT[2], C = Math.cos(t), N = Math.sin(t), at = (x, z) => [X + x * C + z * N, Y + x * N - z * C]; return { outline: [[-21, 103], [22, 103], [22, -135], [-21, -135]].map(p => at(...p)), rows: [[-2.9, 97], [-2.9, 69], [-2.65, 41], [-2.9, 15], [-3.1, -19], [-3.8, -47], [-4.4, -75], [-4.9, -102], [-5.4, -128]].flatMap(([x, z], i) => { const k = i % 2 ? 1 : -1; return [...at(x, z), 29.1 - .0165 * z, k * C, k * N, 1, 0]; }) }; };
 const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 const able = gl => gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');

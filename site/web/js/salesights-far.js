@@ -26,8 +26,6 @@ export const RUNS = LINES.map(l => l.map(([e, n, g]) => { const u = e - AX[0], v
 export const onAqueduct = l => l[0][0] > 380 && l[0][1] > 2500;
 const near2 = RUNS.slice(0, 1).concat(RUNS.slice(2, 3)), C0 = turned(AT);
 export const AQUEDUCT = { turn: AT, z: AZ, h: 12, land: 17.9, face: 48, ball: [1000, 6], reach: 520, long: 420, sink: .15, load: () => import('./salesights.js').then(m => m.readyAqueduct()), clear: [[[-19, 3], [12, 3], [13, 15], [30, 15], [30, -3], [-19, -3]].map(C0), ...near2.flatMap(r => r.slice(1).map((b, i) => { const a = r[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L * 1.6, (b[0] - a[0]) / L * 1.6]; return [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]].map(C0); }))] };
-// night.js: here the lamps of the avenue stand on the strips between the carriageways, not in the road. Rows as in night.js
-export const aqueductLamps = () => { const C = Math.cos(AT), N = Math.sin(AT), at = (x, z) => [AX[0] + x * C + z * N, AX[1] + x * N - z * C]; return { outline: [[-21, 103], [22, 103], [22, -107], [-21, -107]].map(p => at(...p)), rows: [[-2.9, 97], [-2.9, 69], [-2.65, 41], [-2.9, 15], [-3.1, -19], [-3.8, -47], [-4.6, -75], [-5.4, -102]].flatMap(([x, z], i) => { const k = i % 2 ? 1 : -1; return [...at(x, z), 29.1 - .0165 * z, k * C, k * N, 1, 0]; }) }; };
 // one run of wall: front, top, back and both ends; texture coordinates are metres, v = height above the ground
 export function wallRun(THREE, K, bin, run, tint, step = 1e9) {
   const P = []; for (let i = 0; i + 1 < run.length; i++) { const [a, b] = [run[i], run[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = i ? 1 : 0; k <= n; k++) P.push(a.map((v, j) => v + (b[j] - v) * k / n)); }
@@ -68,5 +66,5 @@ export function farHorloge(THREE, { site = null } = {}) {
   S.add(K.done('wall'), S.mat({}, 'vec3(1.,.86,.62)*(.14+.3*exp(-max(y,0.)/5.))'), 'wall', 1); return { group: S.g, update: S.update };
 }
 // inside the shrine or the clock tower: no mapped tree
-export const SPOT = [[1097.99, 1413.69, CT, -6.5, 3.6, -4.2, 3.6], [-137.34, 2301.59, BT, -19, 21, -34.5, 4], [...AX, AT, -12, 14, -106, 8], [...AX, AT, -12, 8, 8, 102]];
+export const SPOT = [[1097.99, 1413.69, CT, -6.5, 3.6, -4.2, 3.6], [-137.34, 2301.59, BT, -19, 21, -34.5, 4], [...AX, AT, -12, 14, -134, 8], [...AX, AT, -12, 8, 8, 102]];
 export const inSights = (x, y) => SPOT.some(([X, Y, t, x0, x1, z0, z1]) => { const e = x - X, n = y - Y, u = e * Math.cos(t) + n * Math.sin(t), z = e * Math.sin(t) - n * Math.cos(t); return u > x0 && u < x1 && z > z0 && z < z1; });
