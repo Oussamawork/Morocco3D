@@ -164,7 +164,7 @@ function drawCard(force) {
   const v = find(sel); let h = '', p = '', rows = [], go = false, extra = '';
   if (['tram', 'train', 'flight'].includes(sel.kind) && !v) { select(null); return; }
   const nowS = secOfDay(state.ms);
-  if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v)); }
+  if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v, go)); }
   else if (sel.kind === 'flight') { go = inView(v); h = v.flight || v.reg || v.hex; p = v.desc || v.type; rows = [[t('alt'), v.alt ? `${Math.round(v.alt * .3048).toLocaleString('en').replace(',', ' ')} m` : t('gnd')], [t('spd'), v.gs ? `${Math.round(v.gs * 1.852)} ${t('kmh')}` : '–'], [t('reg'), v.reg || '–']]; }
   else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: v.to }); rows = v.stops.map((s, i) => [s.n, i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
   else if (sel.kind === 'mark') { [h, p] = tx(PLACES[sel.id]); }
