@@ -59,7 +59,7 @@ export function farPolice(THREE, { site = null } = {}) {
   for (const s of [-1, 1]) { b(s * 37.5 - 2.6, s * 37.5 + 2.6, -255, 33, 4.3, 5, GREEN); for (const v of [0, -75, -149, -222.5]) b(s * 37.5 - 4.2, s * 37.5 + 4.2, v - 4.2, v + 4.2, 6, 6.8, 0xf3f1ec); }
   b(-6.6, 6.6, -36, -33.5, 0, 13.6, 0x1d222c); b(-13, 13, -36, -33.5, 0, 7.2, 0x1d222c); b(-.15, .15, -110.1, -109.9, 0, 24, 0xdddddd);
   WALL.slice(1).forEach(([x1, v1], i) => { const [x0, v0] = WALL[i], L = Math.hypot(x1 - x0, v1 - v0); K.put('wall', K.box(L, 2.3, .5), { x: (x0 + x1) / 2, z: -(v0 + v1) / 2, ry: Math.atan2(v1 - v0, x1 - x0), c: 0xd9ccb2 }); });
-  b(151.6, 153.4, 180, 197, 0, 10.5, 0x7b3226); b(148, 156, 196.5, 216.4, 7.6, 9.2, 0xf3f1ec); b(143, 157, 215, 216.6, 0, 9.2, 0xf3f1ec); b(145, 152, -313, -276, 6.4, 7.6, 0xf3f1ec); b(147, 150, -301, -288, 0, 6.4, 0x7b3226);
+  b(151.6, 153.4, 187.6, 200.4, 0, 11, 0x7b3226); b(147, 157, 198.2, 217, 6.7, 8.4, 0xf3f1ec); b(146.6, 157, 215, 217, 0, 8.4, 0xf3f1ec); b(145, 152, -313, -276, 6.4, 7.6, 0xf3f1ec); b(147, 150, -301, -288, 0, 6.4, 0x7b3226);
   S.add(K.done('wall'), S.mat({}, 'vec3(1.,.8,.52)*(.5*exp(-y/9.)+.1)'), 'wall', 1); S.add(K.done('glass'), S.mat({ roughness: .3 }, 'vec3(4.,2.6,1.3)*.45'), 'glass', 1);
   ground(THREE, K, S); S.update({}); return { group: S.g, update: S.update };
 }
