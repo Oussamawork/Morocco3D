@@ -51,7 +51,7 @@ const PART = {
   post: s => { s.box(.24, .24, 8.2, 0, 0, 4.1, [.60, .61, .60]); s.box(.6, .6, .5, 0, 0, .2, [.62, .60, .56]); s.bar([0, 0, 7.5], [0, 3, 7.1], .07, DEEP); s.bar([0, 0, 6.3], [0, 3, 7.1], .06, DEEP); s.bar([0, .6, 6.55], [0, 3.2, 6.0], .05, DEEP); },
 };
 // Buildings that stand over the line (Rabat Ville station, blocks over the railway): no masts, wires or stops inside them. Metres x, y, radius.
-const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], [-2530, -2324, 32], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
+const COVERED = [[-657, -678, 19], [-635, -667, 19], [-614, -656, 19], [-592, -646, 19], [-571, -635, 19], [-549, -624, 19], [-528, -614, 19], [-1067, -1079, 14], [330, -552, 215], [-2486, -2311, 21], [-2505, -2330, 21], [-2524, -2349, 21], [-2508, -2288, 21], [-2527, -2307, 21], [-2546, -2326, 21], [-2531, -2265, 21], [-2550, -2284, 21], [-2569, -2303, 21], [-4873, -6430, 14]], covered = (x, y) => COVERED.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]), below = (x, y) => UNDER.some(c => Math.hypot(x - c[0], y - c[1]) < 9);
 const REACH = { slab: 1100, fence: 700, shelter: 900, totem: 700, panel: 700, lamp: 700, mast: 900, post: 1100 };
 
 export class Rails {
