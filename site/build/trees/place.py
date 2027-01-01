@@ -74,7 +74,9 @@ def cut(m,why):
 cut(inside&~drop,'in the area')
 # the stadium was rebuilt after the 1 m picture and after much of the mapping: its site keeps only the mapped wood that is green in the summer of 2026; the detailed model brings its own trees
 sx,sy=T.transform(-6.88907,33.95979); u_,v_=allP[:,0]-sx,allP[:,1]-sy; a,b=np.clip(((N1-allP[:,1])//10).astype(int),0,2319),np.clip(((allP[:,0]-E0)//10).astype(int),0,2175); dry=~fo[a,b]|(np.minimum(sm,V[3])[a,b]<.27)
-cut(~((np.hypot(u_,v_)<215)|((abs(u_)<400)&(abs(v_)<475)&dry)),'the new stadium site')
+# the site ends at the avenue beside the railway: its rows, and everything beyond, stay
+edge=np.array([[-82,-500],[-11,-402],[46,-316],[224,-30],[387,359],[387,500]]); west=u_<np.interp(v_,edge[:,1],edge[:,0])-9
+cut(~((np.hypot(u_,v_)<215)|(west&(abs(u_)<400)&(abs(v_)<475)&dry)),'the new stadium site')
 def clash(p):
     pt=points(p); b=np.zeros(len(p),bool); b[bt.query(pt,predicate='intersects')[0]]=True; b[wt.query(pt,predicate='intersects')[0]]=True; b[bad.query(pt,predicate='intersects')[0]]=True; b[hull.query(pt,predicate='intersects')[0]]=True; b[walls.query(pt,predicate='dwithin',distance=2.6)[0]]=True; return b|(own.query(p)[0]<5)
 # off the carriageway: a tree up to a few metres onto a street moves to its edge
