@@ -95,7 +95,8 @@ export function carShape(kind) {
   if (kind === 2) { s.box(.9, 1.05, .05, -.55, 0, 1.52, TRIM); s.box(.22, .5, .16, -.1, 0, 1.60, [.95, .95, .92]); }        // the roof rack and sign of a petit taxi
   return s.done();
 }
-const CARV = `attribute vec4 tint; varying vec3 w,n; varying vec4 k; varying vec3 paint; void main(){ k=tint; paint=instanceColor; vec4 p=instanceMatrix*vec4(position,1.); n=mat3(instanceMatrix)*normal; w=p.xyz; gl_Position=projectionMatrix*p; }`;
+// cars are drawn as much nearer to the eye as the street under them, or they would seem sunk into it from afar
+const CARV = `uniform vec3 eye; attribute vec4 tint; varying vec3 w,n; varying vec4 k; varying vec3 paint; ${PULL} void main(){ k=tint; paint=instanceColor; vec4 p=instanceMatrix*vec4(position,1.); n=mat3(instanceMatrix)*normal; w=p.xyz; gl_Position=pull(w,1.02); }`;
 const CARF = LIGHT + `varying vec3 w,n; varying vec4 k; varying vec3 paint; void main(){ vec3 N=normalize(n),V=normalize(w-eye); if(dot(N,V)>0.) N=-N; vec3 c=k.a>1.5&&k.a<2.5?paint:k.rgb,r=reflect(V,N); float F=pow(1.-max(dot(N,-V),0.),4.); vec3 o=shadeit(c,N,.9)+c*street(w,N); float gl=k.a>1.5?1.:0.; vec3 sky=mix(gnd*.8,skyc*1.25,smoothstep(-.1,.35,r.z)); o=mix(o,sky,gl*(k.a>2.5?.30+.55*F:.07+.35*F)); o+=sunc*gl*pow(max(dot(r,sun),0.),90.)*.9; gl_FragColor=vec4(air(o,w),1.); }`;
 // shadow of things that each stand on their own height
 export const castShadow = () => { const m = flatShadow(); m.vertexShader = `uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec4 p=instanceMatrix*vec4(position,1.); float b=instanceMatrix[3].z,h=max(0.,p.z-b); vec3 w=vec3(p.xy+slope*h,b+.03); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.03*d+.12); gl_Position=projectionMatrix*vec4(w,1.); }`; return m; };
