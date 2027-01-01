@@ -22,9 +22,9 @@ const WHITE = 0xf6f4ee, STONE = 0xffffff, FRAME = 0x4b4038;
 const rect = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]], ring = (x, v, r, n = 24) => range(n, i => [x + Math.cos(i / n * 2 * PI) * r, v + Math.sin(i / n * 2 * PI) * r]);
 
 // what both terminals share: boxes, ground, lamps, cars, jet bridges, surfaces
-function tools(THREE, site, which, lite) {
-  const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, [lx, ly] = toLocal(-6.74818, 34.03644), at = which ? [lx + OFF[0], ly + OFF[1]] : [lx, ly], lit = m => poolLight(m, TURN[which], at);
-  const T = { K, S, two, lite };
+export function tools(THREE, site, which, lite) {
+  const K = kit(THREE), S = stage(THREE, site), two = THREE.DoubleSide, [lx, ly] = toLocal(-6.74818, 34.03644), at = which === 1 ? [lx + OFF[0], ly + OFF[1]] : [lx, ly], lit = m => poolLight(m, TURN[which] || 0, at);
+  const T = { K, S, two, lite, lit };
   T.bx = (bin, x0, x1, v0, v1, y0, y1, c) => K.put(bin, K.box(Math.abs(x1 - x0), y1 - y0, Math.abs(v1 - v0)), { x: (x0 + x1) / 2, y: y0, z: -(v0 + v1) / 2, c });
   T.up = (bin, P, y0, y1, c) => K.put(bin, new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p))), { depth: y1 - y0, bevelEnabled: false }).rotateX(-PI / 2), { y: y0, c });
   T.flat = (bin, P, y, c) => K.put(bin, new THREE.ShapeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p)))).rotateX(-PI / 2), { y, c });
@@ -33,7 +33,7 @@ function tools(THREE, site, which, lite) {
   T.wall = (bin, L, y0, y1, c, flip = false) => { let s = 0; const f = (q, x, v) => typeof q === 'function' ? q(x, v) : q, P = L.map(([x, v], i) => { if (i) s += Math.hypot(x - L[i - 1][0], v - L[i - 1][1]); return [x, v, s]; }); K.put(bin, sheet(THREE, [P.map(([x, v, u]) => [x, f(y0, x, v), -v, u, f(y0, x, v)]), P.map(([x, v, u]) => [x, f(y1, x, v), -v, u, f(y1, x, v)])], flip), { c }); };
   // dots on the ground, white lines
   T.line = (a, b, w = .14, y = .07) => T.ribbon('paint', [a, b], w, y, 0xf2f1ec);
-  T.lamps = L => { for (const [x, v, h] of L) { K.put('pole', K.lathe([[0, 0], [.13, 0], [.08, h], [0, h]], 6), { x, z: -v, c: 0x8b9094 }); for (const a of which ? [0, PI] : [0, PI / 2, PI, PI * 1.5]) { const r = which ? 1.5 : 1, e = [x + Math.cos(a) * r, h - .2, -v + Math.sin(a) * r]; K.put('pole', beam(THREE, [x, h - (which ? 2.2 : .6), -v], e, .05, 4), { c: 0x8b9094 }); K.put('bulb', K.box(.7, .1, .34), { x: e[0], y: e[1], z: e[2], ry: -a }); } } };
+  T.lamps = L => { for (const [x, v, H, y = 0] of L) { const h = H + y; K.put('pole', K.lathe([[0, 0], [.13, 0], [.08, H], [0, H]], 6), { x, y, z: -v, c: 0x8b9094 }); for (const a of which ? [0, PI] : [0, PI / 2, PI, PI * 1.5]) { const r = which ? 1.5 : 1, e = [x + Math.cos(a) * r, h - .2, -v + Math.sin(a) * r]; K.put('pole', beam(THREE, [x, h - (which ? 2.2 : .6), -v], e, .05, 4), { c: 0x8b9094 }); K.put('bulb', K.box(.7, .1, .34), { x: e[0], y: e[1], z: e[2], ry: -a }); } } };
   // a telescopic bridge: glazed tunnel on a leg with wheels; the head turns to the plane. L: [x, v] points, y: floor at both ends
   T.bridge = (L, y0, y1, head) => {
     const n = L.length - 1, H = i => y0 + (y1 - y0) * i / n; K.put('bridge', K.lathe([[0, -y0], [1, -y0], [1, 0], [2.3, 0], [2.3, 3.1], [0, 3.3]], 14), { x: L[0][0], y: y0, z: -L[0][1], c: WHITE });
@@ -55,11 +55,12 @@ function tools(THREE, site, which, lite) {
   T.fleet = list => { if (!list.length) return; const side = [[-2.15, .32], [2.15, .32], [2.2, .78], [1.35, .9], [.65, 1.42], [-1.2, 1.45], [-1.95, .98], [-2.2, .9]], ex = (P, d) => new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); K.put('car', ex(side, 1.74), { c: 0xffffff }); K.put('car', ex([[-1.75, .98], [1.2, .95], [.58, 1.36], [-1.16, 1.38]], 1.78), { c: 0x1c2329 }); for (const x of [-1.32, 1.34]) K.put('car', new THREE.CylinderGeometry(.33, .33, 1.8, 9).rotateX(PI / 2), { x, y: .33, c: 0x17181a });
     S.many(K.done('car'), S.mat({ roughness: .35, metalness: .15 }, 'vec3(1.,.85,.65)*.08'), 'cars', list.map(p => [...p, PAINTS[Math.floor(hash(p[0], p[2] + 3) * 8)]]), 1); delete K.bins.car; };
   // surfaces. Each: [material, throws a shadow]
-  T.close = extra => {
+  T.close = (extra, layers) => {
     const turf = canvas(THREE, 256, 256, (g, w) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? 'rgba(40,62,20,.16)' : 'rgba(255,255,190,.2)'; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 2 + hash(i, 3) * 5, 2 + hash(i, 4) * 5); } }, [12, 12]);
     const slabs = canvas(THREE, 256, 256, (g, w) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const k = 236 + hash(i, j) * 19 | 0; g.fillStyle = `rgb(${k},${k},${k})`; g.fillRect(i * 32, j * 32, 32, 32); } g.fillStyle = 'rgba(90,76,56,.25)'; for (let i = 0; i < 8; i++) { g.fillRect(i * 32, 0, 1.5, w); g.fillRect(0, i * 32, w, 1.5); } }, [9.6, 9.6]);
     // concrete slabs of the apron, and worn asphalt
     const rough = (joint, size) => canvas(THREE, 512, 512, (g, w) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, w); if (joint) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const k = 232 + hash(i, j) * 23 | 0; g.fillStyle = `rgb(${k},${k},${k - 2})`; g.fillRect(i * 128, j * 128, 128, 128); } for (let i = 0; i < 1500; i++) { g.fillStyle = i % 2 ? 'rgba(30,30,34,.05)' : 'rgba(255,255,255,.09)'; g.fillRect(hash(i, 1) * w, hash(i, 2) * w, 3 + hash(i, 3) * 16, 2 + hash(i, 4) * 8); } if (joint) { g.fillStyle = 'rgba(50,50,48,.34)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 128, 0, 2, w); g.fillRect(0, i * 128, w, 2); } } }, size);
+    if (layers) { layers({ turf, slabs, rough, canvas: (w, draw, size) => canvas(THREE, w, w, draw, size) }); }
     const ground = [['apron', rough(1, [30, 30]), '*.1'], ['road', rough(0, [14, 14]), '*.07'], ['pave', slabs, '*.1'], ['grass', turf, '*.05'], ['paint', null, '*.12'], ['marks', null, '*.12']];
     ground.forEach(([k, map, f], i) => { if (!K.bins[k]) return; S.add(K.done(k), lit(S.mat({ map, side: two, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 - i * 4 }, `vec3(1.,.88,.68)${f}+pools(vLoc)`)), 'ground-' + k).renderOrder = -2 + i * .1; delete K.bins[k]; });
     const skins = { pole: [S.mat({ roughness: .5 }, 'vec3(1.,.85,.65)*.15'), 1], bridge: [S.mat({ roughness: .55 }, 'vec3(1.,.88,.7)*.3'), 1], tunnel: [S.mat({ vertexColors: false, color: 0x7f9db0, roughness: .15, metalness: .2 }, 'vec3(3.2,2.6,1.7)*.7'), 1], bits: [S.mat({ side: two }, 'vec3(1.,.85,.65)*.25'), 1], bush: [S.mat({ side: two }, 'vec3(1.,.85,.6)*.12'), 1], ...extra };
@@ -109,9 +110,8 @@ export function buildAirport(THREE, { near = true, site = null, lite = false } =
     const g = K.box(1, 1, 1).translate(0, -.5, 0), m = new THREE.InstancedMesh(g, S.mat({ vertexColors: false, color: 0xf7f5ef, roughness: .7 }, 'vec3(1.,.88,.68)*(.3+.5*exp(-y/6.))'), straps.length), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3();
     straps.forEach(([A, ux, uv, d, s0, h0, s1, h1, w], i) => { const s = (s0 + s1) / 2, h = (h0 + h1) / 2, L = Math.hypot(s1 - s0, h1 - h0) + w * .55, c = (s1 - s0) / (L - w * .55 || 1), q = (h1 - h0) / (L - w * .55 || 1); X.set(ux * c, q, -uv * c).multiplyScalar(L); Y.set(-ux * q, c, uv * q).multiplyScalar(w); W.set(-uv, 0, -ux).multiplyScalar(-.12); M.makeBasis(X, Y, W).setPosition(A[0] + ux * s - uv * d, h, -(A[1] + uv * s + ux * d)); m.setMatrixAt(i, M); }); m.name = 'lattice'; m.userData.cast = true; S.g.add(m); }
 
-  // --- jet bridges and the old terminal
+  // --- jet bridges
   T.bridge([[-49.3, 79], [-48.7, 99], [-52, 103.2]], 4.4, 2.6, PI); T.bridge([[-49.3, 79], [-66, 77.5], [-70.7, 85]], 4.4, 2.6, PI); T.bridge([[53, 79], [56, 107], [52.2, 113]], 4.4, 2.6, PI); T.bridge([[53, 79], [36, 79.5], [32, 83.4]], 4.4, 2.6, PI); for (const x of [-49.3, 53]) { T.bridge([[x, 48], [x, 79]], 4.4, 4.4, PI / 2); }
-  { const o = [[-401.9, -11.4], [-389.5, -11], [-389.2, -15.8], [-388.3, -21], [-385.7, -26], [-382.1, -30.9], [-377.3, -34.5], [-371.6, -37.8], [-364.6, -39.8], [-358.9, -39.7], [-358.9, -30.7], [-325.3, -30.3], [-325.2, 37.5], [-401.8, 37.6], [-401.7, 22.5], [-395.3, 22.5], [-395.3, .1], [-401.9, -.3]]; up('white', o, -8, 4.6, WHITE); up('roof', o.map(([x, v]) => [-364 + (x + 364) * .985, v * .97]), 4.6, 4.7, 0xcac6bc); up('white', o.map(([x, v]) => [-364 + (x + 364) * 1.01, v * 1.015]), 3.9, 5, WHITE); for (const [a, b] of [[1, 9], [10, 11], [11, 12], [12, 13]]) { const L = o.slice(a, b + 1).reverse(), C = L.map(([x, v]) => [-364 + (x + 364) * 1.004, v * 1.008]); wall('win', C, -2.9, -.4, 0xffffff, true); wall('win', C, .9, 3.3, 0xffffff, true); } }
 
   // --- forecourt
   flat('apron', APRON, .01, PAINT.apron); flat('road', [[-106, -64], [-83, -62], [-35, -65.8], [-18, -55.6], [29, -55.2], [43, -64.2], [78, -56], [90, -44], [94, -62], [92, -92], [60, -98], [-92, -98], [-108, -84]], .012, PAINT.road); flat('road', PARK, .015, PAINT.park); for (const [w, L] of ROADS) ribbon('road', L, w, .02, PAINT.road);
@@ -151,7 +151,7 @@ export function buildAirport(THREE, { near = true, site = null, lite = false } =
   });
 }
 // a plain white airliner without a name, 37.6 m long and 35.8 m wide: nose at zero, tail towards v. Decoration, not a flight
-function jet(THREE, K) {
+export function jet(THREE, K) {
   const W = 0xf4f5f6, G = 0xb9c0c6, put = (g, c, o) => K.put('jet', g, { c, ...o }), R = 1.98, body = [[0, .05, 2.95], [.35, .6, 2.98], [1.1, 1.12, 3.06], [2.6, 1.66, 3.2], [4.6, 1.95, 3.28], [6, R, 3.3], [24.5, R, 3.3], [28, 1.82, 3.45], [32, 1.25, 3.85], [35.6, .62, 4.3], [37.4, .2, 4.5]];
   put(sheet(THREE, body.map(([v, r, y]) => range(17, i => { const a = i / 16 * 2 * PI; return [Math.sin(a) * r, y - Math.cos(a) * r, -v]; })), true), W); put(sheet(THREE, body.slice(3, -2).map(([v, r, y]) => range(7, i => { const a = (i / 6 - .5) * 1.7; return [Math.sin(a) * r * 1.008, y - Math.cos(a) * r * 1.008, -v]; })), true), G);
   // wings, fin and tailplane: root and tip as [x, y, leading v, chord, thickness]
