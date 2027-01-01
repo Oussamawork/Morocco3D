@@ -16,6 +16,7 @@ Object.assign(PLACES, {
 });
 
 const FNM = n => 'https://fnm.ma/museums/' + n;
+const PRAYER = { en: 'A working mosque. Travel guidebooks say that only Muslims may enter; there is no official statement. Everyone can see it from the street.', fr: "Mosquée en activité. Selon les guides de voyage, seuls les musulmans peuvent entrer ; pas de source officielle. Visible de la rue par tous.", ar: 'مسجد تقام فيه الصلاة. تذكر أدلة السفر أن الدخول للمسلمين فقط، ولا يوجد مصدر رسمي يؤكد ذلك. يمكن للجميع مشاهدته من الشارع.' };
 export const GUIDE = {
   stadium: { cat: 'stadiums', at: [-6.88581, 33.96197], note: { en: 'Planned venue for the 2030 World Cup. The route ends at a mapped gate on the north-east side. Your ticket shows your own gate.', fr: "Stade prévu pour la Coupe du monde 2030. L'itinéraire s'arrête à une porte cartographiée au nord-est. Votre billet indique votre porte.", ar: 'ملعب مقرر لكأس العالم 2030. ينتهي المسار عند باب مسجل على الخريطة في الشمال الشرقي. بابك مكتوب في تذكرتك.' } },
   olympic: { cat: 'stadiums', at: [-6.88947, 33.95626], note: { en: 'Your ticket shows your gate.', fr: 'Votre billet indique votre porte.', ar: 'بابك مكتوب في تذكرتك.' } },
@@ -27,8 +28,13 @@ export const GUIDE = {
   chellah: { cat: 'sights', at: [-6.82265, 34.00718], open: ['9:00', '18:00'], fee: 70, note: { en: 'Closes later in summer; sources disagree on the exact time.', fr: "Ferme plus tard en été ; les sources divergent sur l'heure exacte.", ar: 'يغلق في وقت متأخر صيفا، وتختلف المصادر في الساعة بالضبط.' }, src: 'https://iticket.ma/en/events/activities/visite-du-site-archeologique-de-chellah' },
   medina: { cat: 'sights', at: [-6.8389, 34.0225], open: 'always', fee: 0 },
   consuls: { cat: 'sights', open: 'always', fee: 0 },
+  marche: { cat: 'sights', at: [-6.83862, 34.02222], note: { en: 'Food market. Opening hours are not confirmed.', fr: 'Marché alimentaire. Horaires non confirmés.', ar: 'سوق للمواد الغذائية. أوقات الفتح غير مؤكدة.' } },
+  slimane: { cat: 'sights', note: PRAYER },
+  mosqueerabat: { cat: 'sights', note: PRAYER },
   medinasale: { cat: 'sights', open: 'always', fee: 0 },
+  assounna: { cat: 'sights', note: { en: 'A working mosque. Whether non-Muslim visitors may enter is not confirmed.', fr: "Mosquée en activité. L'accès des visiteurs non musulmans n'est pas confirmé.", ar: 'مسجد تقام فيه الصلاة. دخول الزوار غير المسلمين غير مؤكد.' } },
   medersa: { cat: 'sights', at: [-6.82717, 34.03998], note: { en: 'A monument you can visit for a fee. Guidebooks give 9:30 to 16:30 every day. Not confirmed, so check before you go.', fr: "Monument ouvert à la visite, entrée payante. Les guides indiquent 9:30 à 16:30 tous les jours. Non confirmé : vérifiez avant d'y aller.", ar: 'معلمة مفتوحة للزيارة بمقابل. تذكر أدلة السفر من 9:30 إلى 16:30 كل يوم. غير مؤكد، فتحقق قبل الذهاب.' } },
+  mosqueesale: { cat: 'sights', at: [-6.827214, 34.040033], note: { en: "A place of worship. According to Fodor's travel guide, non-Muslim visitors cannot go in and see it from outside only. We found no official source.", fr: "Lieu de culte. Selon le guide Fodor's, les visiteurs non musulmans n'entrent pas et la voient de l'extérieur seulement. Nous n'avons pas trouvé de source officielle.", ar: 'مكان للعبادة. حسب دليل فودورز السياحي، لا يدخلها الزوار غير المسلمين ويشاهدونها من الخارج فقط. لم نجد مصدرا رسميا.' } },
   mmvi: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 60, src: FNM(31) },
   archeo: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(27) },
   rottembourg: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(36) },

@@ -56,6 +56,7 @@ async function start() {
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
 }
@@ -79,7 +80,7 @@ function frame(now) {
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
-    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
+    lastMood = now; wx = weatherAt(ms); if (wx) { state.wave = wx.wave_height ?? 1; state.period = wx.wave_period ?? 9; state.wind = (wx.wind_speed_10m ?? 14) / 3.6; state.windDir = wx.wind_direction_10m ?? 320; state.cloud = clamp((wx.cloud_cover ?? 20) / 100, 0, 1); }
     state.night = setMood(map, state.sun, state.cloud, base); if (bare && ready && map.isSourceLoaded('sat')) bare = false;   // until the ground photo is there, the drawn map stands in for it
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
@@ -153,7 +154,7 @@ function onClick(e) {
   if (hits.length) { const v = hits.sort((a, b) => a[0] - b[0])[0][1]; select(v); return uncover(v.kind === 'mark' ? LANDMARKS.find(l => l.id === v.id).at : (q => toLngLat(q.x, q.y))(tramStops.find(q => q.n === v.id))); }
   const b = city.city.visible && city.city.hit(...city.ray(e.point.x, e.point.y)); select(b ? { kind: 'bld', id: 'b' + b.t, name: oneScript(b.name) || (b.kind === 2 ? t('mosque') : ''), h: b.h, src: b.src } : null);
 }
-const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
+const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.aim || l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
 function select(s) { if (s) guide?.close(); if (s?.kind === 'flight') getAir(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
@@ -164,7 +165,7 @@ function drawCard(force) {
   const v = find(sel); let h = '', p = '', rows = [], go = false, extra = '';
   if (['tram', 'train', 'flight'].includes(sel.kind) && !v) { select(null); return; }
   const nowS = secOfDay(state.ms);
-  if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v)); }
+  if (sel.kind === 'flight' && air) { go = inView(v); ({ h, p, rows, more: extra } = air.facts(v, go)); }
   else if (sel.kind === 'flight') { go = inView(v); h = v.flight || v.reg || v.hex; p = v.desc || v.type; rows = [[t('alt'), v.alt ? `${Math.round(v.alt * .3048).toLocaleString('en').replace(',', ' ')} m` : t('gnd')], [t('spd'), v.gs ? `${Math.round(v.gs * 1.852)} ${t('kmh')}` : '–'], [t('reg'), v.reg || '–']]; }
   else if (v) { go = true; h = v.kind === 'tram' ? `${t('tram1')} ${v.line}` : `${v.line} ${v.num}`; p = t('to', { n: v.to }); rows = v.stops.map((s, i) => [s.n, i === 0 && v.at ? t('at') : hhmmSec(s.t)]); }
   else if (sel.kind === 'mark') { [h, p] = tx(PLACES[sel.id]); }
@@ -234,7 +235,9 @@ let toastT;
 function toast(m) { select({ kind: 'msg', id: 'm', name: m, cat: ' ' }); clearTimeout(toastT); toastT = setTimeout(() => { if (sel?.kind === 'msg') select(null); }, 6000); }
 // On a phone the open card covers the lower part: aim for the part of the map above it. The card grows once the nearest stops are known.
 const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]; const top = c.getBoundingClientRect().top - (c.querySelector('.g-n:empty') ? 115 : 0); return [0, Math.max(150, 110 + (top - 110) * .72) - innerHeight / 2]; };
-const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
+// The ground's height is often still loading when a flight lands, which leaves the place too low or too high in the picture: bring it in once the height is known, unless someone has moved on.
+const settle = () => { const was = () => [map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6), map.getZoom().toFixed(3), map.getPitch().toFixed(1)].join(), at = was(); const t0 = performance.now(); let t = t0; const i = setInterval(() => { const now = performance.now(), k = 1 - Math.exp((t - now) / 200); t = now; if (now - t0 > 15000 || map.isMoving() || following || app.walking || was() !== at) return clearInterval(i); const z = map.queryTerrainElevation(map.getCenter()), d = z == null ? 0 : z - map.getCenterElevation(); if (Math.abs(d) > .3) map.setCenterElevation(map.getCenterElevation() + d * (calm ? 1 : k)); }, 50); };
+const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.once('moveend', settle); map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
   tally('scene', k); if (tab && k.startsWith('tour')) openTab(tab); if (k.startsWith('tour')) { select(null); return startTour(k.slice(4)); } guide?.close();
@@ -257,7 +260,7 @@ function runScene(k) {
 
 // --- search
 // places that repeat a landmark of this map under a misspelt name, or in the wrong spot
-const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement']);
+const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moulay Abdellah Stadium', 'Complexe sportif Prince Moulay Abdellah', 'المجمع الرياضي الأمير مولاي عبد الله', 'صومعة حسان', 'Hassan Tower - صومعة حسان', 'مسجد حسان العمر', 'مسجد حسان الرباط', 'Mausoleum of Mohammed V', 'Mausolée De Hassan', 'Théâtre National Mohammed V', 'Le parlement', 'Mosque Moulay Sliman مسجد مولاي سليمان']);
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
 // Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name and kind twice within about 600 m.
 function distinct(list) {
@@ -269,7 +272,7 @@ function search() {
   const q = fold($('q').value.trim()), out = []; if (q.length < 2) return closeHits();
   const score = n => { const f = fold(n), i = f.indexOf(q); return i < 0 ? -1 : i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2; }, add = (n, c, go, w = 0) => { const s = score(n); if (s >= 0) out.push([s + w, n, c, go]); };
   for (const p of live.planes) add(p.flight || p.reg || p.hex, t('flights'), () => { select({ kind: 'flight', id: p.id }); if (inView(p)) startFollow({ kind: 'flight', id: p.id }); }, -3);
-  for (const l of LANDMARKS) for (const n of [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []]) if (score(n) >= 0) { out.push([score(n) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
+  for (const l of LANDMARKS) for (const n of [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []]) if (score(n) >= 0) { out.push([score(n) - 2, tx(PLACES[l.id])[0], '', () => { select({ kind: 'mark', id: l.id }); fly(l.aim || l.at, landAt(l), 62, l.face ?? map.getBearing(), 0); }, FIRST[l.id] || 0]); break; }
   for (const s of tramStops) add(s.n, t('stopn'), () => { select({ kind: 'stop', id: s.n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); }, -1);
   for (const [n, c, x, y] of names) add(n, kindOf(c), () => { select({ kind: 'place', id: 'p', name: oneScript(n), cat: kindOf(c), at: [x, y] }); fly([x, y], 17, 58, map.getBearing(), 0); }, .5);
   hits = out.sort((a, b) => a[0] - b[0] || (b[4] || 0) - (a[4] || 0) || a[1].length - b[1].length).slice(0, 8); pick = 0; $('hits').hidden = false; $('q').setAttribute('aria-expanded', 'true');
@@ -280,9 +283,9 @@ $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeo
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
 // --- walk mode: its module comes with the first tap
-ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, the gardens of the villas, the ground of empty plots and the walls round them, and the shop fronts and wooden roofs of the medina are illustration.');
-ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, jardins des villas, sol des terrains vides et murs qui les entourent, devantures et toits en bois de la médina sont des illustrations.");
-ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وحدائق الفيلات وأرضية القطع الفارغة وأسوارها وواجهات الدكاكين والسقوف الخشبية في المدينة العتيقة رسم توضيحي.');
+ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, the gardens of the villas, the ground of empty plots and the walls round them, and the shop fronts, goods and wooden roofs of the medina and its central market are illustration.');
+ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, jardins des villas, sol des terrains vides et murs qui les entourent, devantures, marchandises et toits en bois de la médina et du marché central sont des illustrations.");
+ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وحدائق الفيلات وأرضية القطع الفارغة وأسوارها وواجهات الدكاكين والسلع والسقوف الخشبية في المدينة العتيقة والسوق المركزي رسم توضيحي.');
 const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
 app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : map.getZoom() < 15 ? 157 : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
 const FIRST_WALK = [-6.8362, 34.01845]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);

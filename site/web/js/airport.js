@@ -6,6 +6,7 @@
 //   Estimated from these: all heights. Assumed: the apron side, the heads of the jet bridges, the shelters of the car park.
 // Places of roads, bays, hedges, stands and bridges: OpenStreetMap. Parked planes, cars and buses are decoration, not live.
 // Left out on purpose: everything about guarding the place, and whatever lies beyond the civil apron.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, beam } from './shapes.js';
 import { poolLight } from './police-far.js';
@@ -104,7 +105,7 @@ export function buildAirport(THREE, { near = true, site = null, lite = false } =
   for (const [x, v, w, d, h] of [[-32, 18, 9, 5, 1.8], [-18, 28, 5, 5, 1.5], [0, 22, 14, 6, 1.9], [24, 30, 7, 5, 1.6], [40, 16, 9, 4, 1.8]]) bx('bits', x, x + w, v, v + d, 12.1, 12.1 + h, 0xc9c8c2); for (let i = 0; i < 6; i++) bx('win2', -38 + i * 15, -29 + i * 15, 6, 10, 12.1, 12.6, 0x9fb6c2);
   // letters on the roof and the flag between them
   const sign = (bin, x0, x1, h) => { const v = Math.min(V(x0), V(x1)) - 1.4; bx('bits', x0, x1, v + .05, v + .15, 12.5, 12.62, WHITE); K.put(bin, sheet(THREE, [[[x0, 12.6, -v, 0, 0], [x1, 12.6, -v, 1, 0]], [[x0, 12.6 + h, -v, 0, 1], [x1, 12.6 + h, -v, 1, 1]]], false)); }; sign('latin', -36, -11, 1.9); sign('arabic', 10, 34, 2.9);
-  K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 9], [0, 9]], 6), { x: 0, y: 12.2, z: 3, c: 0xe3e5e6 }); K.put('flag', sheet(THREE, range(4, j => range(9, i => [4.2 * i / 8, 21 - 2.8 * j / 3 - i * .05, 3 + Math.sin(i * .9) * .2 * i / 8, i / 8, 1 - j / 3])), true));
+  K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 9], [0, 9]], 6), { x: 0, y: 12.2, z: 3, c: 0xe3e5e6 }); flags(THREE, S, [[0, 21.2, 3, 4.2, 13.2, .06]], { lite });
   { // thin boxes, one for each strap
     const g = K.box(1, 1, 1).translate(0, -.5, 0), m = new THREE.InstancedMesh(g, S.mat({ vertexColors: false, color: 0xf7f5ef, roughness: .7 }, 'vec3(1.,.88,.68)*(.3+.5*exp(-y/6.))'), straps.length), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3();
     straps.forEach(([A, ux, uv, d, s0, h0, s1, h1, w], i) => { const s = (s0 + s1) / 2, h = (h0 + h1) / 2, L = Math.hypot(s1 - s0, h1 - h0) + w * .55, c = (s1 - s0) / (L - w * .55 || 1), q = (h1 - h0) / (L - w * .55 || 1); X.set(ux * c, q, -uv * c).multiplyScalar(L); Y.set(-ux * q, c, uv * q).multiplyScalar(w); W.set(-uv, 0, -ux).multiplyScalar(-.12); M.makeBasis(X, Y, W).setPosition(A[0] + ux * s - uv * d, h, -(A[1] + uv * s + ux * d)); m.setMatrixAt(i, M); }); m.name = 'lattice'; m.userData.cast = true; S.g.add(m); }
@@ -142,12 +143,11 @@ export function buildAirport(THREE, { near = true, site = null, lite = false } =
   const door = canvas(THREE, 128, 96, (g, w, h) => { g.fillStyle = '#27353a'; g.fillRect(0, 0, w, h); g.fillStyle = '#b5aa9b'; for (const x of [0, .24, .49, .74, .97]) g.fillRect(w * x, 0, 4, h); }, [4.2, 2.75]);
   const ashlar = canvas(THREE, 512, 512, (g, w, h) => { for (let j = 0; j < 14; j++) for (let i = 0; i < 6; i++) { const k = .95 + hash(i, j) * .1, o = (j % 2) * w / 12; g.fillStyle = `rgb(${214 * k | 0},${200 * k | 0},${178 * k | 0})`; for (const q of [0, -w]) g.fillRect((i * w / 6 + o) % w + q, j * h / 14, w / 6 - 1.5, h / 14 - 1.5); } }, [7.2, 7]);
   const ribs = canvas(THREE, 64, 8, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#d9d8d4'); q.addColorStop(.12, '#fff'); q.addColorStop(.9, '#fff'); q.addColorStop(1, '#d9d8d4'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, [.55, 1]), win = glass(THREE);
-  const flag = canvas(THREE, 192, 128, (g, w, h) => { g.fillStyle = '#c1272d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#006233'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * PI * 4 / 5; g[i ? 'lineTo' : 'moveTo'](w / 2 + Math.cos(a) * 31, h / 2 + 3 + Math.sin(a) * 31); } g.closePath(); g.stroke(); });
   const cut = { vertexColors: false, side: two, alphaTest: .4 }, b2 = new THREE.Color(1.5, 1.5, 1.5);
   return T.close({
     stone: [S.mat({ map: ashlar }, 'vec3(1.,.8,.52)*(.12+.6*exp(-y/4.))'), 1], white: [S.mat({ roughness: .6 }, 'vec3(1.,.87,.66)*(.14+.35*exp(-y/6.))'), 1], roof: [S.mat({}, 'vec3(1.,.87,.66)*.07'), 1], cornice: [S.mat({ map: ribs, side: two, roughness: .6 }, 'vec3(1.,.88,.68)*.42'), 1],
     hall: [S.mat({ vertexColors: false, map: hall, side: two, roughness: .2 }, 'vec3(3.4,2.5,1.5)*(.6+smoothstep(5.,0.,y))')], door: [S.mat({ vertexColors: false, map: door, side: two, roughness: .2 }, 'vec3(3.4,2.5,1.5)*1.4')], frost: [S.mat({ vertexColors: false, color: 0xdfe9e4, side: two, roughness: .3 }, 'vec3(1.,.82,.55)*.85')], win: [S.mat({ vertexColors: false, map: win, side: two, roughness: .2 }, 'vec3(2.6,1.9,1.1)*step(.45,fract(sin(dot(floor(vLoc.xy/vec2(3.,4.)),vec2(12.99,78.23)))*43758.55))*1.3')], win2: [S.mat({ roughness: .2 }, 'vec3(1.,.9,.7)*.5')], pool: [S.mat({ roughness: .1 }, 'vec3(.6,.9,1.)*.5')],
-    latin: [S.mat({ ...cut, map: letters(THREE, 1024, 78, 'AEROPORT RABAT SALE', 'Arial,"Liberation Sans",sans-serif'), color: b2 }, 'vec3(1.,.95,.85)*1.1'), 0], arabic: [S.mat({ ...cut, map: letters(THREE, 1024, 124, 'مطار الرباط سلا', '"Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif'), color: b2 }, 'vec3(1.,.95,.85)*1.1'), 0], flag: [S.mat({ vertexColors: false, side: two, map: flag }, 'vec3(.6)'), 1],
+    latin: [S.mat({ ...cut, map: letters(THREE, 1024, 78, 'AEROPORT RABAT SALE', 'Arial,"Liberation Sans",sans-serif'), color: b2 }, 'vec3(1.,.95,.85)*1.1'), 0], arabic: [S.mat({ ...cut, map: letters(THREE, 1024, 124, 'مطار الرباط سلا', '"Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif'), color: b2 }, 'vec3(1.,.95,.85)*1.1'), 0],
   });
 }
 // a plain white airliner without a name, 37.6 m long and 35.8 m wide: nose at zero, tail towards v. Decoration, not a flight
