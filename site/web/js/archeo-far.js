@@ -8,7 +8,7 @@ export const AT = [-6.831595, 34.013806];
 // blocks: x from, to, z from, to, height. hall with the lettering, high block behind, low wing with three windows, side room, block beside the pavement, rear room
 export const BOX = [[-5.5, 5.5, -3.4, 5.6, 6.1], [-19.3, 8.2, -12.4, -3.4, 8.5], [-19, -5.5, -3.4, 2.3, 4.5], [5.5, 11.4, -12.4, -2.4, 3.9], [-25, -14.9, 2.3, 8.6, 4.7], [-30, -22.6, -12.7, 2.3, 4.5]];
 export const inArcheo = (x, y) => { const [px, py] = toLocal(...AT), e = x - px, n = y - py, u = e * C + n * N, z = e * N - n * C; return u > -33 && u < 13 && z > -15 && z < 10; };
-export const archeoSite = () => { const [x, y] = toLocal(...AT); return [[-14.9, -3], [9.4, -3], [9.4, 9.25], [-14.9, 9.25]].map(p => { const [e, n] = out(p); return [x + e, y + n]; }); };   // the front garden: streets.js paves nothing here
+export const archeoSite = () => { const [x, y] = toLocal(...AT); return [[-14.9, -3, 9.4, 9.25], [-18.7, -14.7, 7.7, -12]].map(([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]].map(p => { const [e, n] = out(p); return [x + e, y + n]; })); };   // the front garden and the bed behind: streets.js paves nothing here
 const ring = [[-31.5, -14], [13, -14], [13, -7.5], [11.55, -7.5], [11.55, 2], [6.5, 2], [6.5, 11.5], [-26, 11.5], [-31.5, 2]].map(out);
 export const ARCHEO = { land: 18.4, face: 150, aim: [AT[0] + .00016, AT[1] - .00024], turn: T, z: Z, h: 12, ball: [34, 5], reach: 420, sink: 0, load: () => import('./archeo.js').then(m => m.buildArcheo), pad: [{ z: Z - .05, soft: 6, poly: [[-31, -13], [12, -13], [12, 9.4], [-31, 9.4]].map(out) }], clear: [ring] };
 export function farArcheo(THREE, { site = null } = {}) {
