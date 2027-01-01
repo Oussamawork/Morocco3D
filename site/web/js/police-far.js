@@ -65,9 +65,10 @@ export function farPolice(THREE, { site = null } = {}) {
   ground(THREE, K, S); S.update({}); return { group: S.g, update: S.update };
 }
 // an outline laid over the ground in squares of 9 m; up(x, v) gives the height of each corner
-export function drape(THREE, K, bin, P, up, c, size = 9) {
+export const drape = (...a) => finish(slowDrape(...a));
+export function* slowDrape(THREE, K, bin, P, up, c, size = 9) {
   const cut = (Q, k, at, s) => { const R = []; Q.forEach((a, i) => { const b = Q[(i + 1) % Q.length], p = (a[k] - at) * s, q = (b[k] - at) * s; if (p >= 0) R.push(a); if (p * q < 0) { const t = p / (p - q); R.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }); return R; }, lo = k => Math.floor(Math.min(...P.map(p => p[k])) / size), hi = k => Math.ceil(Math.max(...P.map(p => p[k])) / size);
-  for (let i = lo(0); i < hi(0); i++) { const A = cut(cut(P, 0, i * size, 1), 0, (i + 1) * size, -1); if (A.length > 2) for (let j = lo(1); j < hi(1); j++) { const Q = cut(cut(A, 1, j * size, 1), 1, (j + 1) * size, -1); if (Q.length < 3) continue; const g = new THREE.ShapeGeometry(new THREE.Shape(Q.map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2), a = g.attributes.position; for (let n = 0; n < a.count; n++) a.setY(n, up(a.getX(n), -a.getZ(n))); K.put(bin, g, { c }); } }
+  for (let i = lo(0); i < hi(0); i++) { yield; const A = cut(cut(P, 0, i * size, 1), 0, (i + 1) * size, -1); if (A.length > 2) for (let j = lo(1); j < hi(1); j++) { const Q = cut(cut(A, 1, j * size, 1), 1, (j + 1) * size, -1); if (Q.length < 3) continue; const g = new THREE.ShapeGeometry(new THREE.Shape(Q.map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2), a = g.attributes.position; for (let n = 0; n < a.count; n++) a.setY(n, up(a.getX(n), -a.getZ(n))); K.put(bin, g, { c }); } }
 }
 // the light of the lamps around falls on a model's own ground; its glow may then use pools(vLoc). turn and place of the model's frame
 export const poolLight = (m, turn, [px, py]) => { const C = Math.cos(turn), N = Math.sin(turn), old = m.onBeforeCompile; m.onBeforeCompile = q => { old(q); for (const k of ['lampNear', 'lampWide', 'lampN', 'lampW']) q.uniforms[k] = U[k]; q.fragmentShader = q.fragmentShader.replace('uniform float uNight;', `uniform float uNight; uniform sampler2D lampNear,lampWide; uniform vec4 lampN,lampW;
@@ -78,7 +79,7 @@ export const ground = (...a) => finish(slowGround(...a));
 export function* slowGround(THREE, K, S, maps = {}) {
   const TINT = { lawn: 0x66893f, grass: 0x66893f, road: 0x63666a, court: 0xe3d3b8, edge: 0xf0e8d8, path: 0xdccbae, water: 0x3d6690 }, groups = ['lawn', 'road', 'pave', 'grass', 'water'], of = { lawn: 'lawn', road: 'road', grass: 'grass', water: 'water' };
   const poly = (bin, P, y, c) => maps.up ? drape(THREE, K, bin, P, (x, v) => Math.max(0, maps.up(x, v)) + y, c) : K.put(bin, new THREE.ShapeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2), { y, c }), rect = (k, x0, x1, v0, v1) => poly(of[k] || 'pave', [[x0, v0], [x1, v0], [x1, v1], [x0, v1]], .03, TINT[k]), circle = (x, v, r) => row(28, i => [x + Math.cos(i / 14 * Math.PI) * r, v + Math.sin(i / 14 * Math.PI) * r]);
-  poly('lawn', WALL, .01, TINT.lawn); for (const a of AREAS) { yield; rect(...a); } yield;
+  yield; if (maps.up) yield* slowDrape(THREE, K, 'lawn', WALL, (x, v) => Math.max(0, maps.up(x, v)) + .01, TINT.lawn); else poly('lawn', WALL, .01, TINT.lawn); for (const a of AREAS) { yield; rect(...a); } yield;
   for (let i = 1; i < NROAD.length; i++) { const [a, c] = [NROAD[i - 1], NROAD[i]], L = Math.hypot(c[0] - a[0], c[1] - a[1]), x = -(c[1] - a[1]) / L * 5, v = (c[0] - a[0]) / L * 5; poly('road', [[a[0] - x, a[1] - v], [c[0] - x, c[1] - v], [c[0] + x, c[1] + v], [a[0] + x, a[1] + v]], .03, TINT.road); }
   poly('road', circle(...RING), .03, TINT.road);
   const style = { lawn: 'vec3(1.,.9,.7)*.05+pools(vLoc+vec3(0.,0.,70.))*.5', grass: 'vec3(1.,.9,.7)*.05+pools(vLoc+vec3(0.,0.,70.))*.5', road: 'vec3(1.,.88,.7)*.07+pools(vLoc+vec3(0.,0.,70.))', pave: 'vec3(1.,.85,.62)*.1+pools(vLoc+vec3(0.,0.,70.))', water: 'vec3(.5,.75,1.)*.25' };

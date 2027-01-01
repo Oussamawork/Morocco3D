@@ -49,7 +49,7 @@ async function start() {
   pollWeather().then(() => drawNow()); pollFlights(); if (link) linkTime(link);
   map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   relieve(map);
-  const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (half === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
+  const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (stride === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
   map.touchZoomRotate.enableRotation(); map.keyboard.enable(); map.getCanvas().setAttribute('aria-label', t('canvas'));
   map.on('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.live && Date.now() - status.flights.at > 3e4) pollFlights(); });
@@ -84,23 +84,26 @@ function openLink(l, first) {
 }
 
 // --- every frame
-let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null, touched = 0, half = 1, skip = false, paint = null;
-// A phone that draws 60 pictures a second all the time gets hot, and a hot phone slows itself down. While nobody moves the map, every second picture is enough for the sea and the traffic.
-for (const e of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, () => { touched = performance.now(); }, { passive: true, capture: true });
-const calmly = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && now - city.prep.moved > 2000, resting = now => calmly(now) && !city.prep.waiting && now - touched > 2000;
+let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null, touched = 0, stride = 1, nth = 0, beat = 16, last = 0, paint = null;
+// A phone that draws 60 pictures a second all the time gets hot, and a hot phone slows itself down. While nobody moves the map, 30 pictures a second are enough for the sea and the traffic, on computers after 10 seconds. After half a minute a phone goes down to 20.
+for (const e of ['touchstart', 'touchmove', 'pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(e, () => { touched = performance.now(); }, { passive: true, capture: true });
+const quiet = now => ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && now - city.prep.moved > 2000, calmly = now => phone && quiet(now), resting = now => quiet(now) && !city.prep.waiting && now - touched > (phone ? 2000 : 10000);
+// one picture in how many? beat: milliseconds between two pictures of this screen, 8 to 17, or 33 on a phone that saves power
+const pace = now => resting(now) ? Math.max(1, Math.round((phone && now - Math.max(touched, city.prep.moved) > 30000 ? 50 : 33) / beat)) : 1;
 // While the map stands still, a phone draws finer: thin things such as fences and lamp posts no longer break up. At half as many pictures a second, 2 instead of 1.5 points is no more work than moving. A finger on the map brings the usual size back before it moves.
 let fine = false, tooMuch = false, held = 0; for (const e of ['touchstart', 'pointerdown', 'wheel']) addEventListener(e, x => { if (x.target.closest?.('#map')) held = performance.now(); }, { passive: true, capture: true });
 const points = v => { const stop = map.stop; map.stop = () => map; try { map.setPixelRatio(v); } finally { map.stop = stop; } map.redraw(); };   // drawn again at once: a canvas that changes its size is empty. MapLibre would also let go of the finger that is on the map: the first drag after a rest would do nothing
 function finer(now) {
   if (!sharp || light || steps || tooMuch) { if (fine && sharp && !steps) { fine = false; points(sharp); } return; }
-  const on = fine ? calmly(now) && now - held > 2000 : resting(now) && now - held > 2000 && now - city.prep.moved > 2500; if (on !== fine) { fine = on; points(fine ? Math.max(sharp, Math.min(devicePixelRatio, 2)) : sharp); }
+  const on = fine ? calmly(now) && now - held > 2000 : phone && resting(now) && now - held > 2000 && now - city.prep.moved > 2500; if (on !== fine) { fine = on; points(fine ? Math.max(sharp, Math.min(devicePixelRatio, 2)) : sharp); }
 }
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
-  finer(now); half = resting(now) ? 2 : 1; if (half === 2 && (skip = !skip)) return;
+  if (now > last) beat = Math.max(6, Math.min(now - last, beat + .02)); last = now;
+  finer(now); const n = pace(now); if (n !== stride) { stride = n; prev = 0; } if (++nth % stride) return;
   // step down on slower devices. One long frame, such as a building being put together, counts for little, and when the map runs easily again it gets its quality back
   if (ready && prev && city.ready) {
-    const d = (now - prev) / half; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
+    const d = (now - prev) / stride; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
     const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
     if (fine && slow > 24) tooMuch = true;   // too much for this phone: stay with the usual size
     if (by) { steps += by; fine = false; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } points(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }

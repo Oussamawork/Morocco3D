@@ -1,5 +1,6 @@
 // The city walls of Rabat and Salé and their gates, close up. Loaded when someone comes near; until then the simple ones from monuments.js stand there.
 // Wall lines and gate outlines come from OpenStreetMap (walls.json). Known sizes of the Almohad wall: about 2.4 m thick, rammed earth, 74 oblong towers.
+import { among, freshTiles } from './folds.js';
 import * as THREE from 'three';
 import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
@@ -309,14 +310,14 @@ function clearer(walls) {
     if (!t.pick || !t.g) return; const { B, V, Rr, offs } = t.pick, [X, Y] = t.org, li = t.wall.geometry.attributes.lift, ix = t.roof.geometry.index, sx = t.sr.geometry.index; let q = 0, hit = [];
     for (let b = 0; b < t.n; b++) { const m = Rr[q], o = offs[b] * 2; q += B[b * 5]; if (B[b * 5 + 3] < 0) continue; let x = 0, y = 0, r = 0; for (let i = 0; i < m; i++) { x += V[o + i * 2]; y += V[o + i * 2 + 1]; } x /= m; y /= m; for (let i = 0; i < m; i++) { const u = V[o + i * 2] - x, v = V[o + i * 2 + 1] - y; r = Math.max(r, u * u + v * v); }
       const P = bad(x / 10 + X, y / 10 + Y, Math.sqrt(r) / 10, () => Array.from({ length: m }, (_, i) => [V[o + i * 2] / 10 + X, V[o + i * 2 + 1] / 10 + Y])); if (!P) continue; li.array.fill(0, t.cw[b] * 2, t.cw[b + 1] * 2); for (const k of [ix, sx]) k.array.fill(0, t.cr[b], t.cr[b + 1]); B[b * 5 + 3] = -1e4; hit.push(P); }
-    if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; for (let i = 0; i < p.count; i++) if (hit.some(P => { const x = p.getX(i) / 10 + X, y = p.getY(i) / 10 + Y; return holds(P, x, y) || P.some(c => Math.hypot(c[0] - x, c[1] - y) < .6); })) { lb.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
+    if (!hit.length) return; const [bw, br] = t.box.children, lb = bw.geometry.attributes.lift, p = br.geometry.attributes.spot; const inside = among(hit, holds, .6); for (let i = 0; i < p.count; i++) if (inside(p.getX(i) / 10 + X, p.getY(i) / 10 + Y)) { lb.array.fill(0, i * 2, i * 2 + 2); p.array.fill(0, i * 4, i * 4 + 4); }
     for (const a of [li, ix, sx, lb, p]) a.needsUpdate = true;
   };
 }
 
 export function* takeOver(city, walls, closeUp) {
   const w = yield* cityWalls(city, walls); yield; const C = city.city, clear = clearer(walls), seen = new WeakSet(); city.scene.remove(city.old[0]); city.closeups.push(w);
-  city.closeups.push({ update: () => { const t0 = performance.now(); for (const t of C.tiles.values()) if (t.g && !seen.has(t)) { if (performance.now() - t0 > 6) { city.map.triggerRepaint(); break; } seen.add(t); clear(t); } } });
+  city.closeups.push({ update: () => { freshTiles(city, seen, clear); } });
   for (const [id, G] of Object.entries(GATES)) { yield; const l = city.marks.find(m => m.id === id) || { id }; if (l.body) { city.scene.remove(l.body, l.shadow); city.marks.splice(city.marks.indexOf(l), 1); } [l.x, l.y] = G.at; l.gz = l.z = G.z; l.h = G.h; city.closeups.push(closeUp(city, l, G)); }
   return w;
 }
