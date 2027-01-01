@@ -13,7 +13,7 @@ def tile(id):
     r=gzip.decompress(raw('b3',id));nB,nQ,nV,nJ,_=struct.unpack('<5I',r[:20]);ox,oy=struct.unpack('<2f',r[20:28]);p=28
     B=np.frombuffer(r,'<i2',nB*5,p).reshape(-1,5);p+=nB*10;Q=np.frombuffer(r,'<u2',nQ,p);p+=nQ*2;V=np.frombuffer(r,'<i2',nV*2,p).reshape(-1,2);q=v=0
     for b in B:
-        yield int(b[1]),b[2]/10,b[3]/10,Polygon(V[v:v+Q[q]]/10+[ox,oy]).buffer(0)
+        yield int(b[1]),b[2]/10,b[3]/10,Polygon(V[v:v+Q[q]]/10+[ox,oy]).buffer(0),tuple(V[v]/10+[ox,oy])
         v+=int(Q[q:q+b[0]].sum());q+=b[0]
 def lanes():
     b=base64.b64decode(open(W+'guide/lanes.txt').read());i=0;out=[]

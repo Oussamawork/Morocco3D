@@ -20,6 +20,8 @@ import { inFort } from './rottembourg-far.js';
 import { coastPalms } from './coast-far.js';
 import { inKasr } from './kasralbahr-far.js';
 import { inMmvi, mmviGarden } from './mmvi-far.js';
+import { inLibrary } from './library-far.js';
+import { inEssais } from './essais-far.js';
 import { inArcheo } from './archeo-far.js';
 import { inCathedral } from './cathedral-far.js';
 import { inAssounna, mosqueTrees } from './assounna-far.js';
@@ -84,6 +86,9 @@ const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying ve
     vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.9-.5*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
 
 const PHONE = 1300;
+let woods = null; const waiting = [];
+export const plant = (...a) => { if (!woods) return waiting.push(a); woods.grow(...a); woods.dirty = true; woods.layer.map.triggerRepaint(); };   // trees of a model that comes later
+
 export class Trees {
   constructor(layer) {
     this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
@@ -94,7 +99,7 @@ export class Trees {
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
     this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
     this.grow(...chellahTrees());
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms());
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); import('./essais-trees.js').then(m => { for (const g of m.ownTrees()) this.grow(...g); this.dirty = true; }).catch(() => {}); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms()); woods = this; for (const a of waiting.splice(0)) this.grow(...a);
   }
   t = { value: 0 }; radius = { value: 0 }; stand = { value: new THREE.Vector3(0, 0, 1e6) }; dir = new THREE.Vector3(); look = new THREE.Vector3(); ball = new THREE.Sphere(new THREE.Vector3(), 34); dirty = true;
   async fetch(name, f) {
@@ -102,7 +107,7 @@ export class Trees {
     const n = new Uint32Array(b, 0, 1)[0], H = new Int32Array(b, 4, n * 4); let o = 4 + n * 16;
     for (let i = 0; i < n; i++) {
       const [cx, cy, a, p] = H.subarray(i * 4, i * 4 + 4), m = a + p, X = new Uint16Array(b, o, m), Y = new Uint16Array(b, o + m * 2, m), Z = new Uint16Array(b, o + m * 4, m), h = new Uint8Array(b, o + m * 6, m), K = new Uint8Array(b, o + m * 7, m), at = new Float32Array(m * 4), kind = new Float32Array(m * 2); o += m * 8; let top = 0, low = 1e9;
-      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y) || inAirport(x, y) || inParliament(x, y) || inTheatre(x, y) || inSights(x, y) || inFort(x, y) || inKasr(x, y) || inBank(x, y) || inPoste(x, y) || inAgdal(x, y) || inCathedral(x, y) || inHospital(x, y) || inGare(x, y) || inKamra(x, y) || inMarina(x, y) || inClub(x, y) || inMmvi(x, y) || inMosque(x, y) || inArcheo(x, y) || inAssounna(x, y) || inChellah(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
+      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y) || inAirport(x, y) || inParliament(x, y) || inTheatre(x, y) || inSights(x, y) || inFort(x, y) || inKasr(x, y) || inBank(x, y) || inPoste(x, y) || inAgdal(x, y) || inCathedral(x, y) || inHospital(x, y) || inGare(x, y) || inKamra(x, y) || inMarina(x, y) || inClub(x, y) || inMmvi(x, y) || inLibrary(x, y) || inEssais(x, y) || inMosque(x, y) || inArcheo(x, y) || inAssounna(x, y) || inChellah(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
       this.grow((cx + .5) * CELL, (cy + .5) * CELL, low, top, at, kind, a, m);
     }
     f.state = 2; this.dirty = true; this.layer.map.triggerRepaint();
