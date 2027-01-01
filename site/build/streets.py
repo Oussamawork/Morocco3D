@@ -85,8 +85,8 @@ print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', 
 # Barracks, embassies and other guarded grounds keep their photo: nothing is drawn inside them. Both only in the areas added last, where no square was made before.
 NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
 # CAMPUS: hospital grounds as planted plots, lawn wherever nothing is mapped (metres in each model's own frame). The lawn is invented; hospitals-around.js puts trees, lamps and benches on it
-CAMPUS = [site(-6.85147, 33.98295, 2.3265, 0, [(-66, -236), (-66, 262), (-20, 276), (40, 262), (246, 252), (289, -40), (286, -215), (200, -234)]),
-    *[site(-6.856562, 33.980444, math.radians(52.2), 0, p) for p in ([(-345, -106), (-345, 58), (-262, 84), (240, 84), (262, 40), (232, -112), (200, -98), (-80, -76), (-178, -102)], [(-352, -112), (-190, -109), (-130, -88), (-60, -82), (190, -106), (228, -118), (210, -185), (215, -214), (210, -248), (158, -238), (-362, -200)])]]     # the second one lies across the street, on the old racecourse's edge
+CAMPUS = [site(-6.85147, 33.98295, 2.3265, 0, [(-76, -316), (-76, 262), (-20, 296), (40, 300), (246, 300), (289, -40), (300, -300)]),
+    *[site(-6.856562, 33.980444, math.radians(52.2), 0, p) for p in ([(-345, -106), (-345, 58), (-262, 84), (300, 84), (300, -104), (232, -112), (200, -98), (-80, -76), (-178, -102)], [(-352, -112), (-190, -109), (-130, -88), (-60, -82), (190, -106), (228, -118), (210, -185), (215, -214), (210, -248), (158, -238), (-362, -200)])]]     # the second one lies across the street, on the old racecourse's edge
 PLOTS = [[(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
 VAC, SHUT = [], []
