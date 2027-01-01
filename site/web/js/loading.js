@@ -17,8 +17,9 @@ if (Date.now() - (read('rl-gl-t') || 0) > 12e5) kept.n = 0;            // twenty
 const closed = !!note && note.seen && age < 3e4 && !note.lost; if (closed) { kept.n++; store('rl-gl-t', Date.now()); }   // closed while someone was looking
 export const back = note && age < 6e5 && kept.n < 4 ? { hash: note.hash, told: closed || note.lost && note.seen } : null;
 export function remember(link) {
-  const put = lost => store('rl-at', JSON.stringify({ hash: link(), t: Date.now(), seen: !document.hidden, lost })); setInterval(() => { if (!document.hidden && !broke) put(); }, 3000);
-  document.addEventListener('visibilitychange', () => { if (!broke) put(); }); addEventListener('pagehide', () => { if (!broke) store('rl-at'); }); addEventListener('pageshow', e => { if (e.persisted && !broke) put(); });
+  const put = lost => store('rl-at', JSON.stringify({ hash: link(), t: Date.now(), seen: !document.hidden, lost })); setInterval(() => { if (!document.hidden && !broke && !left) put(); }, 3000);
+  let left = false;   // browsers say "hidden" once more after the page was left: that must not bring the note back
+  document.addEventListener('visibilitychange', () => { if (!broke && !left) put(); }); addEventListener('pagehide', () => { left = true; if (!broke) store('rl-at'); }); addEventListener('pageshow', e => { left = false; if (e.persisted && !broke) put(); });
   watchGraphics.lost = () => { broke = true; put(true); };
   if (back?.told) { if (closed) count('problem', 'closed'); return say('back'); }
 }
