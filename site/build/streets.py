@@ -37,7 +37,13 @@ at = lambda x, y, *pts: Polygon([(x + a, y + b) for a, b in pts])
 hx, hy = loc(-6.82279, 34.02414); sx, sy = loc(-6.88907, 33.95979); tx, ty = loc(-6.81505, 34.02553); cx, cy = loc(-6.8216, 34.0062)
 KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), at(sx, sy, (-450, -310), (-360, -410), (-180, -475), (-100, -440), (180, -60), (250, 60), (292, 165), (262, 200), (262, 310), (165, 356), (110, 330), (60, 240), (40, 200), (-160, 0), (-300, -120)), at(sx, sy, (195, 340), (335, 330), (335, 390), (240, 450), (195, 445)),
     Polygon([loc(*p) for p in [(-6.8372, 34.0318), (-6.8352, 34.0293), (-6.8325, 34.0312), (-6.8345, 34.0345), (-6.8375, 34.0340)]]), at(tx, ty, (-216, 32), (-215, 34), (-215, 36), (-220, 41), (-220, 42), (-182, 48), (-135, 51), (-119, 61), (-96, 77), (-81, 84), (-43, 79), (-6, 66), (35, 58), (56, 56), (85, 25), (150, -16), (161, -24), (169, -32), (175, -40), (184, -55), (186, -63), (189, -76), (189, -82), (188, -87), (186, -91), (183, -93), (176, -95), (165, -94), (123, -89), (121, -90), (121, -92), (122, -94), (150, -107), (149, -108), (54, -95), (-25, -73), (-51, -55), (-79, -34), (-82, -31), (-83, -30), (-85, -30), (-89, -35), (-98, -41), (-107, -47), (-113, -51), (-119, -51), (-135, -41), (-147, -29), (-143, -22), (-121, -12), (-120, -10), (-121, -7), (-124, -7), (-147, 16), (-160, 18), (-197, 18), (-207, 28), (-212, 28)), Point(cx, cy + 90).buffer(215)]
-KEEP_ = unary_union(KEEP)
+# the central market, the Moulay Slimane Mosque and the Great Mosque of Rabat (OpenStreetMap ways 687030169, 454379475, 454380267)
+OWN = [Polygon([loc(*p) for p in l]) for l in (
+    [(-6.839259, 34.022487), (-6.839075, 34.022120), (-6.838259, 34.022402), (-6.838443, 34.022769)],
+    [(-6.837075, 34.023520), (-6.837249, 34.023294), (-6.837474, 34.023421), (-6.837542, 34.023534), (-6.837247, 34.023731)],
+    [(-6.833637, 34.025526), (-6.833495, 34.025636), (-6.833273, 34.025818), (-6.833417, 34.025955), (-6.833557, 34.026078), (-6.833565, 34.026078), (-6.833609, 34.026050), (-6.833661, 34.026013), (-6.833876, 34.025868)])]
+SHOPS = unary_union([g.buffer(1.7) for g in OWN])   # they bring the shops along their walls too
+OWN = unary_union(OWN); KEEP_ = unary_union([*KEEP, OWN])
 medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
 sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls
 
@@ -234,9 +240,9 @@ def square(k_):
             while s < L.length - 1:
                 ln = 3.6 + rnd.random() * 1.6; p, q = L.interpolate(max(0, s - ln / 2)), L.interpolate(min(L.length, s + ln / 2)); dx, dy = q.x - p.x, q.y - p.y; l = math.hypot(dx, dy) or 1; dx /= l; dy /= l; dep = 3.2; o = (r + dep / 2) * k; x, y = (p.x + q.x) / 2 - dy * o, (p.y + q.y) / 2 + dx * o; b = Polygon([(x + u * dx - v * dy, y + u * dy + v * dx) for u, v in ((-ln / 2, -dep / 2), (ln / 2, -dep / 2), (ln / 2, dep / 2), (-ln / 2, dep / 2))]); s += ln
                 face = LineString([(x + u * dx + k * dy * dep / 2, y + u * dy - k * dx * dep / 2) for u in (-ln / 2, ln / 2)])
-                if not zone.contains(b) or b.intersection(ways).area > .4 or b.intersection(open_).area > .5 or not medina.contains(b) or bld.intersection(face.buffer(.5)).area > .55 * ln or any(f.intersection(b).area > 1 for f in FT if f.distance(b) < 1): continue
+                if not zone.contains(b) or b.intersection(ways).area > .4 or b.intersection(open_).area > .5 or b.intersects(SHOPS) or not medina.contains(b) or bld.intersection(face.buffer(.5)).area > .55 * ln or any(f.intersection(b).area > 1 for f in FT if f.distance(b) < 1): continue
                 FT.append(b); fronts.append((x, y, math.atan2(dy, dx) + (0 if k > 0 else math.pi), ln, dep, 3.4 + rnd.random() * 3.2, 1 if t.get('name') and w['tags']['highway'] in ('living_street', 'pedestrian') else 0))
-    roofs = [(L, min(r, 2.4)) for L, r, t, w in lanes if t.get('covered') == 'yes' or t.get('tunnel') == 'building_passage']
+    roofs = [(g, min(r, 2.4)) for L, r, t, w in lanes if t.get('covered') == 'yes' or t.get('tunnel') == 'building_passage' for g in getattr(L.difference(OWN), 'geoms', [L.difference(OWN)]) if g.length > .3]
     alley = alley.difference(unary_union(FT).buffer(-.3))
     KINDS[5] = ('alley', alley)
 

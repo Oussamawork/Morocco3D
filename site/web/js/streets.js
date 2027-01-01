@@ -5,12 +5,16 @@ import { U, LIGHT, flatShadow } from './city.js';
 import { state, show } from './scene.js';
 import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
+import { gareSite, inGare } from './gare-far.js';
+import { kamraSite, inKamra } from './kamra-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
 const LEVEL = [.05, .05, .19, .19, .19, .05, .1];        // road, tram bed, pavement, lawn, park path, medina lane, basin: metres above the ground
-const wait = () => new Promise(r => setTimeout(r)), hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const bell = new MessageChannel(), calls = []; bell.port1.onmessage = () => calls.shift()?.();
+const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
+  hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
 // --- the ground exactly as the map draws it
 const relief = new Map();
@@ -28,7 +32,9 @@ export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, 
 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  // the same for outlines of other sites that bring their own ground
+  hole = P => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<460.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}) return true; p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
@@ -126,10 +132,11 @@ export class Streets {
     if (!this.index) return; const T = this.index.tile, R = this.reach, on = this.map.getZoom() > 14.5 && e.z < 2000 && !this.shut, want = [];
     if (on) for (let i = Math.floor((e.x - R) / T); i <= Math.floor((e.x + R) / T); i++) for (let j = Math.floor((e.y - R) / T); j <= Math.floor((e.y + R) / T); j++) { const id = i + '_' + j; if (!this.has.has(id)) continue; const c = this.cells.get(id), z = c?.z ?? Math.max(0, earth(i * T, j * T)), d = Math.hypot(Math.max(0, i * T - e.x, e.x - (i + 1) * T), Math.max(0, j * T - e.y, e.y - (j + 1) * T), Math.max(0, e.z - z - 40)); if (d < R) want.push([d, id, i, j]); }
     // on foot the square you stand on comes first
-    const me = this.first; if (me) for (const w of want) w[0] = Math.min(w[0], Math.hypot(Math.max(0, w[2] * T - me.x, me.x - (w[2] + 1) * T), Math.max(0, w[3] * T - me.y, me.y - (w[3] + 1) * T)) - 1);
+    const me = this.first; if (me && !this.shut) { const i = Math.floor(me.x / T), j = Math.floor(me.y / T), id = i + '_' + j; if (this.has.has(id) && !want.some(w => w[1] === id)) want.push([0, id, i, j]); }
+    if (me) for (const w of want) w[0] = Math.min(w[0], Math.hypot(Math.max(0, w[2] * T - me.x, me.x - (w[2] + 1) * T), Math.max(0, w[3] * T - me.y, me.y - (w[3] + 1) * T)) - 1);
     if (on && !this.footing) for (const t of this.city.city.tiles.values()) if (t.g?.visible && t.d < 900 && !t.feet) { this.footing = true; this.feet(t).catch(() => { t.feet = 0; }).finally(() => { this.footing = false; }); break; }
     want.sort((a, b) => a[0] - b[0]); for (const c of this.cells.values()) c.d = 1e9;
-    for (const [d, id, i, j] of want) { const c = this.cells.get(id); if (c) c.d = d; else if (this.busy < 2 && !(this.later?.get(id) > Date.now())) { this.busy++; const n = { d, id }; this.cells.set(id, n); this.build(n, i, j).catch(x => { console.warn('street', id, x); this.cells.delete(id); (this.later ||= new Map()).set(id, Date.now() + 12000); }).finally(() => { this.busy--; this.map.triggerRepaint(); }); } }
+    for (const [d, id, i, j] of want) { const c = this.cells.get(id); if (c) c.d = d; else if (this.busy < (me && d < 0 ? 3 : 2) && !(this.later?.get(id) > Date.now())) { this.busy++; const n = { d, id }; this.cells.set(id, n); this.build(n, i, j).catch(x => { console.warn('street', id, x); this.cells.delete(id); (this.later ||= new Map()).set(id, Date.now() + 12000); }).finally(() => { this.busy--; this.map.triggerRepaint(); }); } }
     for (const [id, c] of this.cells) { if (!c.g) continue; if (c.d > 1e8 && Math.hypot(c.x - e.x, c.y - e.y) > R * 1.5 + T) { this.drop(c); this.cells.delete(id); continue; } const v = c.d < R && this.city.frustum.intersectsSphere(c.ball); c.g.visible = v; if (c.paint) c.paint.visible = c.d < R * .75; c.kerb && (c.kerb.visible = c.d < 260); c.grain.visible = c.d < 190; if (!c.sign && c.plates.length && c.d < 70 && this.map.getZoom() > 17.5) { c.sign = signs(c.plates); this.city.scene.add(c.sign); } if (c.sign) c.sign.visible = v && c.d < 130 && this.city.city.visible; for (const o of c.up) o.visible = v && this.city.city.visible && c.d < Math.min(R, 420); }
   }
   drop(c) { this.scene.remove(c.g); c.g.traverse(o => o.geometry?.dispose()); if (c.sign) { this.city.scene.remove(c.sign); c.sign.geometry.dispose(); c.sign.material.uniforms.pic.value.dispose(); c.sign.material.dispose(); } for (const o of c.up) { this.city.scene.remove(o); o.geometry.dispose(); } }
@@ -151,7 +158,7 @@ export class Streets {
     if (D.m.length) { const N = D.m.length, a = new Float32Array(N * 4), h = new Float32Array(N * 4), t = new Float32Array(N * 3); D.m.forEach(([kd, x0, y0, x1, y1, w, s], q) => { const p = [ax(x0), ay(y0), ax(x1), ay(y1)], l = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1, W = w / 200, nx = -(p[3] - p[1]) / l * W, ny = (p[2] - p[0]) / l * W, e = (x, y) => earth(x, y) + .06; a.set(p, q * 4); h.set([e(p[0] - nx, p[1] - ny), e(p[2] - nx, p[3] - ny), e(p[0] + nx, p[1] + ny), e(p[2] + nx, p[3] + ny)], q * 4); t.set([kd, w / 100, s / 100], q * 3); });
       const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new F32([0, -.5, 0, 1, -.5, 0, 0, .5, 0, 1, .5, 0], 3)); q.setIndex([0, 1, 2, 2, 1, 3]); q.setAttribute('a4', new IA(a, 4)); q.setAttribute('h4', new IA(h, 4)); q.setAttribute('t3', new IA(t, 3)); q.instanceCount = N; g.add(c.paint = own(new THREE.Mesh(q, this.mats.paint), .2)); } await rest();
     // parked cars: [x, y, height, angle, kind, colour]
-    c.cars = D.c.map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
+    c.cars = D.c.filter(([x, y]) => !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y))).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
     if (D.f.length) { const N = D.f.length, at = new Float32Array(N * 4), sz = new Float32Array(N * 4); D.f.forEach(([x, y, a, l, d, h, s], q) => { const wx = ax(x), wy = ay(y); at.set([wx, wy, earth(wx, wy) + LEVEL[5], a / 1800 * Math.PI], q * 4); sz.set([l / 10, d / 10, h / 10, s + .01 + .97 * hash(x + y * 1.7)], q * 4); });
       const q = new THREE.InstancedBufferGeometry(); for (const b of ['position', 'normal']) q.setAttribute(b, BOXG.attributes[b]); q.index = BOXG.index; q.setAttribute('at', new IA(at, 4)); q.setAttribute('size', new IA(sz, 4)); q.instanceCount = N; up.push(own(new THREE.Mesh(q, this.mats.front), 1)); c.fronts = [at, sz]; }
     if (D.r.length) { const s = new Shape(), WOOD = [.36, .25, .16]; for (const r of D.r) { const w = r[0] / 10 + .15; for (let q = 1; q + 3 < r.length; q += 2) { const A = [ax(r[q]), ay(r[q + 1])], B = [ax(r[q + 2]), ay(r[q + 3])], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .3) continue; const d = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], N = [-d[1], d[0]], za = earth(...A) + 3.95, zb = earth(...B) + 3.95; for (const e of [-1, -.33, .33, 1]) s.bar([A[0] + N[0] * w * e, A[1] + N[1] * w * e, za], [B[0] + N[0] * w * e, B[1] + N[1] * w * e, zb], .12, WOOD); for (let u = .2; u < l; u += .42) { const x = A[0] + d[0] * u, y = A[1] + d[1] * u, z = za + (zb - za) * u / l + .1; s.bar([x - N[0] * (w + .1), y - N[1] * (w + .1), z], [x + N[0] * (w + .1), y + N[1] * (w + .1), z], .09, WOOD.map(v => v * (.8 + .5 * hash(u * 9)))); } } await rest(); }
