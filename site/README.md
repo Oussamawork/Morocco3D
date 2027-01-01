@@ -6,6 +6,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/agdal-far.js` and `web/js/agdal.js` Rabat Agdal station, in the same two steps.
 - `web/js/gare-far.js` and `web/js/gare.js` the intercity bus station of 2022, in the same two steps. Its coaches and taxis are decoration.
+- `web/js/marina-far.js` and `web/js/marina.js` Bouregreg Marina: quays, apartment blocks, restaurants, boatyard and harbour mouth, in the same two steps. The boats and pontoons are in `boats.js`. What is assumed is named at the top of `marina.js`; restaurants carry no names, and the boats ashore are decoration.
 - `web/js/kamra-far.js` and `web/js/kamra.js` Al Kamra, the bus station until 2022, as it stands today with its garden, in the same two steps.
 - `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
 - `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers on the forecourt are an illustration. Nothing about how the place is really guarded belongs in it.

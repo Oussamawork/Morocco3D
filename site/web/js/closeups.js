@@ -25,6 +25,7 @@ import { farMedersa, MEDERSA } from './sale-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farMarina, MARINA } from './marina-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -51,6 +52,7 @@ const DETAIL = {
   theatremv: { build: farTheatreMV, ...THEATREMV },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
+  marina: { build: farMarina, ...MARINA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there

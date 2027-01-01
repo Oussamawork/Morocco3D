@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { toLocal, toLngLat, clamp } from './geo.js';
 import { getLang } from './i18n.js';
 import { earth } from './streets.js';
+import { marinaTop } from './marina-far.js';
 import { show } from './scene.js';
 
 const EYE = 1.68, BODY = .36, WALK = [3.6, 6.5], RUN = [8.5, 13], STEP = .15, RAD = Math.PI / 180, $ = id => document.getElementById(id);
@@ -31,7 +32,7 @@ export async function enter(app, at, bearing) {
   w.fov = map.getVerticalFieldOfView?.() ?? 36.87; w.max = [map.getMaxZoom(), map.getMaxPitch()]; map.setMaxPitch(120); map.setMaxZoom(25); map.setCenterClampedToGround(false); w.labels = LAB.map(l => [l, map.getLayoutProperty(l, 'visibility') || 'visible']); for (const l of LAB) map.setLayoutProperty(l, 'visibility', 'none');
   const e = city.eye; w.from = { x: e.x, y: e.y, z: e.z, b: w.saved.bearing, p: w.saved.pitch, f: w.fov }; app.walking = true; map.triggerRepaint();
   // come down first, then look for free ground: the street arrives while the camera is on its way
-  const floor = () => { const s = streets?.surface(w.x, w.y); return s ? s.z : earth(w.x, w.y); }; w.z = Math.max(floor(), map.queryTerrainElevation(c) || 0); w.t0 = performance.now(); w.state = 'down'; return w;
+  const floor = () => ground(streets, w.x, w.y).z; w.z = Math.max(floor(), map.queryTerrainElevation(c) || 0); w.t0 = performance.now(); w.state = 'down'; return w;
 }
 const HANDLERS = ['dragPan', 'scrollZoom', 'dragRotate', 'touchZoomRotate', 'touchPitch', 'doubleClickZoom', 'keyboard', 'boxZoom'], LAB = ['l-road', 'l-hood', 'l-city'];
 export function leave(now) {
@@ -104,7 +105,9 @@ function ray(w, x, y, z, dx, dy, dz, far) {
     const sx = x - P[a], sy = y - P[a + 1], sz = z - P[a + 2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue; const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue; const t = (fx * qx + fy * qy + fz * qz) / det; if (t < 0 || t > (best ? best[0] : far)) continue; best = [t, ey * fz - ez * fy, ez * fx - ex * fz];
   } } } return best;
 }
-function floor(w, x, y) { const s = w.streets?.surface(x, y), base = s ? s.z : earth(x, y); w.kind = s?.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
+// what lies underfoot: the marina's quays, a street, or the ground, which is never lower than the water
+function ground(streets, x, y) { const top = marinaTop(x, y); return top ? { z: top } : streets?.surface(x, y) || { z: Math.max(.2, earth(x, y)) }; }
+function floor(w, x, y) { const s = ground(w.streets, x, y), base = s.z; w.kind = s.kind; const top = (w.state === 'walk' ? w.z : base) + 1.2, h = ray(w, x, y, top, 0, 0, -1, 4.2); w.lift = h ? top - h[0] : null; return w.lift != null && w.lift > base - .35 ? w.lift : base; }
 const free = (w, G, x, y, r = BODY) => { for (const s of around(G, x, y)) if (reach(s, x, y)[0] < r) return false; return true; };
 const reach = ([a, b, c, d], x, y) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1), px = x - a - u * t, py = y - b - v * t; return [Math.hypot(px, py), px, py]; };
 // are the trees around here already known?
