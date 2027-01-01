@@ -81,7 +81,7 @@ const FRAG = LIGHT + `uniform sampler2D map,mask; uniform float len,front,blind;
 export class Fleet {
   constructor(scene, quality) {
     this.scene = scene; this.q = quality; this.kinds = {}; this.size = quality.lod < .7 ? 512 : 1024; this.reach = 1500 * Math.max(.6, quality.lod);
-    this.shade = flatShadow(); this.shade.vertexShader = `uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec4 q=instanceMatrix*vec4(position,1.); float h=position.z; vec3 w=vec3(q.xy+slope*h,instanceMatrix[3].z+.12); d=length(w-eye); w+=normalize(eye-w)*min(2.4,.02*d+.35); gl_Position=projectionMatrix*vec4(w,1.); }`;
+    this.shade = flatShadow(); this.shade.vertexShader = `uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec4 q=instanceMatrix*vec4(position,1.); float h=position.z; vec3 w=vec3(q.xy+slope*h,instanceMatrix[3].z+.12); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.02*d+.35); gl_Position=projectionMatrix*vec4(w,1.); }`;
   }
   kind(name) {                                                  // painted when the first one comes near
     if (this.kinds[name]) return this.kinds[name]; const s = new Shape(); SHAPES[name](s); const n = 160, geo = s.done(), tag = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('tag', tag);
