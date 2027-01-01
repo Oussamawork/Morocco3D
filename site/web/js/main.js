@@ -58,6 +58,7 @@ async function start() {
   startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
+  import('./zoo-names.js').then(({ MARKS }) => { LANDMARKS.push(...MARKS); if (MARKS.some(q => q.id === link?.place)) openLink(link, true); }).catch(e => console.warn('names', e.message));
   names = distinct(await (await grab('data/places.json')).json());
 }
 
@@ -73,10 +74,15 @@ function openLink(l, first) {
 }
 
 // --- every frame
-let slow = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null;
+let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null;
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
-  if (ready && prev && city.ready) { const d = now - prev; slow = d > 400 ? slow : slow * .97 + d * .03; if (slow > 42 && steps < 3) { steps++; slow = 0; city.lighter(); map.setPixelRatio(Math.max(1, map.getPixelRatio() * .75)); } } prev = now;   // step down on slower devices
+  // step down on slower devices. One long frame, such as a building being put together, counts for little, and when the map runs easily again it gets its quality back
+  if (ready && prev && city.ready) {
+    const d = now - prev; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
+    const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
+    if (by) { steps += by; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
+  } prev = now;
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
@@ -264,7 +270,7 @@ const COPIES = new Set(['Stade Mly Abdlah', 'Stade Molay Abdellah', 'Prince Moul
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, ''); let hits = [], pick = 0;
 // Leaves out places that carry a landmark's own name (their spot is often wrong) and the same name and kind twice within about 600 m.
 function distinct(list) {
-  const own = new Set(LANDMARKS.flatMap(l => Object.values(PLACES[l.id]).map(v => fold(v[0])))), seen = new Map();
+  const own = new Set(LANDMARKS.flatMap(l => [...Object.values(PLACES[l.id]).map(v => v[0]), ...l.also || []].map(fold))), seen = new Map();
   return list.filter(([n, c, x, y]) => { const k = fold(n.split(',')[0]).trim(); if (COPIES.has(n) || own.has(k) || k === 'kasbah des gnaouas' && y < 34.05) return false;   // that kasbah is in Sale; the second entry sits in Rabat
     const at = seen.get(k) || []; if (at.some(([u, v, d]) => { const m = Math.hypot((u - x) * 92, (v - y) * 111); return m < .15 || d === c && m < .6; })) return false; seen.set(k, [...at, [x, y, c]]); return true; });
 }
@@ -283,15 +289,21 @@ $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeo
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
 // --- walk mode: its module comes with the first tap
-ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, the gardens of the villas and between large buildings, the ground of empty plots and the walls round them, and the shop fronts, goods and wooden roofs of the medina and its central market are illustration. So are the benches, lamps, palms and flower beds on Place Bab El Had and Place Al Joulane, and the steps round the large fountain.');
-ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, jardins des villas et entre les grands bâtiments, sol des terrains vides et murs qui les entourent, devantures, marchandises et toits en bois de la médina et du marché central sont des illustrations, comme les bancs, lampadaires, palmiers et massifs de la place Bab El Had et de la place Al Joulane, et les marches autour de la grande fontaine.");
-ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وحدائق الفيلات وما بين المباني الكبيرة وأرضية القطع الفارغة وأسوارها وواجهات الدكاكين والسلع والسقوف الخشبية في المدينة العتيقة والسوق المركزي رسم توضيحي، وكذلك المقاعد والمصابيح والنخيل وأحواض النباتات في ساحة باب الأحد وساحة الجولان، والدرجات حول النافورة الكبيرة.');
-ABOUT.en[6] += ' The park between the Grand Théâtre and the Moulay Youssef bridge is assumed in part: satellite pictures still show a building site there.';
-ABOUT.fr[6] += " Le parc entre le Grand Théâtre et le pont Moulay Youssef est en partie supposé : les photos satellite y montrent encore un chantier.";
-ABOUT.ar[6] += ' المنتزه بين المسرح الكبير وجسر مولاي يوسف مفترض جزئيا: صور الأقمار الصناعية ما زالت تظهر ورشا هناك.';
+ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, the gardens of the villas and between large buildings, lawns, earth, car parks and most trees between the houses of Tabriquet, lawns, trees and furniture around the hospitals, the ground of empty plots and the walls round them, and the shop fronts, goods and wooden roofs of the medina and its central market are illustration. So are the benches, lamps, palms and flower beds on Place Bab El Had and Place Al Joulane, and the steps round the large fountain.');
+ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, jardins des villas et entre les grands bâtiments, pelouses, terre, parkings et la plupart des arbres entre les maisons de Tabriquet, pelouses, arbres et mobilier autour des hôpitaux, sol des terrains vides et murs qui les entourent, devantures, marchandises et toits en bois de la médina et du marché central sont des illustrations, comme les bancs, lampadaires, palmiers et massifs de la place Bab El Had et de la place Al Joulane, et les marches autour de la grande fontaine.");
+ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وحدائق الفيلات وما بين المباني الكبيرة والعشب والتراب ومواقف السيارات ومعظم الأشجار بين منازل تابريكت والعشب والأشجار والأثاث حول المستشفيات وأرضية القطع الفارغة وأسوارها وواجهات الدكاكين والسلع والسقوف الخشبية في المدينة العتيقة والسوق المركزي رسم توضيحي، وكذلك المقاعد والمصابيح والنخيل وأحواض النباتات في ساحة باب الأحد وساحة الجولان، والدرجات حول النافورة الكبيرة.');
+ABOUT.en[6] += ' The park between the Royal Theatre and the Moulay Youssef bridge is assumed in part: satellite pictures still show a building site there.';
+ABOUT.fr[6] += " Le parc entre le Théâtre Royal et le pont Moulay Youssef est en partie supposé : les photos satellite y montrent encore un chantier.";
+ABOUT.ar[6] += ' المنتزه بين المسرح الملكي وجسر مولاي يوسف مفترض جزئيا: صور الأقمار الصناعية ما زالت تظهر ورشا هناك.';
+ABOUT.en[6] += ' At Rabat Zoo the map shows which animal lives where; how many there are and where they stand is illustration. Around the central market and the Great Mosque, the outlines of the running track, pitches and courts come from OpenStreetMap. The stalls, carts, delivery tricycles, people, benches, planting and paved yards there are illustration.';
+ABOUT.fr[6] += " Au zoo, la carte indique où vit chaque espèce ; le nombre d'animaux et leur place sont une illustration. Autour du marché central et de la Grande Mosquée, le contour de la piste et des terrains de sport vient d'OpenStreetMap. Étals, charrettes, triporteurs, personnes, bancs, plantations et cours pavées y sont des illustrations.";
+ABOUT.ar[6] += ' وفي حديقة الحيوانات تبين الخريطة مكان كل نوع، أما عدد الحيوانات ومواضعها فرسم توضيحي. وحول السوق المركزي والمسجد الأعظم، حدود حلبة الجري والملاعب من OpenStreetMap. أما البسطات والعربات والدراجات ثلاثية العجلات والأشخاص والمقاعد والمزروعات والساحات المبلطة فرسم توضيحي.';
 ABOUT.en.splice(7, 0, '<b>Rabat and Salé beaches:</b> the outline of the promenade building, its roof walks, the steps and the jetties follow OpenStreetMap. Its shop fronts, railings and planting, the café tables, parasols, surfboards, rowing boats and football pitches are illustration, and the waves only follow the size in the sea forecast.');
 ABOUT.fr.splice(7, 0, '<b>Plages de Rabat et de Salé :</b> le contour du bâtiment de la promenade, les allées de son toit, les escaliers et les jetées suivent OpenStreetMap. Ses vitrines, garde-corps et plantations, les tables, parasols, planches de surf, barques et terrains de foot sont des illustrations ; les vagues ne suivent que la hauteur prévue en mer.');
 ABOUT.ar.splice(7, 0, '<b>شاطئا الرباط وسلا:</b> يتبع محيط مبنى الممشى وممرات سطحه والأدراج وحواجز الأمواج OpenStreetMap. أما واجهاته وأسواره ونباتاته والطاولات والمظلات وألواح ركوب الأمواج والقوارب وملاعب الكرة فهي للتوضيح فقط، والأمواج لا تتبع سوى العلو المتوقع في البحر.');
+ABOUT.en.splice(7, 0, '<b>Hassan II Park and the river promenade:</b> lawns, paths, pitches and fountains follow OpenStreetMap. Their look follows a few photographs. The places of hedges, trees, lamps and benches, the ramps and the climbing holds are illustration.');
+ABOUT.fr.splice(7, 0, "<b>Parc Hassan II et promenade du fleuve :</b> pelouses, allées, terrains et fontaines suivent OpenStreetMap ; leur aspect suit quelques photos. L'emplacement des haies, arbres, lampadaires et bancs, les rampes et les prises d'escalade sont des illustrations.");
+ABOUT.ar.splice(7, 0, '<b>حديقة الحسن الثاني ومتنزه ضفة النهر:</b> تتبع المساحات الخضراء والممرات والملاعب والنافورات OpenStreetMap، ويتبع شكلها بعض الصور. أماكن الأسيجة النباتية والأشجار والمصابيح والمقاعد، والمنحدرات ومقابض التسلق رسم توضيحي.');
 const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
 app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : map.getZoom() < 15 ? 157 : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
 const FIRST_WALK = [-6.8362, 34.01845]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);

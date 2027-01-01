@@ -1,4 +1,4 @@
-// The shore beside Fort Rottembourg and down to the Four Seasons: dark rocks along the water, and the palms and green lanterns of the coast avenue.
+// The shore beside Fort Rottembourg and down to the Four Seasons: loose rocks, the green lanterns of the coast avenue, and the furniture of the square in front of the lighthouse. The ground itself is in coast-ground.js.
 // Lines: OpenStreetMap coastline and Avenue Al Mokhtar Jazoulite. Seen in photographs of the fort (Wikimedia Commons, 2019 and 2022): palms about 15 m apart on the pavement towards the sea, green lamp posts with two lanterns at different heights, brown rocks in flat ledges.
 // Assumed: that palms and lanterns go on in the same way between the photographs, and the place of each rock. The sea itself is drawn by the map.
 import { AT, MID, AVENUE, COAST, LAMPS, hash, walk, gate, kept } from './coast-far.js';

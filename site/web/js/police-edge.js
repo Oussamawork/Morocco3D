@@ -80,12 +80,13 @@ export function edge(THREE, K, S, { up, panel, tiled, bx, lite }) {
   for (const s of [123, 133]) for (const [v0, v1] of [[188, -250], [-318, -434]]) bx('white', s - .15, s + .15, v1, v0, 0, .18, 0xd2ccc0);
 
   // --- police cars in the colours of the force and officers, at the forecourt: an illustration
-  const { car, officer } = force(THREE, K);
+  const { car } = force(THREE, K);
   for (const [x, v, a, k] of [[-48.9, 149, .315, 0], [-42.6, 151, .315, 1], [29, 168.7, .25, 0], [-20, 138.2, 1.4, 0], [20, 138.2, 1.74, 0]]) car(x, 0, -v, a, k);
-  for (const [x, v, a, w] of [[-5.6, 96.6, PI / 2, 1], [5.6, 96.6, PI / 2, 1], [-5.6, 103, PI / 2, 1], [5.6, 103, PI / 2, 1], [-17.4, 140.4, 1.5, 0], [-16.2, 140.9, 3.6, 0], [17.6, 139, 2, 0]]) officer(x, 0, -v, a, w);
+  const people = [[-5.6, 96.6, 'ease'], [5.6, 96.6, 'ease'], [-5.6, 103, 'front'], [5.6, 103, 'side']].map(([x, v, pose], i) => ({ x, y: 0, z: -v, a: PI / 2, pose, woman: i === 2 }));
+  people.push(...[[-17.4, 140.4, .395, 'talk'], [-16.3, 140.86, PI + .395, 'ease'], [17.6, 139, 2, 'radio']].map(([x, v, a, pose]) => ({ x, y: 0, z: -v, a, pose, dress: 0 })));
   // the black and red car and a few officers in front of the entrance
-  const on = (x, v) => Math.max(0, at(x, v)) + .05; car(158.7, on(158.7, 200.6), -200.6, PI / 2, 1, 0x1b1d21); for (const [x, v, a, w] of [[156.2, 207.4, .2, 0], [151, 205.3, .1, 1], [151.2, 211.2, -.3, 1], [151.9, 212, 2.6, 0]]) officer(x, on(x, v), -v, a, w);
-  return { jets, flag };
+  const on = (x, v) => Math.max(0, at(x, v)) + .05; car(158.7, on(158.7, 200.6), -200.6, PI / 2, 1, 0x1b1d21); people.push(...[[156.2, 207.4, .2, 'radio', 0], [151, 205.3, .1, 'ease', 1], [151.2, 211.2, .85, 'talk', 1], [151.9, 212, PI + .85, 'front', 0]].map(([x, v, a, pose, dress]) => ({ x, y: on(x, v), z: -v, a, pose, dress })));
+  return { jets, people, flag };
 }
 
 // pictures for the materials that police.js puts on the shapes above

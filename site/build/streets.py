@@ -35,8 +35,19 @@ HOUSES = houses(); BT = STRtree(HOUSES); print('houses', len(HOUSES))
 at = lambda x, y, *pts: Polygon([(x + a, y + b) for a, b in pts])
 # the detailed monuments bring their own ground
 hx, hy = loc(-6.82279, 34.02414); sx, sy = loc(-6.88907, 33.95979); tx, ty = loc(-6.81505, 34.02553); cx, cy = loc(-6.8216, 34.0062)
-KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), at(sx, sy, (-450, -310), (-360, -410), (-180, -475), (-100, -440), (180, -60), (250, 60), (292, 165), (262, 200), (262, 310), (165, 356), (110, 330), (60, 240), (40, 200), (-160, 0), (-300, -120)), at(sx, sy, (195, 340), (335, 330), (335, 390), (240, 450), (195, 445)),
+# the stadiums bring only the ground right round them; the roads, lawns and car parks between them come from the map. east and north of each pitch, as in web/js/stades-far.js and stadium-site.js
+def egg(x, y, a, b, n, turn, more=0): return Polygon([(x + (u * math.cos(turn) + v * math.sin(turn)), y + u * math.sin(turn) - v * math.cos(turn)) for k in range(90) for t in [k / 45 * math.pi] for r in [((abs(math.cos(t)) / a) ** n + (abs(math.sin(t)) / b) ** n) ** (-1 / n) + more] for u, v in [(math.cos(t) * r, math.sin(t) * r)]])
+mx, my = loc(-6.823835, 33.975845); ax_, ay_ = loc(-6.84501, 34.005263)
+STADES = [at(mx, my, (-119, 71), (20, 89.5), (97, 100), (124, -54), (80, -71), (50, -79), (0, -93), (-40, -104.5), (-84, -117), (-96, -110), (-99.5, -95), (-103.5, -74), (-111.5, -18), (-115.5, 10)),
+    at(ax_, ay_, (-96, 57), (-74, 74), (-48, 82.5), (-30, 83.5), (-12, 85), (14, 91), (33, 103), (36, 79), (45, 71), (72, 65), (107, 54), (99, 25), (95, 5), (89, -15), (68, -104), (0, -88), (-60, -75), (-92, -67), (-95, -40), (-95, -10), (-98, 8), (-92, 32), (-84, 42)),
+    egg(sx, sy, 154, 133, 2.45, .24 + math.pi / 2, 14), egg(sx - 196, sy - 297, 134, 110, 2, math.pi / 2 + .27), at(sx, sy, (159, 345), (253, 306), (213, 211), (120, 250)), egg(sx + 265, sy + 390, 64, 46, 2, 2.6)]
+# the paved ground of the sports complex round Prince Moulay Abdellah Stadium, inside its fence; its car park and wood
+COMPLEX = at(sx, sy, (45, 262), (100, 390), (128, 452), (215, 462), (300, 475), (345, 470), (368, 400), (358, 330), (322, 228), (280, 130), (249, 60), (234, 26), (206, -42), (188, -79), (159, -125), (143, -148), (83, -232), (62, -261), (34, -303), (13, -333), (-31, -396), (-87, -468), (-120, -484), (-166, -494), (-295, -398), (-422, -297), (-458, -288), (-430, -255), (-391, -205), (-420, -232), (-475, -300), (-527, -314), (-540, -295), (-450, -160), (-380, -75), (-310, 0), (-232, 75), (-131, 160), (-30, 228), (22, 262))
+# the ground between Al Medina Stadium, the Ibn Yassine hall and the streets round them
+MEDINA_ = at(ax_, ay_, (-165, 25), (-135, 50), (-100, 85), (-75, 92), (30, 112), (112, 92), (125, 50), (75, -118), (0, -101), (-100, -73), (-152, -52))
+KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), *STADES,
     Polygon([loc(*p) for p in [(-6.8372, 34.0318), (-6.8352, 34.0293), (-6.8325, 34.0312), (-6.8345, 34.0345), (-6.8375, 34.0340)]]), at(tx, ty, (-216, 32), (-215, 34), (-215, 36), (-220, 41), (-220, 42), (-182, 48), (-135, 51), (-119, 61), (-96, 77), (-81, 84), (-43, 79), (-6, 66), (35, 58), (56, 56), (85, 25), (150, -16), (161, -24), (169, -32), (175, -40), (184, -55), (186, -63), (189, -76), (189, -82), (188, -87), (186, -91), (183, -93), (176, -95), (165, -94), (123, -89), (121, -90), (121, -92), (122, -94), (150, -107), (149, -108), (54, -95), (-25, -73), (-51, -55), (-79, -34), (-82, -31), (-83, -30), (-85, -30), (-89, -35), (-98, -41), (-107, -47), (-113, -51), (-119, -51), (-135, -41), (-147, -29), (-143, -22), (-121, -12), (-120, -10), (-121, -7), (-124, -7), (-147, 16), (-160, 18), (-197, 18), (-207, 28), (-212, 28)), Point(cx, cy + 90).buffer(215)]
+KEEP.append(at(*loc(-6.8712, 33.958), (-49, 103), (-49, 71), (-80, 47), (-83, 28), (-45, -5), (-43, -33), (-4, -30), (11, -29), (5, -120), (15, -126), (42, -136), (134, -31), (108, -8), (67, 18), (59, 38)))   # the tower of Maroc Telecom with its square
 # the central market, the Moulay Slimane Mosque and the Great Mosque of Rabat (OpenStreetMap ways 687030169, 454379475, 454380267)
 OWN = [Polygon([loc(*p) for p in l]) for l in (
     [(-6.839259, 34.022487), (-6.839075, 34.022120), (-6.838259, 34.022402), (-6.838443, 34.022769)],
@@ -47,9 +58,9 @@ OWN = unary_union(OWN); KEEP_ = unary_union([*KEEP, OWN])
 # the police headquarters with the streets round it (police-far.js), the two university hospitals (hospitals-far.js): metres in each model's own frame
 def site(lo, la, turn, dv, pts): x, y = loc(lo, la); c, s = math.cos(turn), math.sin(turn); return Polygon([(x + u * c - (v - dv) * s, y + u * s + (v - dv) * c) for u, v in pts])
 KEEP_ = unary_union([KEEP_, site(-6.85089, 33.95143, .2115, 70, [(181, 226), (165, 232), (130, 250), (48, 240), (-23, 224), (-133, 198), (-172, 190), (-169, -470), (-156, -490), (150, -490), (183, -480)]),
-    site(-6.85147, 33.98295, 2.3265, 0, [(-60, -26), (-36, -72), (20, -84), (84, -72), (140, -36), (172, 20), (176, 140), (-62, 144)]), site(-6.856562, 33.980444, math.radians(52.2), 0, [(-250, 0), (-92, 0), (-92, -64), (206, -64), (206, 58), (150, 62), (-250, 62)])])
+    site(-6.85147, 33.98295, 2.3265, 0, [(-60, -26), (-36, -72), (20, -84), (84, -72), (140, -36), (172, 20), (176, 140), (-62, 144)]), site(-6.856562, 33.980444, math.radians(52.2), 0, [(-92, -63), (34, -63), (34, -51), (125, -51), (125, -6), (139, -6), (139, -61), (206, -61), (206, 56), (147.5, 56), (-246.5, 59.5), (-246.5, 4), (-92, 4)])])
 medina = Polygon([loc(*p) for p in [(-6.8412, 34.0222), (-6.8369, 34.02335), (-6.8325, 34.0252), (-6.8285, 34.0262), (-6.8291, 34.0272), (-6.8312, 34.0281), (-6.8338, 34.0301), (-6.8352, 34.0296), (-6.8366, 34.0291), (-6.8405, 34.0272), (-6.8436, 34.0254), (-6.8428, 34.0238)]])
-sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls
+sale = unary_union([Point(q[0], q[1]) for l in json.load(open(os.path.join(WEB, 'data/walls.json')))['w'] if not (l[0][0] > 380 and l[0][1] > 2500) for q in l if q[0] > 200 and q[1] > 1300]).convex_hull.buffer(-4); medina = unary_union([medina, sale])   # the old town of Salé lies inside its walls; the aqueduct, in the same list, runs far outside
 
 line = lambda w: LineString([N[n]['p'] for n in w['nodes'] if n in N])
 def poly(w): p = [N[n]['p'] for n in w['nodes'] if n in N]; return Polygon(p).buffer(0) if len(p) > 3 else Polygon()
@@ -70,11 +81,13 @@ for w in W.values():
         elif medina.contains(L.centroid) and h in ('living_street', 'pedestrian', 'residential', 'footway', 'service', 'unclassified', 'path'): lanes.append((L, 1.25 if h == 'footway' else 2.5 if t.get('name') and h != 'pedestrian' else 2.1, t, w))
         elif h in CAR: cars.append([w, L, t, h])
         elif h in ('footway', 'pedestrian', 'path', 'cycleway'): walks.append((L, 3 if h == 'pedestrian' else 1.75, t))
-    elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden'): green.append(poly(w))
+    elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden') or w['id'] == 1444611007 or t.get('leisure') == 'pitch' and t.get('sport') == 'soccer': green.append(poly(w))
     elif t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey', 'rooftop'): lots.append(poly(w))
     elif t.get('railway') == 'tram' and not t.get('bridge') and t.get('tunnel') != 'yes': tram.append(line(w))
     elif t.get('amenity') == 'fountain': POOLS.append(poly(w))
     elif t.get('place') == 'square': areas.append(poly(w))
+areas += [COMPLEX, MEDINA_, *(poly(W[i]) for i in (279206421, 1105271839) if i in W)];   # with the square over the zoo's car park and the sports club beside Moulay El Hassan Stadium
+lots.append(at(sx, sy, (-412, -286), (-372, -235), (-346, -257), (-385, -310)))
 for r in REL.values():
     t = r.get('tags') or {}
     if t.get('landuse') in ('grass', 'flowerbed') or t.get('leisure') in ('park', 'garden'): green.append(rings(r))
@@ -84,8 +97,15 @@ print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', 
 # Empty plots: plain earth. Mapped ones, and a few drawn by hand beside the new landmarks (PLOTS). Only building sites and some of the mapped plots get a wall, which is invented.
 # Barracks, embassies and other guarded grounds keep their photo: nothing is drawn inside them. Both only in the areas added last, where no square was made before.
 NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
-PLOTS = [[(-6.85519, 33.98286), (-6.8539, 33.9838), (-6.85314, 33.98468), (-6.85246, 33.98525), (-6.8517, 33.98559), (-6.85079, 33.98566), (-6.84973, 33.98512), (-6.84871, 33.98449), (-6.84973, 33.98367), (-6.85057, 33.98305), (-6.85091, 33.98254), (-6.85186, 33.98191), (-6.85284, 33.98179), (-6.85519, 33.98179)],     # between the Ibn Sina tower and the two avenues
-    [(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
+# CAMPUS: hospital grounds as planted plots, lawn wherever nothing is mapped (metres in each model's own frame). The lawn is invented; hospitals-around.js puts trees, lamps and benches on it
+CAMPUS = [site(-6.85147, 33.98295, 2.3265, 0, [(-76, -316), (-76, 262), (-20, 296), (40, 300), (246, 300), (289, -40), (300, -300)]),
+    *[site(-6.856562, 33.980444, math.radians(52.2), 0, p) for p in ([(-345, -106), (-345, 58), (-262, 84), (300, 84), (300, -104), (232, -112), (200, -98), (-80, -76), (-178, -102)], [(-352, -112), (-190, -109), (-130, -88), (-60, -82), (190, -106), (228, -118), (210, -185), (215, -214), (210, -248), (158, -238), (-362, -200)])]]     # the second one lies across the street, on the old racecourse's edge
+# the plots of Cheikh Zaid, Souissi maternity and the children's hospital, the Hôpital des Spécialités and Moulay Youssef: their outlines are mapped; east and north of the hospital's point, in metres
+CAMPUS += [site(lo, la, 0, 0, p) for lo, la, p in ((-6.869488, 33.977362, [(-18, -158), (-41, -145), (-53, -139), (-91, -126), (-102, -148), (-164, -101), (-167, -92), (-170, -81), (-111, 41), (-45, 183), (131, 41), (112, 22), (114, 9)]), (-6.858008, 33.982025, [(-79, -23), (-28, 40), (-13, 28), (16, 65), (77, 17), (31, -40), (15, -34), (-3, -57), (-13, -50), (-25, -66)]),
+    (-6.854621, 33.9865, [(29, 121), (-75, -10), (-91, -27), (64, -131), (154, -12), (132, 38)]), (-6.854621, 33.9865, [(25, 123), (-74, 203), (-171, 88), (-102, 36), (-119, 13), (-80, -17), (-51, 22)]), (-6.862883, 34.011274, [(272, -139), (126, -18), (49, 42), (-4, 81), (-22, 93), (-26, 88), (-43, 67), (-72, 44), (-105, 22), (-84, -2), (1, -98), (32, -141), (56, -149), (160, -194), (206, -225)]))]
+# car parks that are mapped as a point only, at Cheikh Zaid: their edges follow the drives round them
+LOTS_ = [site(-6.869488, 33.977362, 0, 0, p) for p in ([(16, -60), (28, -65), (46, -69), (66, -37), (46, -28), (38, -16)], [(53, -14), (88, -9), (104, 20), (79, 36)], [(-28, 158), (62, 89), (93, 65), (114, 47), (110, 38), (68, 68), (28, 97), (-34, 138)])]; lots += LOTS_
+PLOTS = [[(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
 # Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
 YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
@@ -140,6 +160,39 @@ def width(c):
     return [hw, one, n]
 with multiprocessing.get_context('fork').Pool() as pool: CARS = [c + e for c, e in zip(cars, pool.map(width, cars, 32))]
 LANES, WALKS, CROSS, LOTS, TRAM, GREEN, AREAS_ = lanes, walks, cross, lots, tram, green, areas
+
+# Tabriquet: the wide ground between the houses, which nobody mapped, becomes lawn, earth or a car park instead of bare paving, with trees. All of it is filled in by chance, not mapped.
+def yards():
+    zone = box(*loc(-6.8105, 34.0340), *loc(-6.7900, 34.0540)).intersection(area); tags = lambda w: w.get('tags') or {}; rnd = random.Random(7); lawn, earth, lots, trees = [], [], [], []
+    ways = unary_union([c[1].buffer(c[4] + 2.4) for c in CARS if c[1].intersects(zone)] + [l.buffer(r + .3) for l, r, t in WALKS if l.intersects(zone)] + [l.buffer(4) for l in TRAM if l.intersects(zone)])
+    homes = unary_union([h.buffer(.01) for h in (HOUSES[i] for i in BT.query(zone, 'intersects'))])
+    shut = unary_union([poly(w) for w in W.values() if tags(w).get('landuse') in ('industrial', 'military', 'cemetery', 'railway') or tags(w).get('man_made') or tags(w).get('amenity') in ('college', 'bus_station', 'prison', 'police', 'parking') or tags(w).get('leisure') in ('pitch', 'stadium', 'sports_centre', 'track')] + [g for g, f in VAC] + GREEN + AREAS_ + LOTS + [KEEP_, medina] + SHUT).intersection(zone.buffer(50))
+    school = unary_union([poly(w) for w in W.values() if tags(w).get('amenity') in ('school', 'kindergarten')]).intersection(zone.buffer(50))
+    free = zone.difference(homes.buffer(1)).difference(ways).difference(shut); soft = lambda g, w: g.buffer(-w, 2).buffer(w - .5, join_style='mitre', mitre_limit=1.5); wide = soft(free, 6.5); slim = soft(free.difference(wide.buffer(1.5)), 3.2)
+    for big, g in [(1, g) for g in flatten(wide)] + [(0, g) for g in flatten(slim)]:
+        rnd.seed(round(g.centroid.x * 7 + g.centroid.y * 13)); u = rnd.random(); g = g.simplify(.3)
+        if g.area < 45 or g.area > 45000: continue
+        if school.intersects(g.centroid) or g.area > 3200: earth.append((g, False)); per = 260
+        elif big and 350 < g.area and u < .2 and g.distance(ways) < 3: lots.append(g); per = 0
+        elif u < (.62 if big else .5): lawn.append(g); per = 130
+        elif u < (1 if big else .68): earth.append((g, False)); per = 240
+        else: per = 180                                     # stays paved, with a tree or two
+        x0, y0, x1, y1 = g.bounds; inner = g.buffer(-1); prepare(inner); n = int(g.area / per + rnd.random()) if per else 0
+        for _ in range(n * 12):
+            if n < 1: break
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            if inner.contains(Point(x, y)): trees.append((x, y)); n -= 1
+    # rows on the pavements of the wider streets
+    hard = unary_union([c[1].buffer(c[4] + .8) for c in CARS if c[1].intersects(zone)]); front = homes.buffer(3); prepare(hard); prepare(front); prepare(zone); off = unary_union([shut, *[l.buffer(3) for l, t in CROSS if l.intersects(zone)]]); prepare(off)
+    for w, L, t, h, hw, *_ in CARS:
+        if h not in ('primary', 'secondary', 'tertiary', 'residential') or L.length < 25 or not L.intersects(zone): continue
+        rnd.seed(w['id']); keep = 1 if h != 'residential' else .2
+        for d in (hw + 1.5, -hw - 1.5):
+            o = L.offset_curve(d); s = 8 + rnd.random() * 5
+            while o.geom_type == 'LineString' and s < o.length - 8:
+                p = o.interpolate(s); s += 10 + rnd.random() * 3
+                if rnd.random() < keep and zone.contains(p) and not hard.contains(p) and not front.contains(p) and not off.contains(p): trees.append((p.x, p.y))
+    return lawn, earth, lots, trees
 use = collections.defaultdict(list)
 for i, c in enumerate(CARS):
     for n in c[0]['nodes']: use[n].append(i)
@@ -153,6 +206,7 @@ def split(g, x, y, size, into):
     for i in range(h):
         for j in range(h): yield from split(g.intersection(box(x + i * s, y + j * s, x + i * s + s, y + j * s + s)), x + i * s, y + j * s, s, into)
 def flatten(g): return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .01]
+YL, YE, YP, YT = yards(); GREEN += YL; VAC += YE; LOTS += YP; print('Tabriquet: lawns', len(YL), 'earth', len(YE), 'car parks', len(YP), 'trees', len(YT))
 key = lambda x, y: (math.floor(x / TILE), math.floor(y / TILE)); put = lambda v, o: round((v - o) / UNIT)
 def delta(l): return [l[0]] + [b - a for a, b in zip(l, l[1:])] if l else []
 
@@ -176,6 +230,7 @@ def square(k_):
     paths = paths.buffer(-.4).buffer(.4).intersection(paths); pool = unary_union([trim(g) for g in POOLS if near_(g)]).difference(bld).difference(keep).difference(road); lawn = lawn.difference(paths).buffer(-.15).buffer(.15).difference(pool)
     street = unary_union([c[1].buffer(c[4] + 2.4, cap_style='flat') for c in cars if c[3] not in ('service', 'motorway', 'motorway_link') and not (c[3] in ('trunk', 'trunk_link') and c[1].centroid.y < -3000)])
     stone = unary_union([walk, street] + areas + [l.buffer(1.4) for l, t in cross]).difference(road).difference(bed)
+    campus = unary_union([trim(g) for g in CAMPUS if near_(g)]).buffer(0).difference(unary_union([stone, road, bed, lawn, paths, pool, bld, keep]).buffer(.05)).buffer(-.3).buffer(.3); apron = campus.intersection(bld.buffer(2.6)); campus = campus.difference(apron); stone = unary_union([stone, apron]); lawn = unary_union([lawn, campus])      # a paved edge along the walls
     earth = unary_union([trim(g) for g, f in VAC if near_(g)]).buffer(0).difference(unary_union([stone, road, bed, lawn, paths, pool, bld, keep])).buffer(-.2).buffer(.2)
     made = stone; flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
     stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina).difference(earth)
@@ -196,7 +251,7 @@ def square(k_):
 
     # --- kerbs: every edge of the raised ground that is not a house wall
     up = unary_union([stone, lawn, paths, pool]).simplify(.06); near = bld.buffer(.35); kerbs = []
-    for g in getattr(up, 'geoms', [up]):
+    for g in flatten(up):
         for r in [orient(g).exterior, *orient(g).interiors]:
             if r.length < 4: continue
             k = LineString(r.coords).difference(near); k = linemerge(k) if k.geom_type == 'MultiLineString' else k
@@ -378,6 +433,7 @@ if __name__ == '__main__':
     x0, y0, x1, y1 = area.bounds; want = [(i, j) for i in range(math.floor(x0 / TILE), math.ceil(x1 / TILE)) for j in range(math.floor(y0 / TILE), math.ceil(y1 / TILE)) if area.intersects(box(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE))]
     only = os.environ.get('ONLY'); want = [tuple(map(int, w.split('_'))) for w in only.split(',')] if only else want
     os.makedirs(OUT, exist_ok=True); done = []
+    json.dump([[round(x, 1), round(y, 1)] for x, y in YT], open(os.path.join(HERE, 'trees/yards.json'), 'w'), separators=(',', ':'))      # for build/trees/yards.py
     if not only: [os.remove(f) for f in glob.glob(OUT + '/*.json')]
     with multiprocessing.get_context('fork').Pool() as pool:
         for r in pool.imap_unordered(square, want):
