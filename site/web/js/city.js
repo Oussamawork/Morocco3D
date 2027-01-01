@@ -15,12 +15,12 @@ export const LIGHT = `uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far
   float h1(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
   float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
   uniform sampler2D lampNear,lampWide; uniform vec4 lampN,lampW; uniform float shops;
-  vec3 lamps(vec2 p){ vec2 a=(p-lampN.xy)*lampN.z, b=(p-lampW.xy)*lampW.z+.5; float k=smoothstep(.5,.42,max(abs(a.x),abs(a.y)))*lampN.w; return mix(textureLod(lampWide,b,0.).rgb,textureLod(lampNear,a+.5,0.).rgb,k)*lampW.w; }
+  vec3 lamps(vec2 p){ vec2 a=(p-lampN.xy)*lampN.z; float m=max(abs(a.x),abs(a.y)),k=smoothstep(.5,.42,m)*lampN.w; if(k>.999) return textureLod(lampNear,a+.5,0.).rgb; vec3 l=textureLod(lampWide,(p-lampW.xy)*lampW.z+.5,0.).rgb; return k>0.?mix(l,textureLod(lampNear,a+.5,0.).rgb,k):l; }
   // night.js draws the lamps into those maps: their light at a point in the world, on a surface that faces n. Nothing by day.
   vec3 street(vec3 w,vec3 n){ if(night<.05||lampW.w<.5) return vec3(0.);
     float side=1.-abs(n.z); vec3 a=lamps(w.xy+n.xy*2.5); float s=a.r+a.g, z=w.z-a.b*100./max(s,.004), v=z<0.?1.:1./(1.+z*z*.06);
-    if(side>.5){ vec3 b=lamps(w.xy-n.xy*5.); float t=b.r+b.g; v*=clamp(.42+1.7*(s-t)/(s+t+.02),.06,1.15); } else v*=n.z<0.?.3:1.;
-    vec2 g=textureLod(lampWide,(w.xy-lampW.xy)*lampW.z+.5,3.5).rg; vec3 glow=vec3(.050,.055,.066)+vec3(.62,.46,.30)*min(.27,(g.r+g.g)*.9);
+    if(side>.5&&length(w-eye)>lampW.w) v*=.75; else if(side>.5){ vec3 b=lamps(w.xy-n.xy*5.); float t=b.r+b.g; v*=clamp(.42+1.7*(s-t)/(s+t+.02),.06,1.15); } else v*=n.z<0.?.3:1.;
+    vec2 g=textureLod(lampWide,(w.xy-lampW.xy)*lampW.z+.5,4.).rg; vec3 glow=vec3(.050,.055,.066)+vec3(.62,.46,.30)*min(.27,(g.r+g.g)*.9);
     return ((a.r*vec3(1.,.63,.32)+a.g*vec3(1.,.83,.61))*v*1.5+glow*(.65+.35*n.z))*smoothstep(.3,.75,night); }
   // one window after dark: dark rooms, lamps of different warmth, a few television sets; shops close in the evening
   vec3 windowlight(float room,float flr,float seed,float kind,bool shop){ seed=floor(seed*255.+.5)/255.; float r=h3(vec3(room*3.+1.,flr*5.+2.,seed*131.)), q=h3(vec3(room*7.+3.,flr*11.+5.,seed*57.)), home=.45+1.1*h1(seed*613.); if(shop) return step(1.-shops*(.25+.75*h1(seed*19.)),h1(room*3.+seed*71.))*mix(vec3(1.,.74,.44),vec3(.86,.90,.90),step(.7,h1(room*5.+seed*37.)))*night*(.42+.42*q);
@@ -115,8 +115,8 @@ const ROOFF = LIGHT + NOISE + `varying vec3 w; varying vec2 g; flat varying vec3
     vec3 o=shadeit(c,vec3(0.,0.,1.),1.)+c*street(w,vec3(0.,0.,1.)); gl_FragColor=vec4(air(o,w),1.); }`;
 const MARK = n => ({ stencilWrite: true, stencilRef: n, stencilZPass: THREE.ReplaceStencilOp });   // roofs leave a mark, so that shadows on them stay on them (roofs.js)
 
-// The sun throws every wall and roof flat onto the ground; the stencil keeps overlaps from getting darker.
-const LIFT = `vec4 nearer(vec3 w){ w+=normalize(eye-w)*min(2.4,.02*length(eye-w)+.5); return projectionMatrix*vec4(w,1.); }`;
+// The sun throws every wall and roof flat onto the ground; the stencil keeps overlaps from getting darker. Seen from below (on foot, next to higher ground) such a sheet would hang in the sky, so it is left out.
+const LIFT = `vec4 nearer(vec3 w){ if(w.z>eye.z) return vec4(0.,0.,2.,1.); w+=normalize(eye-w)*min(2.4,.02*length(eye-w)+.5); return projectionMatrix*vec4(w,1.); }`;
 const SHW = `attribute vec4 edge; attribute vec2 lift; uniform vec2 org,slope; uniform vec3 eye; varying float d; ${LIFT} void main(){ vec2 p=mix(edge.xy,edge.zw,position.x)*.1+org; float H=lift.y*.1*position.y; vec3 w=vec3(p+slope*H,lift.x*.1+.25); d=length(w-eye); gl_Position=nearer(w); }`;
 const SHR = `attribute vec4 spot; attribute vec2 low; uniform vec2 org,slope; uniform vec3 eye; varying float d; ${LIFT} void main(){ vec3 p=vec3(spot.xyz)*.1; vec3 w=vec3(p.xy+org+slope*(p.z-low.x*.1),low.x*.1+.25); d=length(w-eye); gl_Position=nearer(w); }`;
 const SHF = `uniform float shade; varying float d; void main(){ gl_FragColor=vec4(.03,.05,.10,shade*(1.-smoothstep(1500.,3200.,d))); }`;

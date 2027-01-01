@@ -78,7 +78,10 @@ export class CityLayer {
           float sp=pow(max(dot(N,H),0.),mix(90.,240.,fine))*step(0.,sun.z)*1.4; c+=sunc*sp;
           float crest=smoothstep(.10,.24,length(g))*A*.22*fade*(.4+.6*n(p*.18+t*.2)); c=mix(c,vec3(1.)*mix(.95,.25,night),clamp(crest,0.,.55));
           float far=1.-smoothstep(9000.,26000.,length(p)); float a=mix(.46,.9,night)*far + (sp+crest+F*.5)*.5*far;
-          gl_FragColor=vec4(c,clamp(a,0.,.95)); }`,
+          // marina basin: hide the boats of the ground photo, drawn ones lie there
+          vec2 m=w.xy; float s=min(min(dot(m-vec2(763.7,1029.5),vec2(-.893,.450))*-1.,dot(m-vec2(826.4,999.9),vec2(.997,-.072))*-1.),min(dot(m-vec2(763.7,1029.5),vec2(.427,.904))*-1.,(m.y-722.)*.25)),b=smoothstep(-6.,2.,s);
+          c=mix(c,c*.5+vec3(.075,.195,.18)*(1.-night),b); a=mix(a,1.,b);
+          gl_FragColor=vec4(c,clamp(a,0.,mix(.95,1.,b))); }`,
     });
     this.seaMesh = new THREE.Mesh(g, this.water); this.seaMesh.frustumCulled = false; this.seaMesh.renderOrder = -1; this.scene.add(this.seaMesh);
   }

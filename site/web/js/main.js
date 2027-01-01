@@ -10,7 +10,7 @@ import { every, pollFlights, pollWeather, weatherAt, movePlanes, status } from '
 import { makeStyle, setMood, setBase, setGround, relabel, LABELS } from './style.js';
 import { count as tally, ready as tallyReady } from './count.js';
 import { startGuide, panel as guidePanel, cardExtra, pickAt, routeTags, FIRST } from './guide.js';
-import { startDock } from './dock.js';
+import { startDock, say, watch } from './dock.js';
 import { readLink, startShare, shareText } from './share.js';
 import { startMe, meText, meFrame, leaveMe, here } from './me.js';
 import { t, tx, setLang, getLang, firstLang, oneScript, kindOf, PLACES, SCENES } from './i18n.js';
@@ -54,15 +54,19 @@ async function start() {
   await firstView(map, city);
   progress(100); ready = true; tallyReady(); $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
-  startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop });
-  startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => null, here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
+  startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
+  startDock(); startShare({ map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
   if (!phone && !link?.place) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   names = distinct(await (await grab('data/places.json')).json());
 }
 
 // --- a shared link: the view first, then what was open
-const linkTime = l => { if (l.time != null) setTime(dayStart(Date.now()) + l.time, 1, true); else if (!clock.live) goLive(); };
+const linkTime = l => { if (!l.tour) guide?.close(); if (l.time != null) setTime(dayStart(Date.now()) + l.time, 1, true); else if (!clock.live) goLive(); };
+// --- guided tours: tour.js comes when one starts
+let guide = null;
+async function startTour(id, n) { const turn = ++flight; try { guide ||= await import('./tour.js'); } catch { return say(t('err')); } if (turn === flight) guide.open({ map, calm, watch, now: simNow, setTime: ms => setTime(ms, 1, true), goLive, stop: () => { stopFollow(); orbit = null; flight++; }, spin: v => { orbit = v && !calm ? v : null; }, route: k => { select({ kind: 'mark', id: k }); $('card').querySelector('.g-x .go')?.click(); } }, id, n); }
 function openLink(l, first) {
+  if (l.tour) { startTour(...l.tour); return; }
   if (!first) { stopFollow(); orbit = null; flight++; if (l.view) map.jumpTo(l.view); if (base !== (l.base || 'sat')) { base = l.base || 'sat'; setBase(map, base); drawPanel(); } }
   if (LANDMARKS.some(q => q.id === l.place)) { if (l.view) select({ kind: 'mark', id: l.place }); else goMark(l.place); } else if (tramStops.some(s => s.n === l.stop)) { if (l.view) select({ kind: 'stop', id: l.stop }); else goStop(l.stop); }
 }
@@ -80,7 +84,7 @@ function frame(now) {
     setGround(map, bare || base === 'map' || map.getZoom() > 18.2 && following?.kind !== 'flight');
   }
   if (now - lastUi > 500) { lastUi = now; drawTime(); drawNow(); drawCard(); if (tab === 'layers') counts(); }
-  camera(now); if (ready) meFrame(now); tags(); rain(now); map.triggerRepaint();
+  if (app.walking) app.walk.step(now); else camera(now); if (ready) meFrame(now); tags(); rain(now); map.triggerRepaint();
 }
 const find = s => s && (s.kind === 'tram' ? live.trams : s.kind === 'train' ? live.trains : s.kind === 'flight' ? live.planes : []).find(v => v.id === s.id);
 const spot = v => { if (v.path) { const o = v.path.at(v.s); return { x: o.x, y: o.y, z: o.z + 3, hdg: 90 - Math.atan2(o.dy, o.dx) * 180 / Math.PI }; } return { x: v.x, y: v.y, z: v.z, hdg: v.hdg }; };
@@ -115,6 +119,7 @@ function tags() {
   const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
   for (const [id, x, y, h, html, c] of want) {
     if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (o.x < 340 ? 130 : 70) || o.y > H) continue;
+    if (app.walking && id[0] !== 'f' && !app.walk.sees(x, y)) continue;
     if (id[0] === 's') { const r = Math.hypot(x - cx, y - cy); if (r > 1100 || following && r < 90) continue; }
     const w = html.replace(/<.*/, '').length * 7.4 + 8; if (c === 'p r') o.x = clamp(o.x, w / 2 + 10, Math.max(w / 2 + 10, W - w / 2 - 10)); const r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
     let e = pool.get(id); if (!e) { e = document.createElement('div'); e.className = 'tag ' + c; $('tags').append(e); pool.set(id, e); } if (e._h !== html) e.innerHTML = e._h = html;
@@ -134,7 +139,7 @@ function rain(now) {
 
 // --- picking
 function onClick(e) {
-  if (pickAt(e.lngLat.toArray())) return;
+  if (app.walking || guide?.grabbed() || pickAt(e.lngLat.toArray())) return;
   const o = {}, hits = [], add = (v, s, r) => { if (city.project(s.x, s.y, s.z, o)) { const d = Math.hypot(o.x - e.point.x, o.y - e.point.y); if (d < r) hits.push([d, v]); } };
   if (show.flights) for (const p of live.planes) add({ kind: 'flight', id: p.id }, p, 30); if (show.tram) for (const v of live.trams) add({ kind: 'tram', id: v.id }, spot(v), 26); if (show.train) for (const v of live.trains) add({ kind: 'train', id: v.id }, spot(v), 30);
   if (hits.length) return select(hits.sort((a, b) => a[0] - b[0])[0][1]);
@@ -144,7 +149,7 @@ function onClick(e) {
 }
 const goMark = id => { const l = LANDMARKS.find(q => q.id === id); if (phone && tab) openTab(tab); select({ kind: 'mark', id }); fly(l.at, landAt(l), 60, l.face ?? map.getBearing(), 0); };
 const goStop = n => { const s = tramStops.find(q => q.n === n); if (phone && tab) openTab(tab); select({ kind: 'stop', id: n }); fly(toLngLat(s.x, s.y), 16.8, 62, map.getBearing(), 0); };
-function select(s) { if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
+function select(s) { if (s) guide?.close(); if (s?.kind === 'mark') tally('place', s.id); if (following && (!s || s.id !== following.id)) stopFollow(); sel = s; drawCard(true); }
 
 // --- card
 let cardKey = '';
@@ -224,7 +229,7 @@ const above = () => { const c = $('card'); if (!phone || c.hidden) return [0, 0]
 const fly = (center, zoom, pitch, bearing, spin = .012) => { stopFollow(); orbit = null; map.flyTo({ center, offset: above(), zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : 3600, essential: true }); if (spin && !calm) { const id = ++flight; map.once('moveend', () => { if (id === flight) orbit = spin; }); } };
 function tour(stops) { stopFollow(); orbit = null; const id = ++flight, go = i => { if (id !== flight) return; const [center, zoom, pitch, bearing] = stops[i]; map.flyTo({ center, zoom: zoom - (phone ? .5 : 0), pitch, bearing, duration: calm ? 0 : i ? 7000 : 3600, curve: 1.1, essential: true }); map.once('moveend', () => { if (id !== flight) return; orbit = calm ? null : .03; setTimeout(() => { if (id === flight) { if (i + 1 < stops.length) { orbit = null; go(i + 1); } else orbit = .01; } }, 4200); }); }; go(0); }
 function runScene(k) {
-  tally('scene', k);
+  tally('scene', k); if (phone && tab && k.startsWith('tour')) openTab(tab); if (k.startsWith('tour')) { select(null); return startTour(k.slice(4)); } guide?.close();
   const d = dayStart(simNow()), s = sunTimes(d); select(null); if (phone && tab) openTab(tab);
   if (k === 'sunset') { setTime(s.set - 14 * 6e4, 10, true); fly([-6.8372, 34.0318], 16.1, 74, sun(s.set).az - 4, .004); }
   if (k === 'heritage') { if (state.sun.alt < 8) setTime(d + 15.2 * 36e5, 1, true); tour([[[-6.8231, 34.0066], 16.6, 62, 60], [[-6.8375, 34.0128], 17, 66, -10], [[-6.8402, 34.0215], 16.9, 66, 30], [[-6.8366, 34.0308], 17, 66, 35], [[-6.8203, 34.0335], 17, 64, 330], [[-6.8226, 34.0238], 16.6, 62, 330]]); }
@@ -266,7 +271,14 @@ const closeHits = () => { $('hits').hidden = true; $('q').setAttribute('aria-exp
 $('q').oninput = search; $('q').onfocus = search; $('q').onblur = () => setTimeout(closeHits, 180); $('hits').onpointerdown = $('hits').onmousedown = e => e.preventDefault(); $('hits').onclick = e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); };   // on click: closing the list earlier lets a tap fall through to the button behind it
 $('q').onkeydown = e => { if (e.key === 'Enter') choose(pick); else if (e.key === 'Escape') { closeHits(); $('q').blur(); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); pick = clamp(pick + (e.key === 'ArrowDown' ? 1 : -1), 0, hits.length - 1); [...$('hits').children].forEach((l, i) => l.setAttribute('aria-selected', i === pick)); } };
 
-function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
+// --- walk mode: its module comes with the first tap
+ABOUT.en.splice(6, 0, '<b>Streets up close:</b> streets, squares and their names follow OpenStreetMap from December 2026, and road widths are partly estimated. Parked cars, paving, lane lines, name signs, and the shop fronts and wooden roofs of the medina are illustration.');
+ABOUT.fr.splice(6, 0, "<b>Rues de près :</b> rues, places et noms suivent OpenStreetMap (décembre 2026) ; la largeur des rues est en partie estimée. Voitures garées, pavage, marquage au sol, plaques de rue, devantures et toits en bois de la médina sont des illustrations.");
+ABOUT.ar.splice(6, 0, '<b>الشوارع عن قرب:</b> تتبع الشوارع والساحات وأسماؤها OpenStreetMap لدجنبر 2026، وعرض الطرق مقدر جزئيا. السيارات المتوقفة والتبليط وخطوط الطرق ولوحات الأسماء وواجهات الدكاكين والسقوف الخشبية في المدينة العتيقة رسم توضيحي.');
+const foot = document.createElement('button'); foot.id = 'b-walk'; foot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2v-.1M9 21l2.4-6 2.6 2.6V21M6.8 12.4 9 9.2l3.4-.7 1.6 3 3 1.2M12.4 8.5l-1 6.5"/></svg><span></span>';
+app.goWalk = async (at, bearing) => { if (!ready || app.walking) return; foot.disabled = true; try { app.walk ||= await import('./walk.js'); guide?.close(); stopFollow(); orbit = null; flight++; await app.walk.enter(app, at || (map.getZoom() < 15 ? FIRST_WALK : null), at ? bearing : undefined); } catch (e) { console.warn('walk', e.message); } foot.disabled = false; };
+const FIRST_WALK = [-6.8371, 34.0196]; foot.onclick = () => app.goWalk(); ($('dock') || document.body).append(foot); const footText = () => { foot.lastChild.textContent = foot.title = { en: 'Walk', fr: 'Marcher', ar: 'تجوّل' }[getLang()]; }; setTimeout(footText); $('lang').addEventListener('click', footText);
+function drawText() { document.title = $('brand').textContent = t('title'); $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search')); if ($('loadt')) $('loadt').textContent = t('loading'); for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === getLang()); panelKey = ''; shareText(); meText(); guide?.text(); buildTime(); drawTabs(); if (map) { relabel(map, getLang()); drawPanel(); drawNow(); drawCard(true); } }
 for (const b of $('lang').children) b.onclick = () => { setLang(b.dataset.l); drawText(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== $('q')) select(null); if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
 
