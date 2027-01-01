@@ -58,7 +58,7 @@ const VERT = LIGHT + `attribute vec4 at; attribute vec2 kind; attribute vec3 lea
 const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying vec2 uv2; varying float s;
   void main(){ vec3 q=c; if(uv2.x>=0.){ vec4 x=texture2D(map,uv2); if(x.a<.42) discard; q*=.55+.62*x.r/max(x.a,.5); }
     vec3 N=normalize(n); float d=max(dot(N,sun)*.62+.38,0.); vec3 V=normalize(w-eye); float thru=s>0.?pow(max(dot(V,sun),0.),4.)*.35:0.;
-    vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.15-.35*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
+    vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.9-.5*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
 
 const PHONE = 1300;
 export class Trees {
