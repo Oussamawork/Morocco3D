@@ -12,7 +12,7 @@ if [ $# -gt 0 ]; then "$@"; exit; fi
 rm -f "$L"/check-*.log
 t() { local name=$1 most=$2; shift 2; timeout "$most" node "$@" > "$L/check-$name.log" 2>&1; }
 # four lanes at a time
-(t func 560 build/func.cjs $U; t turn 250 test/turn.cjs $U; t noise 300 test/noise.cjs $U; t memory 200 test/memory.cjs $U) & A=$!
+(t func 560 build/func.cjs $U; t turn 250 test/turn.cjs $U; t noise 300 test/noise.cjs $U; t memory 200 test/memory.cjs $U; t room 480 test/room.cjs $U) & A=$!
 (t desktop 560 test/guide.cjs $U "" desktop; t people 400 test/people.cjs $U "" desktop; t faults 480 test/faults.cjs $U) & B=$!
 (t phone 400 test/guide.cjs $U "" phone; t arabic 150 test/guide.cjs $U "" arabic; t walk-consuls 300 test/walk.cjs $U "" phone Consuls; t walk-hassan 300 test/walk.cjs $U "" phone Hassan; t walk-stadium 300 test/walk.cjs $U "" phone stadium) & C=$!
 (t back 300 test/back.cjs $U; t share 480 test/share.cjs $U; t tour 400 test/tour.cjs $U) & D=$!
