@@ -5,6 +5,7 @@ import { LANDMARKS } from './models.js';
 import { U, City, flatShadow } from './city.js';
 import { toLocal } from './geo.js';
 import { grab } from './packs.js';
+import { trim } from './outside.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
@@ -154,7 +155,7 @@ CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import(
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); const [spans, town, ms] = trim(decks, roads, mins); this.onRails(decks); this.sea(w); this.bridges(spans); this.cars(town); this.lights(town); this.heritage(walls, ms, decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };

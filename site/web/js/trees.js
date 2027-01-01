@@ -5,6 +5,7 @@ import { U, LIGHT, flatShadow } from './city.js';
 import { show } from './scene.js';
 import { grab } from './packs.js';
 import { clamp } from './geo.js';
+import { inTown } from './outside.js';
 import { inStation } from './station-far.js';
 import { inPolice, garden } from './police-far.js';
 
@@ -61,10 +62,10 @@ const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying ve
     vec3 N=normalize(n); float d=max(dot(N,sun)*.62+.38,0.); vec3 V=normalize(w-eye); float thru=s>0.?pow(max(dot(V,sun),0.),4.)*.35:0.;
     vec3 o=q*(sunc*(d*1.2+thru)+mix(gnd,skyc,N.z*.5+.5)*1.05)+q*glow*(1.9-.5*N.z); gl_FragColor=vec4(air(o,w),1.); }`;
 
-const PHONE = 1300;
+const PHONE = 1300, reaches = f => { const [x, y] = f.split('_').map(Number); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (inTown((x + (i + .5) / 6) * 3000, (y + (j + .5) / 6) * 3000)) return true; return false; };   // no trees outside the city
 export class Trees {
   constructor(layer) {
-    this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
+    this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.filter(reaches).map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
     const map = leaves(), mat = (near, side) => new THREE.ShaderMaterial({ uniforms: { ...U, t: this.t, near: near ? { value: 0 } : this.radius, stand: this.stand, map: { value: map } }, vertexShader: VERT, fragmentShader: FRAG, side });
     this.mats = [mat(false, THREE.FrontSide), mat(false, THREE.DoubleSide)]; this.nearMat = mat(true, THREE.DoubleSide); const big = this.q.trees > PHONE;
     this.shapes = { mid: [simple(true), palm(1)], far: [simple(false), palm(0)] }; this.casts = flatShadow();
@@ -78,7 +79,8 @@ export class Trees {
     f.state = 1; let b; try { b = await (await grab(`data/trees/${name}.bin`, 1)).arrayBuffer(); if (new Uint8Array(b)[0] === 0x1f) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch { f.state = 0; f.retry = Date.now() + 20000; return; }
     const n = new Uint32Array(b, 0, 1)[0], H = new Int32Array(b, 4, n * 4); let o = 4 + n * 16;
     for (let i = 0; i < n; i++) {
-      const [cx, cy, a, p] = H.subarray(i * 4, i * 4 + 4), m = a + p, X = new Uint16Array(b, o, m), Y = new Uint16Array(b, o + m * 2, m), Z = new Uint16Array(b, o + m * 4, m), h = new Uint8Array(b, o + m * 6, m), K = new Uint8Array(b, o + m * 7, m), at = new Float32Array(m * 4), kind = new Float32Array(m * 2); o += m * 8; let top = 0, low = 1e9;
+      const [cx, cy, a, p] = H.subarray(i * 4, i * 4 + 4), m = a + p; if (!inTown((cx + .5) * CELL, (cy + .5) * CELL)) { o += m * 8; continue; }
+      const X = new Uint16Array(b, o, m), Y = new Uint16Array(b, o + m * 2, m), Z = new Uint16Array(b, o + m * 4, m), h = new Uint8Array(b, o + m * 6, m), K = new Uint8Array(b, o + m * 7, m), at = new Float32Array(m * 4), kind = new Float32Array(m * 2); o += m * 8; let top = 0, low = 1e9;
       for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
       this.grow((cx + .5) * CELL, (cy + .5) * CELL, low, top, at, kind, a, m);
     }
