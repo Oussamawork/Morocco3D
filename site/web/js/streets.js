@@ -10,7 +10,9 @@ import { Shape } from './vehicles.js';
 
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
 const LEVEL = [.05, .05, .19, .19, .19, .05, .1];        // road, tram bed, pavement, lawn, park path, medina lane, basin: metres above the ground
-const wait = () => new Promise(r => setTimeout(r)), hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const bell = new MessageChannel(), calls = []; bell.port1.onmessage = () => calls.shift()?.();
+const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
+  hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
 // --- the ground exactly as the map draws it
 const relief = new Map();
@@ -126,10 +128,11 @@ export class Streets {
     if (!this.index) return; const T = this.index.tile, R = this.reach, on = this.map.getZoom() > 14.5 && e.z < 2000 && !this.shut, want = [];
     if (on) for (let i = Math.floor((e.x - R) / T); i <= Math.floor((e.x + R) / T); i++) for (let j = Math.floor((e.y - R) / T); j <= Math.floor((e.y + R) / T); j++) { const id = i + '_' + j; if (!this.has.has(id)) continue; const c = this.cells.get(id), z = c?.z ?? Math.max(0, earth(i * T, j * T)), d = Math.hypot(Math.max(0, i * T - e.x, e.x - (i + 1) * T), Math.max(0, j * T - e.y, e.y - (j + 1) * T), Math.max(0, e.z - z - 40)); if (d < R) want.push([d, id, i, j]); }
     // on foot the square you stand on comes first
-    const me = this.first; if (me) for (const w of want) w[0] = Math.min(w[0], Math.hypot(Math.max(0, w[2] * T - me.x, me.x - (w[2] + 1) * T), Math.max(0, w[3] * T - me.y, me.y - (w[3] + 1) * T)) - 1);
+    const me = this.first; if (me && !this.shut) { const i = Math.floor(me.x / T), j = Math.floor(me.y / T), id = i + '_' + j; if (this.has.has(id) && !want.some(w => w[1] === id)) want.push([0, id, i, j]); }
+    if (me) for (const w of want) w[0] = Math.min(w[0], Math.hypot(Math.max(0, w[2] * T - me.x, me.x - (w[2] + 1) * T), Math.max(0, w[3] * T - me.y, me.y - (w[3] + 1) * T)) - 1);
     if (on && !this.footing) for (const t of this.city.city.tiles.values()) if (t.g?.visible && t.d < 900 && !t.feet) { this.footing = true; this.feet(t).catch(() => { t.feet = 0; }).finally(() => { this.footing = false; }); break; }
     want.sort((a, b) => a[0] - b[0]); for (const c of this.cells.values()) c.d = 1e9;
-    for (const [d, id, i, j] of want) { const c = this.cells.get(id); if (c) c.d = d; else if (this.busy < 2 && !(this.later?.get(id) > Date.now())) { this.busy++; const n = { d, id }; this.cells.set(id, n); this.build(n, i, j).catch(x => { console.warn('street', id, x); this.cells.delete(id); (this.later ||= new Map()).set(id, Date.now() + 12000); }).finally(() => { this.busy--; this.map.triggerRepaint(); }); } }
+    for (const [d, id, i, j] of want) { const c = this.cells.get(id); if (c) c.d = d; else if (this.busy < (me && d < 0 ? 3 : 2) && !(this.later?.get(id) > Date.now())) { this.busy++; const n = { d, id }; this.cells.set(id, n); this.build(n, i, j).catch(x => { console.warn('street', id, x); this.cells.delete(id); (this.later ||= new Map()).set(id, Date.now() + 12000); }).finally(() => { this.busy--; this.map.triggerRepaint(); }); } }
     for (const [id, c] of this.cells) { if (!c.g) continue; if (c.d > 1e8 && Math.hypot(c.x - e.x, c.y - e.y) > R * 1.5 + T) { this.drop(c); this.cells.delete(id); continue; } const v = c.d < R && this.city.frustum.intersectsSphere(c.ball); c.g.visible = v; if (c.paint) c.paint.visible = c.d < R * .75; c.kerb && (c.kerb.visible = c.d < 260); c.grain.visible = c.d < 190; if (!c.sign && c.plates.length && c.d < 70 && this.map.getZoom() > 17.5) { c.sign = signs(c.plates); this.city.scene.add(c.sign); } if (c.sign) c.sign.visible = v && c.d < 130 && this.city.city.visible; for (const o of c.up) o.visible = v && this.city.city.visible && c.d < Math.min(R, 420); }
   }
   drop(c) { this.scene.remove(c.g); c.g.traverse(o => o.geometry?.dispose()); if (c.sign) { this.city.scene.remove(c.sign); c.sign.geometry.dispose(); c.sign.material.uniforms.pic.value.dispose(); c.sign.material.dispose(); } for (const o of c.up) { this.city.scene.remove(o); o.geometry.dispose(); } }
