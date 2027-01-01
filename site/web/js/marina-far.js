@@ -49,16 +49,22 @@ export const roof = b => FLOOR * 4 + (b[0] ? 1.3 : .8), ring = b => Array.from({
 export const within = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; };
 // --- for the other modules: the paved part, the height of its floor, the lamps
 const PAVED = [[-144, -80], [-144, -38], [-123, 0], [181, 0], [186, -12], [186, -80]], TIP = [[660, 660], [737, 658], [744, 660], [748, 668], [743, 677], [713, 693], [717, 700], [690, 714], [660, 694]], YARD = [[812.4, 661], [816, 722.4], [802.2, 723.7], [825.3, 993.8], [838, 1014], [864, 1012], [866, 938], [874, 926], [850, 800], [849, 661]];
-export const marinaSite = () => PAVED.map(world);
-export const inMarina = (x, y) => Math.abs(x - X0) < 200 && Math.abs(y - Y0) < 260 && (within(PAVED, ...uw([x, y])) || within(TIP, x, y) || within(YARD, x, y));
-export const marinaTop = (x, y) => inMarina(x, y) ? Z : 0;
+// the mole with its car park (LOT), and the swimming club east of the harbour with the height of its lawn
+const MOLE = [[556.5, 707], [556.5, 684], [558, 672], [563, 665.5], [574, 662.5], [660, 660], [737, 658], [744, 660], [748, 668], [743, 677], [713, 693], [718, 706], [625, 753], world([-122.5, -1]), world([-136, -24]), [590, 738], [587, 717]], DRIVE = [[566, 705], [568.2, 670.7], [572.8, 666.8], [649.2, 665.8], [653.3, 668.5], [654.6, 681.1], [651.3, 689.9], [597, 716.5], [593.3, 721], [595, 727], [605, 747], [615, 757.5]];
+export const LOT = [[616.9, 745.5], [676, 715.1], [663.7, 691.5], [604.7, 721.9]], CLUB = [[842, 663], [840.3, 690], [840, 787], [842, 790], [957, 752], [950, 667], [927, 662.5], [882, 658]], CLUBTOP = .92;
+export const BAYS = [2.5, 13.3, 24.1];
+// parked cars on the mole as [x, y, heading, height], an illustration
+export function marinaCars() { const [a, b, c] = LOT, L = Math.hypot(b[0] - a[0], b[1] - a[1]), W = Math.hypot(c[0] - b[0], c[1] - b[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], s = [(c[0] - b[0]) / W, (c[1] - b[1]) / W], h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, out = []; for (let i = 0; i * 2.5 + 2.5 < L; i++) BAYS.forEach((w, j) => { if (h(i, j + 3) < [.68, .5, .3][j]) out.push([a[0] + d[0] * (i * 2.5 + 1.25) + s[0] * w, a[1] + d[1] * (i * 2.5 + 1.25) + s[1] * w, Math.atan2(s[1], s[0]) + (h(i, j + 9) < .5 ? Math.PI : 0), Z + .05]); }); return out; }
+export const marinaSite = () => PAVED.map(world), moleSite = () => MOLE, clubSite = () => CLUB;
+export const inMarina = (x, y) => Math.abs(x - X0) < 200 && Math.abs(y - Y0) < 260 && (within(PAVED, ...uw([x, y])) || within(MOLE, x, y) || within(YARD, x, y)), inClub = (x, y) => x > 839 && x < 960 && y > 655 && y < 792 && within(CLUB, x, y);
+export const marinaTop = (x, y) => inMarina(x, y) ? Z : inClub(x, y) ? Z + CLUBTOP : 0;
 export const MASTS = [...Array.from({ length: 12 }, (_, i) => [-112 + i * 26, -12.6, 11.5]), ...[[664, 690], [700, 695], [730, 664], [814, 790], [821, 870], [826, 950], [850, 960], [826, 690]].map(p => [...uw(p), 9.5])];
 export const marinaLamps = () => ({ outline: marinaSite(), rows: [...MASTS, ...[-66, 22, 110].flatMap(u => [[u, -33, 5], [u + 30, -81.5, 7]])].flatMap(([u, w, h]) => [...world([u, w]), Z + h, 0, 0, 3, w < -30 ? 0 : 1]) });
 const LAND = [[568, 690], [570, 672], [735, 667], [738, 671], [706, 691], [713, 705], [620, 752], [757, 1033], [826, 999], [846, 1012], [770, 1048], [734, 1056], [700, 1060], [560, 776]], BASIN = [[812, 668], [816, 722], [802, 724], [818, 904], [825, 994], [762, 1026], [624, 756], [720, 708], [745, 680], [758, 668]];
 // the ground is known on a grid of 32 m only, and shows 16 m west of where closeups.js works it out, so the paved areas reach over its slope down into the basin
-export const MARINA = { turn: TURN, z: Z, h: 20, ball: [330, 8], reach: 620, long: 170, sink: .18, land: 16.7, face: 312, load: () => import('./marina.js').then(m => m.buildMarina),
-  pad: [{ z: 2.15, soft: 12, poly: rel(LAND) }, { z: 2.15, soft: 9, poly: rel([[816, 668], [838, 668], [846, 800], [866, 1000], [828, 996], [804, 726], [818, 724]]) }, { z: -2, soft: 4, grow: 7, poly: rel(BASIN) }, { z: -2, soft: 3, poly: rel([[812, 640], [841, 640], [841, 990], [812, 990]]) }],
-  clear: [[[-150, -82], [182, -82], [182, -12], [-112, -12], [-150, -34]].map(out), rel([[568, 712], [568, 658], [752, 655], [752, 700], [620, 738]]), rel([[806, 722], [830, 722], [830, 772], [806, 772]]), rel([[838, 958], [866, 958], [866, 1008], [838, 1008]])] };
+export const MARINA = { turn: TURN, z: Z, h: 20, ball: [330, 8], reach: 620, long: 170, sink: .18, land: 16.7, face: 312, load: () => import('./marina.js').then(m => m.ready()),
+  pad: [{ z: 2.15, soft: 12, poly: rel(LAND) }, { z: 2.15, soft: 9, poly: rel([[816, 668], [852, 668], [862, 800], [884, 1000], [828, 996], [804, 726], [818, 724]]) }, { z: 3, soft: 11, poly: rel([[857, 656], [968, 656], [978, 750], [856, 790]]) }, { z: -2, soft: 4, grow: 7, poly: rel(BASIN) }, { z: -2, soft: 3, poly: rel([[812, 640], [841, 640], [841, 990], [812, 990]]) }],
+  clear: [[[-150, -82], [182, -82], [182, -12], [-112, -12], [-150, -34]].map(out), rel([[568, 712], [568, 658], [752, 655], [752, 700], [620, 738]]), rel([[806, 722], [830, 722], [830, 772], [806, 772]]), rel([[886, 710], [924, 710], [924, 754], [886, 754]]), rel([[838, 958], [866, 958], [866, 1008], [838, 1008]])] };
 
 // --- lines and areas
 // a line moved sideways by d, away from the water when d is negative
@@ -78,7 +84,7 @@ export function tools(THREE) {
 export function harbour({ K, b, slab, band }) {
   const T = TIP.map(uw), Y = YARD.map(uw), paved = [[-144, -80], [-144, -38], [-126, -11.2], [184, -11.2], [184, -80]];
   slab('plaza', paved, .04, .6, 0xd9cfbd); b('asphalt', -123, 184, -.8, 0, -11.2, -1.6, 0x6b6b6a); b('plain', -122, 183, 0, .015, -11.35, -11.2, 0xf1f0ea); b('plain', -123.5, 181, -.9, .14, -1.6, .05, 0xc9bfaa);
-  slab('concrete', T, .04, .7, 0xc8c1b2); slab('concrete', Y, .04, .7, 0xbdb8ac);
+  slab('pale', MOLE.map(uw), 0, .7, 0xcdc5b6); slab('asphalt', LOT.map(uw), .05, .2, 0x77777a); band('asphalt', DRIVE.map(uw), -2.8, .045, 2.8, .045, 0x77777a); slab('concrete', T, .04, .7, 0xc8c1b2); slab('concrete', Y, .04, .7, 0xbdb8ac);
   for (const [i, P] of SLOPES.entries()) { band('bank', P, .05, .1, 5.2, WATER - .5, 0x9a8f80); if (i) { band('plain', P, -3.2, .13, .06, .13, 0xc9bfaa); if (i === 1) band('concrete', P, -14, .05, -3.2, .05, 0xbdb8ac); band('plain', P, .06, .13, .06, -.5, 0xb9ae99); band('plain', P, -3.2, .13, -3.2, -.6, 0xb9ae99); } }
   for (const P of WALLS) { const L = P.map(uw); band('wallc', L, 0, .3, 0, WATER - 2, 0xb4ab9b); band('plain', L, -1.1, .3, 0, .3, 0xcfc6b4); band('plain', L, -1.1, -.2, -1.1, .3, 0xb9ae99); } band('concrete', WALLS[1].map(uw), -13, .05, -1, .05, 0xc2bbad); band('concrete', RAMP.map(uw), -5, .05, 15, WATER - .7, 0xaaa396); band('concrete', RAMP.map(uw), -13, .05, -4.8, .05, 0xbdb8ac);
 }
@@ -94,6 +100,6 @@ export function farMarina(THREE, { site = null } = {}) {
   for (const [p, c] of [[[737.7, 668.2], 0xc2262a], [[824, 660], 0x1f8f5f]]) { const [x, z] = uw(p); K.put('plain', K.lathe([[1.1, 0], [.62, 2.9], [0, 2.9]], 10), { x, z, c: 0xf4f2ec }); K.put('plain', K.lathe([[.6, 2.9], [.6, 4.3], [0, 4.5]], 10), { x, z, c }); }
   const win = (base, seed) => canvas(THREE, 512, 512, (q, w, h) => { q.fillStyle = base; q.fillRect(0, 0, w, h); for (let f = 0; f < 4; f++) for (let i = 0; i < 4; i++) { const r = Math.abs(Math.sin(i * 12.9 + f * 78.2 + seed) * 437.5) % 1, W = r < .3 ? 78 : r < .7 ? 42 : 30; q.fillStyle = r < .3 ? '#6f6a62' : '#4f5a62'; q.fillRect(i * 128 + 20 + r * 20, h - (f + 1) * 128 + 30, W, 74); } }, [14, FLOOR * 4]);
   add(K, 'white', { map: win('#f4f2ec', 1), side: two }, SOFT, 1); add(K, 'stone', { map: win('#d8bd8d', 5), side: two }, SOFT, 1); add(K, 'plain', { side: two }, SOFT, 1); add(K, 'dark', {}, SOFT, 1);
-  add(K, 'plaza', {}, DIM); add(K, 'concrete', { side: two }, DIM); add(K, 'asphalt', {}, DIM); add(K, 'bank', { side: two }, DIM); add(K, 'wallc', { side: two }, DIM);
+  add(K, 'plaza', {}, DIM); add(K, 'concrete', { side: two }, DIM); add(K, 'asphalt', { side: two }, DIM); add(K, 'pale', {}, DIM); add(K, 'bank', { side: two }, DIM); add(K, 'wallc', { side: two }, DIM);
   S_.g.position.z = EDGE; return { group: S_.g, update: S_.update };
 }
