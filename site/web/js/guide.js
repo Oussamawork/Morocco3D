@@ -5,6 +5,8 @@ import { toLngLat, hhmm, hhmmSec, dayStart } from './geo.js';
 import { LINES, tramStops, every, paths } from './transit.js';
 import { loadBus, buses, direct, closest } from './bus.js';
 import { loadNet, plan, nearby, minutes, STATIONS, AIRPORT } from './route.js';
+import { matcher, AREAS, areaName, SCHOOLS, schoolName } from './find.js';
+import { narrow, small as tight } from './layout.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), G = (k, o) => g(getLang(), k, o), bdi = s => `<bdi>${esc(s)}</bdi>`;
 const RAIL = '#5b3fa8', COLOR = s => s.mode === 'tram' ? LINES[s.line].css2 : s.mode === 'train' ? RAIL : s.mode === 'bus' ? '#0b7a5b' : s.mode === 'taxi' ? '#a86a00' : '#1f6fe0';
 const TEAL = '#0b7a5b', LIVE = 'https://tuto.blassty.ma/en/';
@@ -44,8 +46,8 @@ function draw() {
   app.map.getSource('route').setData({ type: 'FeatureCollection', features: f }); routeShown(f.length > 0); return o ? [from.at, ...f.flatMap(x => x.geometry.coordinates), to.at] : [];
 }
 function frame(pts) {
-  if (!pts.length) return; const W = innerWidth, H = innerHeight, small = W < 821, under = document.getElementById('panel').getBoundingClientRect().bottom + 32, over = H - document.getElementById('time').getBoundingClientRect().top + 10, x = pts.map(p => p[0]), y = pts.map(p => p[1]);
-  app.stop(); app.map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small ? { top: Math.min(under, H - over - 40), bottom: over, left: 40, right: 40 } : { top: 90, bottom: 120, left: document.dir === 'rtl' ? 290 : 430, right: document.dir === 'rtl' ? 430 : 290 }, pitch: small ? 0 : 30, bearing: 0, maxZoom: 17, duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1600 });
+  if (!pts.length) return; const W = innerWidth, H = innerHeight, small = narrow(), side = tight() && !small, rtl = document.dir === 'rtl', under = document.getElementById('panel').getBoundingClientRect().bottom + 32, over = H - document.getElementById('time').getBoundingClientRect().top + 10, x = pts.map(p => p[0]), y = pts.map(p => p[1]);
+  app.stop(); app.map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small ? { top: Math.min(under, H - over - 40), bottom: over, left: 40, right: 40 } : side ? { top: 80, bottom: over + 50, left: rtl ? 50 : 350, right: rtl ? 350 : 50 } : { top: 90, bottom: 120, left: rtl ? 290 : 430, right: rtl ? 430 : 290 }, pitch: tight() ? 0 : 30, bearing: 0, maxZoom: 17, duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1600 });
 }
 async function find() {
   const id = ++turn; res = null; opt = 0; draw(); showBus(null); if (!from || !to) return redraw(); state = 'working'; redraw();
@@ -56,30 +58,36 @@ async function find() {
     await loadBus().catch(() => null); if (id !== turn || !buses() || r.airport) return; r.bus = direct(from.at, to.at, r.metres).slice(0, r.later || r.none ? 4 : 2); if (r.bus.length) redraw();
   } catch (e) { console.error(e); if (id === turn) { state = 'failed'; redraw(); } }
 }
-export function routeTo(p) { to = p; from ||= station('Rabat Ville'); view = 'route'; app.select(null); app.open('guide'); find(); }
-const redraw = () => { const p = document.getElementById('panel'); if (app.tab() === 'guide' && !p.hidden) panel(p); };
+export function routeTo(p) { to = p; from ||= station('Rabat Ville'); view = 'route'; app.select(null); app.open('guide'); find(); title(document.getElementById('panel')); }
+const title = p => (p.querySelector('.g-h h2') || p.querySelector('button'))?.focus({ preventScroll: true });
+// Drawn again, but whoever uses the keyboard or a screen reader stays at the same button, or begins at the new heading.
+const redraw = () => { const p = document.getElementById('panel'); if (app.tab() !== 'guide' || p.hidden) return; const a = document.activeElement, k = p.contains(a) && !a.matches('.g-f input') ? Object.entries(a.dataset)[0] || ['x', ''] : null; panel(p); if (k) { const b = k[0] !== 'go' && p.querySelector(`[data-${k[0]}="${k[1]}"]`); if (b) b.focus({ preventScroll: true }); else title(p); } };
 function leave() { turn++; view = 'home'; res = null; state = ''; picking = false; to = null; draw(); showBus(null); redraw(); }
 
 // --- search inside the route form
-const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '');
 export const FIRST = { stadium: 2, theatre: 1 };       // the place most visitors mean when several names match equally well
 function lookup(q) {
-  q = fold(q.trim()); if (q.length < 2) return []; const o = [], add = (names, v, w) => { let b = 9; for (const n of names) { const f = fold(n), i = f.indexOf(q); if (i >= 0) b = Math.min(b, i === 0 ? 0 : /[\s\-']/.test(f[i - 1]) ? 1 : 2); } if (b === 1 && FIRST[v.id]) b = 0; if (b < 9) o.push([b + w, v]); };
+  if (q.trim().length < 2) return []; for (const loose of [false, true]) { const r = match(matcher(q, loose)); if (r.length) return r; } return [];
+}
+function match(score) {
+  const o = [], add = (names, v, w) => { let b = 9; for (const n of names) { const s = score(n); if (s >= 0) b = Math.min(b, s); } if (b === 1 && FIRST[v.id]) b = 0; if (b < 9) o.push([b + w - (w === -2 && b > 2 ? 3 : 0), v]); };
   for (const l of app.marks) add([...Object.values(PLACES[l.id]).map(x => x[0]), ...l.also || []], mark(l.id), -2);
   for (const n of Object.keys(STATIONS)) if (!/Ville|Agdal/.test(n)) add([n, stopName('ar', n)], station(n), -1.5);
-  for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1); for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
+  for (const s of tramStops) add([s.n, stopName('ar', s.n)], { n: name(s.n), k: G('tram'), at: toLngLat(s.x, s.y) }, -1);
+  for (const a of SCHOOLS) add([a[0], a[1], a[2], a[5]], { n: schoolName(a, getLang()), at: [a[3], a[4]] }, -1); for (const a of AREAS) add([a[0], a[3]], { n: areaName(a, getLang()), at: [a[1], a[2]] }, -.5);
+  for (const [n, , x, y] of app.names()) add([n], { n: oneScript(n), at: [x, y] }, .5);
   return o.sort((a, b) => a[0] - b[0] || (FIRST[b[1].id] || 0) - (FIRST[a[1].id] || 0) || a[1].n.length - b[1].n.length).slice(0, 5).map(x => x[1]);
 }
 function field(p, id, get, set) {
   const i = p.querySelector('#' + id), u = p.querySelector(`#${id}-l`); let hits = [];
   i.oninput = () => { hits = lookup(i.value); u.hidden = !hits.length; u.innerHTML = hits.map((h, k) => `<li><button data-k="${k}">${esc(h.n)}${h.k ? ` <small>${esc(h.k)}</small>` : ''}</button></li>`).join(''); };
-  u.onpointerdown = e => e.preventDefault(); u.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { i.blur(); set(hits[b.dataset.k]); find(); } };
+  u.onpointerdown = e => e.preventDefault(); u.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { title(p); set(hits[b.dataset.k]); find(); } };
   i.onfocus = () => i.select(); i.onblur = () => setTimeout(() => { if (!i.isConnected || u.contains(document.activeElement)) return; u.hidden = true; i.value = get()?.n || ''; }, 200);
-  i.onkeydown = e => { if (e.key === 'Enter' && hits[0]) { set(hits[0]); i.blur(); find(); } };
+  i.onkeydown = e => { if (e.key === 'Enter' && hits[0]) { set(hits[0]); title(p); find(); } };
 }
 
 // --- the panel
-const head = (title, back = true) => `<div class="g-h">${back ? `<button class="g-b" data-go="home" aria-label="${G('back')}"><span aria-hidden="true">${document.dir === 'rtl' ? '›' : '‹'}</span></button>` : ''}<h2>${title}</h2></div>`;
+const head = (title, back = true) => `<div class="g-h">${back ? `<button class="g-b" data-go="home" aria-label="${G('back')}"><span aria-hidden="true">${document.dir === 'rtl' ? '›' : '‹'}</span></button>` : ''}<h2 tabindex="-1">${title}</h2></div>`;
 export function panel(p) {
   const v = view; if (v === 'home') p.innerHTML = `<button class="g-main" data-go="route">${G('plan')}</button>` + ['tourold', 'tournew'].map(k => `<button class="scene" data-tour="${k}"><b>${tx(SCENES[k])[0]}</b><small>${tx(SCENES[k])[1]}</small></button>`).join('') + [...CATS, 'around'].map(c => `<button class="scene" data-go="${c}"><b>${G(c)}</b><small>${c === 'around' ? ['tram', 'train', 'a_air', 'a_taxi'].map(k => G(k)).join(', ') : esc(Object.keys(GUIDE).filter(k => GUIDE[k].cat === c).slice(0, 3).map(k => tx(PLACES[k])[0]).join(', '))}</small></button>`).join('');
   else if (v === 'around') p.innerHTML = head(G('around')) + `<div class="g-t">${['a_tram', 'a_train', 'a_city', 'a_air', 'a_taxi', 'a_2030', 'a_help'].map(k => `<h3>${G(k)}</h3><p>${G(k + '1')}</p>${{ a_tram: 1, a_train: 1, a_air: 1, a_city: 1 }[k] ? unsure({ a_city: 'u_city', a_tram: 'u_tram', a_train: 'u_train', a_air: 'u_bus' }[k]) : ''}${k === 'a_tram' ? lines() : k === 'a_city' ? '<div id="g-city"></div>' : ''}`).join('')}<p class="g-c">${G('checked')}</p></div>`;
@@ -110,7 +118,7 @@ function route(p) {
     + `<div aria-live="polite">${picking ? `<p class="g-m">${G('picking')}</p>` : state ? `<p class="g-m">${G(state)}</p>` : ''}</div>`
     + (soon ? `<p class="g-m g-w">${G(dayStart(soon.go) === dayStart(res.ms) ? 'later' : 'tomorrow', { t: hhmm(soon.go) })}</p>` : '')
     + (o ? `<div class="g-o" role="group">${res.options.map((x, i) => `<button data-o="${i}" aria-pressed="${i === opt}"><b>${time(x.secs)}</b><small>${x.kind.split('+').map(k => G(k === 'taxi' ? 'taxi1' : k)).join(' + ')}</small><small dir="ltr">${hhmm(x.go)}–${hhmm(x.end)}</small></button>`).join('')}</div><p class="g-m"><b>${G('leave', { t: hhmm(o.go), a: hhmm(o.end) })}</b></p><ol class="g-r">${o.steps.map((s, i, a) => `<li style="--c:${COLOR(s)}" class="${s.mode}"><button data-i="${i}">${step(s, i, a)}</button></li>`).join('')}</ol>${['tram', 'train', 'bus'].filter(m => o.steps.some(s => s.mode === m)).map(m => unsure('u_' + m)).join('')}${o.steps.some(s => s.lent) ? unsure('u_fri') : ''}<p class="g-c">${G('est')}${o.steps.some(rough) ? ' ' + G('dash') : ''}</p>` : '')
-    + (res?.bus?.length ? `<h3 class="g-bh">${G('citybus')}</h3><ul class="g-r">${res.bus.map((x, i) => `<li style="--c:${TEAL}"><button data-bus="${i}">${G('c_ride', { l: esc(x.ref), d: bdi(x.to) })}<small>${G('c_on', { a: bdi(oneScript(x.on.n) || G('noname')), n: minutes(x.a) })}. ${G('c_off', { b: bdi(oneScript(x.off.n) || G('noname')), n: minutes(x.b), c: x.count })}</small></button></li>`).join('')}</ul>${unsure('u_city')}` : '')
+    + (res?.bus?.length ? `<h3 class="g-bh">${G('citybus')}</h3><ul class="g-r">${res.bus.map((x, i) => `<li style="--c:${TEAL}"><button data-bus="${i}">${G('c_ride', { l: esc(x.ref), d: bdi(x.to) })}<small>${G('c_on', { a: bdi(oneScript(x.on.n) || G('noname')), n: minutes(x.a) })}. ${G('c_off', { b: bdi(oneScript(x.off.n) || G('noname')), n: minutes(x.b), c: x.count === 1 ? G('c_1') : G('c_n', { n: x.count }) })}</small></button></li>`).join('')}</ul>${unsure('u_city')}` : '')
     + (res ? `<p class="g-c">${res.airport ? G('taxiair') : km > 1 ? G(res.none ? 'nostop' : res.options.some(x => x.kind === 'taxi') ? 'meter' : 'taxi', { n: km }) : ''}</p>${GUIDE[to?.id]?.cat === 'stadiums' ? `<p class="g-c">${G('stadiumday')}</p>` : ''}` : '');
   wire(p); field(p, 'g-from', () => from, v => { from = v; picking = false; }); field(p, 'g-to', () => to, v => { to = v; });
   if (typing) { const i = p.querySelector('#' + typing[0]); i.focus(); i.value = typing[1]; i.setSelectionRange(typing[2], typing[3]); i.oninput(); }
@@ -131,7 +139,7 @@ export const routeTags = () => view === 'route' && res ? [from && ['gA', from], 
 const days = d => new Date(Date.UTC(2026, 0, 4 + d)).toLocaleDateString({ ar: 'ar-MA', fr: 'fr' }[getLang()] || 'en', { weekday: 'long', timeZone: 'UTC' });
 let near = {}, stopBy = {};
 // Notes and sources, folded on a phone so that the card leaves the place in view. The warning label always shows.
-const more = (i, doubt, text) => !text ? doubt ? unsure('u_place') : '' : `<details class="g-more"${innerWidth < 821 ? '' : ' open'}><summary>${doubt ? `<b>${G('unsure')}</b> ` : ''}${G('details')}</summary>${doubt ? `<p>${G('u_place')}</p>` : ''}${text}</details>`;
+const more = (i, doubt, text) => !text ? doubt ? unsure('u_place') : '' : `<details class="g-more"${tight() ? '' : ' open'}><summary>${doubt ? `<b>${G('unsure')}</b> ` : ''}${G('details')}</summary>${doubt ? `<p>${G('u_place')}</p>` : ''}${text}</details>`;
 export function cardExtra(c, sel) {
   const i = sel.kind === 'mark' ? GUIDE[sel.id] : null, s = sel.kind === 'stop' ? tramStops.find(q => q.n === sel.id) : null, p = sel.kind === 'mark' ? mark(sel.id) : s ? { n: s.n, at: toLngLat(s.x, s.y) } : sel.at ? { n: sel.name, at: sel.at } : null; if (!p) return;
   const d = document.createElement('div'), rows = []; d.className = 'g-x';
@@ -140,5 +148,5 @@ export function cardExtra(c, sel) {
   d.querySelector('.go').onclick = () => routeTo(p); c.append(d); const box = d.querySelector('.g-n'); if (!box) return;
   const fill = l => { box.innerHTML = l.length ? `<b>${G('near')}</b><dl>${l.map(x => `<dt>${bdi(name(x.s.n))} <small>${x.s.mode === 'tram' ? G('tram') + ' ' + tramStops.find(q => q.n === x.s.n).lines.join(', ') : G('train')}</small></dt><dd>${G('walkmin', { n: minutes(x.m) })}</dd>`).join('')}</dl>` : ''; };
   const bus = () => { const x = stopBy[sel.id] ??= closest(p.at) || 0; if (x) box.insertAdjacentHTML('beforeend', `${box.children.length ? '' : `<b>${G('near')}</b>`}<dl><dt>${bdi(oneScript(x.s.n))} <small>${G('citybus')} ${x.lines.slice(0, 6).join(', ')}${x.lines.length > 6 ? '…' : ''} (${G('unsure').toLowerCase()})</small></dt><dd>${G('walkmin', { n: minutes(x.m) })}</dd></dl>`); };
-  if (near[sel.id]) { fill(near[sel.id]); if (buses()) bus(); } else loadNet().then(() => { near[sel.id] = nearby(p.at, innerWidth < 821 ? 1 : 2).filter(x => x.m < 2600); if (box.isConnected) fill(near[sel.id]); return loadBus(); }).then(() => { if (box.isConnected) bus(); }).catch(() => {});
+  if (near[sel.id]) { fill(near[sel.id]); if (buses()) bus(); } else loadNet().then(() => { near[sel.id] = nearby(p.at, tight() ? 1 : 2).filter(x => x.m < 2600); if (box.isConnected) fill(near[sel.id]); return loadBus(); }).then(() => { if (box.isConnected) bus(); }).catch(() => {});
 }

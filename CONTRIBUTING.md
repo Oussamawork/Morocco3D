@@ -34,7 +34,7 @@ The sharp aerial photo you see close to the ground on the live site is missing l
 
 ## What to keep in mind
 
-- Most visitors use a phone. Look at it at about 390 pixels wide too, and keep buttons at least 40 pixels high.
+- Most visitors use a phone. Look at it at about 390 pixels wide too, and keep buttons at least 40 pixels high. Turn the phone on its side as well (about 844 by 390): that layout is the last block of `site/web/app.css`.
 - Arabic runs from right to left. Use `inset-inline`, `margin-inline` and `text-align: start` instead of left and right.
 - Keep the map smooth and the first load small: no frameworks, no large fonts or pictures.
 - Keep the source line at the bottom of the map. The licences ask for it.
