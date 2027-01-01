@@ -60,14 +60,10 @@ function stadium() {                                            // Prince Moulay
   const ln = M(0xffffff); g.add(box(68, .5, 1, ln, 0, 0)); for (const y of [-52, 52]) g.add(box(68, .5, 1, ln, 0, y)); for (const x of [-34, 34]) g.add(box(.5, 104, 1, ln, x, 0));
   g.rotation.z = .24; return g;
 }
-function lighthouse() {
-  const g = new THREE.Group(), w = lit(0xf3efe4, 0xffe2b0, .3); g.add(box(17, 17, 6, w, 0, 0)); g.add(cyl(4, 3.2, 20, w, 0, 0, 6)); g.add(cyl(4.4, 4.4, 1, M(0x34424c), 0, 0, 26)); g.add(cyl(2.2, 2.2, 3.4, lit(0xffe9a0, 0xffdd70, 2.4), 0, 0, 27)); g.add(cyl(2.8, .2, 2.4, M(0x8c2b24), 0, 0, 30.4));
-  return g;
-}
 export const LANDMARKS = [
   { id: 'hassan', at: [-6.82279, 34.02414], fixed: 1, build: hassan, z: 28.6, h: 44 }, { id: 'mausoleum', at: [-6.82143, 34.02266], build: mausoleum, z: 29.4, h: 26 },
   { id: 'tower', at: [-6.80501, 34.01909], build: towerM6, z: 2, h: 250 }, { id: 'theatre', at: [-6.81505, 34.02553], build: theatre, z: 1.4, h: 34, also: ['Grand Théâtre de Rabat', 'Grand Theatre', 'المسرح الكبير بالرباط'] },
-  { id: 'stadium', at: [-6.88907, 33.95979], build: stadium, z: 23.3, h: 40 }, { id: 'lighthouse', at: [-6.8444, 34.0314], build: lighthouse, z: 4, h: 32 },
+  { id: 'stadium', at: [-6.88907, 33.95979], build: stadium, z: 23.3, h: 40 }, { id: 'lighthouse', at: [-6.8444047, 34.0314721], h: 33, also: ['Borj Sirat', 'Phare'] }, { id: 'rottembourg', at: [-6.850878, 34.024909], h: 16, also: ['Fort Hervé', 'Borj El Kebir'] }, { id: 'kasralbahr', at: [-6.8545618, 34.0206634], h: 18, also: ['Kasr Al Bahr', 'Marie Feuillet', 'Palais de la Mer'] },
   { id: 'udayas', at: [-6.8362, 34.0316], h: 22 }, { id: 'marina', at: [-6.8219, 34.02946], h: 12 },
   { id: 'medina', at: [-6.8362, 34.0258], h: 16 }, { id: 'rabatville', at: [-6.8362, 34.0162], h: 18 }, { id: 'agdal', at: [-6.857393, 34.001202], h: 23 },
   { id: 'police', at: [-6.85089, 33.95143], h: 39 }, { id: 'ibnsina', at: [-6.85147, 33.98295], h: 150 }, { id: 'hm6', at: [-6.856562, 33.980444], h: 120 },

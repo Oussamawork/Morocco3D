@@ -28,6 +28,9 @@ import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
 import { farMarina, MARINA } from './marina-far.js';
+import { farPhare, PHARE, OLDWALL } from './phare-far.js';
+import { farKasr, KASR } from './kasralbahr-far.js';
+import { farRottembourg, ROTTEMBOURG, OLDTOWER } from './rottembourg-far.js';
 import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
@@ -60,6 +63,9 @@ const DETAIL = {
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA }, mosqueesale: { build: farMosque, ...MOSQUE },
   theatremv: { build: farTheatreMV, ...THEATREMV },
+  lighthouse: { build: farPhare, ...PHARE },
+  rottembourg: { build: farRottembourg, ...ROTTEMBOURG },
+  kasralbahr: { build: farKasr, ...KASR },
   bankmaroc: { build: farBank, ...BANK },
   poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
@@ -200,11 +206,14 @@ CityLayer.prototype.near = function () {
 const { near: lower } = CityLayer.prototype;
 CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && !this.streetsAsked && this.ready && document.getElementById('load') === null && this.map.getZoom() > 15.6 && this.eye.z < 900) this.lowDown(); };
 CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import('./streets.js').then(m => { const s = m.start(this, level); this.map.triggerRepaint(); return s; }).catch(e => { console.warn('streets', e); setTimeout(() => { this.streetsAsked = null; }, 15000); return null; }); };
+// The squares before Bab El Had and the cathedral, once the streets are there.
+const { near: strolling } = CityLayer.prototype;
+CityLayer.prototype.near = function () { strolling.call(this); const e = this.eye; if (this.streets && !this.squares && [[-990, 20], [-74, -410]].some(p => Math.hypot(p[0] - e.x, p[1] - e.y, e.z) < 1100)) this.squares = import('./squares.js').then(m => { m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('squares', x); setTimeout(() => { this.squares = null; }, 15000); }); };
 
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach(walls), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
