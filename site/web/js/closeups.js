@@ -5,6 +5,7 @@ import { LANDMARKS } from './models.js';
 import { U, City, flatShadow } from './city.js';
 import { toLocal } from './geo.js';
 import { grab } from './packs.js';
+import './shade.js';
 import { buildStadium } from './stadium.js';
 import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
@@ -19,12 +20,15 @@ import { farStation, STATION } from './station-far.js';
 import { farAgdal, inAgdal, AGDAL } from './agdal-far.js';
 import { farPolice, POLICE } from './police-far.js';
 import { farParliament, PARLIAMENT } from './parliament-far.js';
+import { farCathedral, CATHEDRAL } from './cathedral-far.js';
 import { farAirport, AIRPORT } from './airport-far.js';
 import { farIbnSina, IBNSINA, farHM6, HM6, olderOnes } from './hospitals-far.js';
 import { farMedersa, MEDERSA } from './sale-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farBank, BANK } from './bankmaroc-far.js';
+import { farPoste, POSTE } from './poste-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
 import { farArcheo, ARCHEO } from './archeo-far.js';
 import { ramparts } from './monuments.js';
@@ -48,12 +52,16 @@ const DETAIL = {
   police: { build: farPolice, ...POLICE },
   airport: { build: farAirport, ...AIRPORT },
   parlement: { build: farParliament, ...PARLIAMENT },
+  cathedral: { build: farCathedral, ...CATHEDRAL },
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA },
   theatremv: { build: farTheatreMV, ...THEATREMV },
+  bankmaroc: { build: farBank, ...BANK },
+  poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
-  mmvi: { build: farMmvi, ...MMVI }, archeo: { build: farArcheo, ...ARCHEO },
+  mmvi: { build: farMmvi, ...MMVI },
+  archeo: { build: farArcheo, ...ARCHEO },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
@@ -172,6 +180,13 @@ const { near: closer } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
   closer.call(this); const e = this.eye, w = this.wallData; if (!w || this.gates || Date.now() < (this.gatesNext || 0) || this.map.getZoom() < 14) return;
   if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
+};
+
+// Faculties and engineering schools: the plain boxes stand there until someone comes near one; then faculties.js takes over. x, y: metres east and north of the map's zero.
+const SCHOOLS = [[-2475, -4220], [-3405, -4619], [-3441, -4196], [-2122, -2560], [-784, -1581], [-1242, -2534], [-2961, -3479], [-3215, -3870], [-3707, -4574]], { near: study } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  study.call(this); const e = this.eye; if (this.schools || !this.ready || this.map.getZoom() < 14 || e.z > 2500 || !SCHOOLS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400 * this.q.lod)) return;
+  this.schools = import('./faculties.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('faculties', x); setTimeout(() => { this.schools = null; }, 15000); });
 };
 
 // Streets with kerbs, crossings and parked cars: fetched when the eye comes down to them, so that the first view stays light.
