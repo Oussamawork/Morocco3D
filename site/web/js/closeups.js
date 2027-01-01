@@ -11,7 +11,6 @@ import { buildHassan, buildMausoleum } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
 import './stadium-names.js';
 import './gate-names.js';
-import './zoo-names.js';
 import { buildTower, PODIUM } from './towers.js';
 import { buildTheatre, GROUNDS } from './theatre.js';
 import { riverBridges, liftRoads } from './bridges.js';
@@ -31,6 +30,7 @@ import { farKamra, KAMRA } from './kamra-far.js';
 import { farTelecom, TELECOM } from './telecom-far.js';
 import { farZoo, ZOO } from './zoo-far.js';
 import { farNouzhat, NOUZHAT } from './nouzhat-far.js';
+import { farMarina, MARINA } from './marina-far.js';
 import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
@@ -69,6 +69,7 @@ const DETAIL = {
   telecom: { build: farTelecom, ...TELECOM },
   zoo: { build: farZoo, ...ZOO },
   nouzhat: { build: farNouzhat, ...NOUZHAT },
+  marina: { build: farMarina, ...MARINA },
   ...PLACES3,
   mmvi: { build: farMmvi, ...MMVI },
   archeo: { build: farArcheo, ...ARCHEO },
