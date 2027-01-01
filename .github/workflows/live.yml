@@ -1,10 +1,10 @@
-# A pull request into main is built and checked. The label "full checks" runs all checks once: a private repository has limited free minutes, and a release needs some too.
+# A pull request into main is built and checked. The full checks (site/publish/checks.sh) run on your own machine: GitHub's has no graphics card and is too slow for the ones that measure movement.
 # A merge into main is built, checked once more and then goes live on rabat3d.com by itself. See site/publish/PUBLISHING.md.
 name: Live
 on:
   pull_request:
     branches: [main, claude/project-thread-fzsvob]
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   # one release at a time, never stopped half way; a newer push to a pull request replaces the older check
-  group: live-${{ github.ref }}${{ github.event.action == 'labeled' && '-full' || '' }}
+  group: live-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   NODE_PATH: /tmp/tools/node_modules
@@ -22,7 +22,6 @@ defaults:
 jobs:
   check:
     name: Short check
-    if: ${{ github.event.action != 'labeled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -91,30 +90,3 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node publish/deploy.mjs dist
-  full:
-    name: Full checks
-    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'full checks' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          package-manager-cache: false
-      - name: Tools
-        run: |
-          npm install --silent --no-save --prefix /tmp/tools esbuild@0.28.2 playwright@1.66.1
-          /tmp/tools/node_modules/.bin/playwright install --with-deps --only-shell chromium
-      - name: All checks in the browser
-        run: bash publish/checks.sh /tmp/checks && bash publish/expected.sh /tmp/checks
-      - name: Keep the results for a week
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: checks
-          path: /tmp/checks
-          retention-days: 7
-          if-no-files-found: ignore

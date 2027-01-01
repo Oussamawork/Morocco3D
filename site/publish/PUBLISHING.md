@@ -3,7 +3,7 @@
 **A merge into `main` goes live on rabat3d.com by itself.** The workflow is `.github/workflows/live.yml`; its runs are under Actions on GitHub.
 
 1. Open a pull request into `main`. Every push to it is built and gets the short check (the map on a computer and on a phone, with pictures to download), about 6 minutes.
-2. Before the merge, run all checks: `bash publish/checks.sh && bash publish/expected.sh` on your own machine, or put the label `full checks` on the pull request and GitHub runs them once. To run them again, take the label off and put it back. In a private repository GitHub gives a limited number of free minutes a month, and releases need them too: when they are used up, nothing goes live until the next month. So prefer your own machine, and push finished work rather than every small step.
+2. Before the merge, run all checks on your own machine: `bash publish/checks.sh && bash publish/expected.sh`, about 15 minutes. GitHub does not run them: on its machines (tried on 1 January 2027) `func`, `share`, `people` and both `planes` ran out of time, `planes` even alone. In a private repository the free minutes are limited too, and releases need them: when they are used up, nothing goes live until the next month. So push finished work rather than every small step.
    Merge when everything is green. For conflicts: `publish/merge/words.py`, then `publish/merge/pick.py`. If both sides changed streets: `publish/merge/streets-index.py`.
 3. The merge is built and checked once more, then `publish/deploy.mjs` sends what differs from the live site and reads the site back. If that is not right, it puts the version from before back and the run turns red. Releases wait for each other; when several wait, only the newest runs, and it holds them all.
 
