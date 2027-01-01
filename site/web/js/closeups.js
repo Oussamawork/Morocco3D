@@ -9,7 +9,7 @@ import { grab } from './packs.js';
 import './shade.js';
 import { cull } from './cull.js';
 import { buildStadium } from './stadium.js';
-import { buildHassan, buildMausoleum } from './hassan.js';
+import { buildHassan, buildMausoleum, KITS, clearKits } from './hassan.js';
 import { buildStadiumSite } from './stadium-site.js';
 import './stadium-names.js';
 import './gate-names.js';
@@ -121,7 +121,8 @@ export async function level(url, res) {
 if (ml?.addProtocol) { const add = ml.addProtocol; ml.addProtocol = (name, load) => add(name, name === 'pack' ? async (q, a) => level(q.url, await load(q, a)) : load); }
 // Plain boxes from the building data that stand where a detailed model now is: fold them away.
 const { build } = City.prototype, BUILT = new Set(); let layer = null;
-City.prototype.build = async function (t, ...a) { await build.call(this, t, ...a); BUILT.add(t); for (const l of SPOTS) fold(t, l); };
+City.prototype.build = async function (t, ...a) { await build.call(this, t, ...a); if (t.g) BUILT.add(t); for (const l of SPOTS) fold(t, l); };
+const { drop: dropTile } = City.prototype; City.prototype.drop = function (t) { BUILT.delete(t); dropTile.call(this, t); t.parts = []; };   // a tile that is gone must not stay in the list: its shapes are several megabytes
 // for places whose far version keeps the map's own houses: take them away once the detailed version is there
 export function foldAway(l, clear) { DETAIL[l.id].clear = clear; for (const t of BUILT) if (!t.g) BUILT.delete(t); else fold(t, l); layer?.closeups.push({ update() {} }); }   // a longer list makes roofs.js look at its houses again
 function fold(t, l) { if (!t.pick) return;
@@ -160,15 +161,16 @@ const ONCE = new Set(['zoo', 'telecom', 'nouzhat', 'beach', 'plagesale']);
 function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
-  const put = (near, make = build) => { const m = make(THREE, { near, site, lite: city.q.lod < .5 }); joinLamps(m.group); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); if (near) cull(m.group); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
+  const put = (near, make = build) => { KITS.length = 0; const m = make(THREE, { near, site, lite: city.q.lod < .5 }); clearKits(); joinLamps(m.group); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); if (near) cull(m.group); body.add(m.group); m.group.updateMatrixWorld(true); return m; };
   const far = put(false), sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
   const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), reach = Math.max(from * city.q.lod, landing(l.id, city.q) - long); let near = null, asked = false, recipe = null, seen = 0, set = false; const keep = ONCE.has(l.id), phone = city.q.lod < 1;
-  const leave = d => { if (!near || keep || d < reach * 2 || performance.now() - seen < (phone ? 20000 : 120000)) return; city.prep.free(near.group); near.group.removeFromParent(); near = null; set = false; };   // far away for a while: the detailed version goes, and is built again on the next visit
+  let held = null; const drop = () => { city.prep.models.delete(held); near.group.visible = false; city.prep.free(near.group); near.group.removeFromParent(); near = null; set = false; }, hold = () => { seen = performance.now(); city.prep.models.add(held = { keep, group: () => near.group, shown: () => body.visible, seen: () => seen, drop }); };
+  const leave = d => { if (near && !keep && d >= reach * 2 && performance.now() - seen > (phone ? 20000 : 120000)) drop(); };   // far away for a while: the detailed version goes, and is built again on the next visit
   return { update: () => {
     const d = away ? away(city.eye) : Math.max(0, Math.hypot(l.x - city.eye.x, l.y - city.eye.y, l.gz - city.eye.z) - long); body.visible = city.map.getZoom() > 11.5 && city.frustum.intersectsSphere(ball); if (!body.visible) return leave(d);
-    if (!near && d < reach * 1.25) { if (!load || recipe) { if (city.prep.may()) { near = put(true, recipe || build); near.group.visible = false; } } else if (!asked) { asked = true; load().then(f => { recipe = f; city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
+    if (!near && d < reach * 1.25) { if (!load || recipe) { if (city.prep.may()) { near = put(true, recipe || build); near.group.visible = false; hold(); } } else if (!asked) { asked = true; load().then(f => { recipe = f; city.map.triggerRepaint(); }).catch(() => setTimeout(() => { asked = false; }, 8000)); } }
     const fresh = near && !set; if (fresh) set = city.prep.group(near.group); const close = near && set && d < reach * (near.group.visible || fresh ? 1.1 : 1); if (close) seen = performance.now(); else leave(d); if (near) near.group.visible = close; far.group.visible = !close;
     sunL.value.copy(U.sun.value).transformDirection(back); (close ? near : far).update({ night: state.night, time: performance.now() / 1000 });
   } };
