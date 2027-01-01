@@ -59,6 +59,7 @@ export const PLACES = {
   medina: { en: ['Rabat medina', 'The old walled town'], fr: ['Médina de Rabat', 'La vieille ville'], ar: ['المدينة العتيقة', 'المدينة القديمة للرباط'] },
   rabatville: { en: ['Rabat Ville station', 'Trains to Casablanca, Kenitra and Fes'], fr: ['Gare Rabat Ville', 'Trains vers Casablanca, Kénitra et Fès'], ar: ['محطة الرباط المدينة', 'قطارات إلى الدار البيضاء والقنيطرة وفاس'] },
   police: { en: ['National police headquarters (DGSN)', 'In Hay Riad, opened in May 2026'], fr: ['Siège de la Sûreté nationale (DGSN)', 'À Hay Riad, inauguré en mai 2026'], ar: ['مقر الأمن الوطني', 'المديرية العامة للأمن الوطني بحي الرياض، افتتح في ماي 2026'] },
+  ibnsina: { en: ['Ibn Sina University Hospital', 'The new public university hospital, a tower of 33 floors'], fr: ['CHU Ibn Sina', 'Le nouveau centre hospitalier universitaire public, une tour de 33 étages'], ar: ['المستشفى الجامعي ابن سينا', 'المركز الاستشفائي الجامعي العمومي الجديد، برج من 33 طابقا'] },
   agdal: { en: ['Rabat Agdal station', 'High-speed Al Boraq stops here'], fr: ['Gare Rabat Agdal', 'Arrêt du TGV Al Boraq'], ar: ['محطة الرباط أكدال', 'يتوقف هنا قطار البراق'] },
 };
 export const SCENES = {
