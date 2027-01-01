@@ -7,3 +7,13 @@ const LISTS = {
 };
 // done when the requests are on their way, or after half a second: then the map starts without them
 export const askFirst = phone => Promise.race([ahead(LISTS[phone ? 'phone' : 'desk'].split(' ').map(t => { const i = t.indexOf('/'); return [t.slice(0, i), t.slice(i + 1)]; })).catch(() => {}), new Promise(r => setTimeout(r, 500))]);
+
+// A flight takes about four seconds. The map asks for what it passes on the way, and for the place itself only when it is almost there. So the pieces round the place are asked for when the flight starts.
+const near = (lon, lat, bearing, out) => { const r = Math.PI / 180, k = 111320 * Math.cos(lat * r); for (const [far, turn] of [[0, 0], [700, 0], [500, 180], [1800, -22], [1800, 22]]) { const a = (bearing + turn) * r; out(lon + Math.sin(a) * far / k, lat + Math.cos(a) * far / 110940); } };
+export function askPlace(city, { center, zoom = 0, bearing = 0 }) {
+  if (!center || zoom < 14 || city.q.light) return; const { lng = center[0], lat = center[1] } = center, list = new Map(), seen = city.map.getCenter();
+  if (Math.hypot(seen.lng - lng, seen.lat - lat) < .006 && city.map.getZoom() > 14) return;      // almost there already
+  near(lng, lat, bearing, (x, y) => { for (const [z, ...sources] of [[12, 'dem'], [14, 'sat', 'osm', 'b3']]) { const n = 2 ** z, id = `${z}/${Math.floor((x + 180) / 360 * n)}/${Math.floor((.5 - Math.log(Math.tan(Math.PI / 4 + y * Math.PI / 360)) / Math.PI / 2) * n)}`; for (const q of sources) list.set(q + id, [q, id]); } });
+  ahead([...list.values()]).catch(() => {});
+  if (zoom > 15.6) city.lowDown().then(s => s?.soon(lng, lat)).catch(() => {});
+}

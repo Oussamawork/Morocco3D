@@ -44,7 +44,7 @@ async function send(k) {
 const KEEP = 20000, held = (k, o, n) => { const r = k.runs.find(r => r.from <= o && r.to >= o + n); return r && r.b.then(b => b.slice(o - r.from, o - r.from + n), () => new Promise((ok, no) => whole(k, [{ o, n, ok, no }]))); };
 // Tiles that will surely be needed: asked for right now, without waiting for others to join them. Resolves when the requests are on their way.
 export async function ahead(list) {
-  const packs = new Map(); for (const [src, id] of list) if (hasTile(src, id)) { const f = `${src}-${index[src][id]}.bin`; packs.has(f) ? packs.get(f).push(id) : packs.set(f, [id]); }
+  const packs = new Map(); for (const [src, id] of list) if (hasTile(src, id) && !had.has(src + id)) { had.add(src + id); const f = `${src}-${index[src][id]}.bin`; packs.has(f) ? packs.get(f).push(id) : packs.set(f, [id]); }
   await Promise.all([...packs].map(async ([f, ids]) => { const k = await open(f), no = () => {}; for (const id of ids) { const [o, n] = k.idx[id]; (k.want ||= []).push({ o: k.base + o, n, ok: no, no }); } send(k); }));
 }
 const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : held(k, o, n) || new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
@@ -55,9 +55,10 @@ const canvasTile = async (size, fill) => {
   const g = c.getContext('2d'); g.fillStyle = fill; g.fillRect(0, 0, size, size);
   return (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer();
 };
+const had = new Set();      // tiles that were asked for before: MapLibre usually still has them
 export const hasTile = (src, id) => !!index?.[src]?.[id];
 export async function tileData(src, id) {
-  const key = index[src][id]; if (!key) return null; const p = await open(`${src}-${key}.bin`), [o, n] = p.idx[id], b = await piece(p, p.base + o, n);
+  const key = index[src][id]; if (!key) return null; had.add(src + id); const p = await open(`${src}-${key}.bin`), [o, n] = p.idx[id], b = await piece(p, p.base + o, n);
   return src === 'osm' || src === 'b3' ? inflate(b) : b;
 }
 // A photo tile, or the matching part of the sharpest one above it.

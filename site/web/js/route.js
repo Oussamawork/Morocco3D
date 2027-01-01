@@ -14,7 +14,7 @@ const secs = s => s.split(' ').map(x => { const [h, m] = x.split(':'); return h 
 const buses = (n, wd) => n !== 'airport' ? BUS.city : wd === 0 || wd === 4 ? [21600, ...BUS.air] : BUS.air;       // the 6:00 from the airport runs on Monday and Friday only
 
 let N = null, asked = null;
-export const loadNet = () => asked ||= fetch('guide/walk.bin').then(r => { if (!r.ok) throw new Error('walk ' + r.status); return r.arrayBuffer(); }).then(setNet).catch(e => { asked = null; throw e; });
+export const loadNet = () => asked ||= fetch('guide/walk.bin', { priority: 'low' }).then(r => { if (!r.ok) throw new Error('walk ' + r.status); return r.arrayBuffer(); }).then(setNet).catch(e => { asked = null; throw e; });
 export function setNet(buf) {
   const [magic, n, m, k] = new Uint32Array(buf, 0, 4); if (magic !== 0x4b4c4157) throw new Error('walk.bin');
   let o = 16; const u16 = c => { const a = new Uint16Array(buf, o, c); o += c * 2; return a; }, node = u16(n * 2), ev = u16(m * 2), el = u16(m), en = u16(m), pt = u16(k * 2), ek = new Uint8Array(buf, o, m);
