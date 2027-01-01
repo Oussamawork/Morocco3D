@@ -6,7 +6,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
 - `web/js/agdal-far.js` and `web/js/agdal.js` Rabat Agdal station, in the same two steps.
 - `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
-- `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
+- `web/js/parliament-far.js` and `web/js/parliament.js` the Parliament in the same two steps, outside only; `web/js/police-edge.js` the wall, the corner and the streets around it. The police cars and officers on the forecourt are an illustration. Nothing about how the place is really guarded belongs in it.
 - `web/js/police-far.js` and `web/js/police.js` the police headquarters in Hay Riad in the same two steps, outside only. Nothing about how the place is guarded belongs in it.
 - `web/js/faculties.js` the university campuses, outside only, with their outlines in `web/js/faculties-plan.js`. Nothing of them is in the first view: the plain boxes stay until someone comes near (`SCHOOLS` in `closeups.js`), then `takeOver` folds the boxes with the same outlines away. The first lines name the photos used and the parts that are guesses. To add one: its outlines in `PLAN`, a builder in `CAMPUS`, its place in `SCHOOLS`.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
@@ -17,6 +17,12 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
+
+## Outside the city
+
+- `web/js/outside.js` keeps Rabat and Salé in full colour and mutes the rest: one flat layer over photo, roads and drawn map, small grey names, and `quiet()` inside `air()` in `city.js` for everything that stands up. Cars, lamps, trees, motorway bridges and minarets outside are left out.
+- `web/js/outline.js` is the outline, made by `build/outside.py` from the municipal limits in OpenStreetMap (ODbL). The gap along the river between the two cities is closed, so that Mohammed VI Bridge belongs to the city.
+- Aircraft are not muted. A new shader that includes `LIGHT` and ends in `air()` is muted by itself.
 
 ## The city at night
 
