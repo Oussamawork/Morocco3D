@@ -10,7 +10,7 @@ import { Fleet, setOf } from './vehicles.js';
 import { Rails } from './rails.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), D = new THREE.Vector3(), COL = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1);
-export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true, boats: true };
+export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true, boats: true, people: true };
 export const state = { night: 0, sun: { alt: 30, az: 180 }, wave: 1.2, period: 10, wind: 4, windDir: 320, ms: Date.now(), cloud: .2, mpp: 10 };
 export const live = { trams: [], trains: [], planes: [] };   // refreshed by main.js
 
