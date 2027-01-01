@@ -25,6 +25,8 @@ import { farMedersa, MEDERSA } from './sale-far.js';
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farBank, BANK } from './bankmaroc-far.js';
+import { farPoste, POSTE } from './poste-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -49,6 +51,8 @@ const DETAIL = {
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA },
   theatremv: { build: farTheatreMV, ...THEATREMV },
+  bankmaroc: { build: farBank, ...BANK },
+  poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
