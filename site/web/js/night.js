@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { U, LIGHT } from './city.js';
 import { grab, net } from './packs.js';
+import { inTown } from './outside.js';
 import { policeLamps } from './police-far.js';
 import { agdalLamps } from './agdal-far.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
@@ -48,7 +49,7 @@ export class Night {
     let b; try { b = Uint8Array.from(atob(await (await grab('guide/lanes.txt')).text()), c => c.charCodeAt(0)); } catch { net.failed.delete('guide/lanes.txt'); return; }
     let i = 0; const get = () => { let n = 0, s = 0, v; do { v = b[i++]; n |= (v & 127) << s; s += 7; } while (v > 127); return n & 1 ? -(n + 1) / 2 : n / 2; }, L = [];
     while (i < b.length) { const kind = get(), n = get(), p = []; let x = 0, y = 0; for (let k = 0; k < n; k++) p.push([x += get(), y += get()]); L.push({ kind, p }); }
-    await new Promise(r => setTimeout(r, 30)); this.lanes = L; await this.calmly();
+    await new Promise(r => setTimeout(r, 30)); this.lanes = L.filter(l => inTown(...l.p[0])); await this.calmly();
   }
 
   // --- the light maps
