@@ -183,7 +183,7 @@ def square(k_):
     paths = paths.buffer(-.4).buffer(.4).intersection(paths); pool = unary_union([trim(g) for g in POOLS if near_(g)]).difference(bld).difference(keep).difference(road); lawn = lawn.difference(paths).buffer(-.15).buffer(.15).difference(pool)
     street = unary_union([c[1].buffer(c[4] + 2.4, cap_style='flat') for c in cars if c[3] not in ('service', 'motorway', 'motorway_link') and not (c[3] in ('trunk', 'trunk_link') and c[1].centroid.y < -3000)])
     stone = unary_union([walk, street] + areas + [l.buffer(1.4) for l, t in cross]).difference(road).difference(bed)
-    campus = unary_union([trim(g) for g in CAMPUS if near_(g)]).buffer(0).difference(unary_union([stone, road, bed, lawn, paths, pool, bld, keep]).buffer(.05)).buffer(-.3).buffer(.3); lawn = unary_union([lawn, campus])
+    campus = unary_union([trim(g) for g in CAMPUS if near_(g)]).buffer(0).difference(unary_union([stone, road, bed, lawn, paths, pool, bld, keep]).buffer(.05)).buffer(-.3).buffer(.3); apron = campus.intersection(bld.buffer(2.6)); campus = campus.difference(apron); stone = unary_union([stone, apron]); lawn = unary_union([lawn, campus])      # a paved edge along the walls
     earth = unary_union([trim(g) for g, f in VAC if near_(g)]).buffer(0).difference(unary_union([stone, road, bed, lawn, paths, pool, bld, keep])).buffer(-.2).buffer(.2)
     made = stone; flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
     stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina).difference(earth)

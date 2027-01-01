@@ -25,7 +25,7 @@ async function picture(map, { id, sq: [x0, y0, x1, y1] }, light) {
     for (const m of D.m) zebra.push([m[0], at(m[1], m[2]), at(m[3], m[4]), m[5] / 100]); for (const [x, y, a] of D.c) cars.push([...at(x, y), a]); if (n_ % 4 === 3) await new Promise(r => setTimeout(r));
   }
   // the hospital models bring their own ground when you are near: until then, lawn and paving stand in for it
-  const base = (poly, at, col) => { const p = new Path2D(), [X, Y] = local(at); poly.forEach((q, n) => { const v = px(X + q[0], Y + q[1]); n ? p.lineTo(...v) : p.moveTo(...v); }); p.closePath(); g.fillStyle = g.strokeStyle = col; g.fill(p); g.lineWidth = 3 * k; g.stroke(p); }, C = Math.cos(IBNSINA.turn), S = Math.sin(IBNSINA.turn);
+  const base = (poly, at, col) => { g.globalCompositeOperation = 'source-over'; const p = new Path2D(), [X, Y] = local(at); poly.forEach((q, n) => { const v = px(X + q[0], Y + q[1]); n ? p.lineTo(...v) : p.moveTo(...v); }); p.closePath(); g.fillStyle = g.strokeStyle = col; g.fill(p); g.lineWidth = 3 * k; g.stroke(p); }, C = Math.cos(IBNSINA.turn), S = Math.sin(IBNSINA.turn);
   if (id === 'univ') base(LAWN.map(([x, v]) => [x * C - v * S, x * S + v * C]), SITES[0].at, KIND[3]);
   const fill = L => { g.globalCompositeOperation = 'source-over'; for (const n of L) { g.fillStyle = KIND[n]; g.fill(P[n]); } g.globalCompositeOperation = 'source-atop'; };
   fill([7, 3]);
