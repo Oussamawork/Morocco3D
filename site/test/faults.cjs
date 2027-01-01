@@ -35,13 +35,13 @@ const run = {
   },
   // the file with the pieces of the first picture (build/first.mjs): used when it comes, and never missed when it does not, or only half
   async first(b) {
-    for (const how of ['comes', 'is missing', 'ends early']) {
+    for (const how of ['come', 'are missing', 'end early']) {
       let pieces = 0, file = 0; const [p, errs] = await open(b, async p => {
         await p.route(/\/packs\/(osm|sat|b3|dem)-[\w-]+\.bin/, r => { pieces++; return r.continue(); });
-        await p.route(/\/packs\/first-\w+\.bin/, async r => { file++; if (how === 'is missing') return r.fulfill({ status: 404, body: '' }); if (how === 'comes') return r.continue(); const q = await r.fetch(), t = await q.body(); return r.fulfill({ contentType: 'application/octet-stream', body: t.subarray(0, t.length >> 1) }); });
+        await p.route(/\/packs\/first-\w+\.bin/, async r => { file++; if (how === 'are missing') return r.fulfill({ status: 404, body: '' }); if (how === 'come') return r.continue(); const q = await r.fetch(), t = await q.body(); return r.fulfill({ contentType: 'application/octet-stream', body: t.subarray(0, t.length >> 1) }); });
       });
       const ground = await p.evaluate(() => rabat.map.isSourceLoaded('sat') && rabat.map.isSourceLoaded('dem')), houses = await until(p, () => [...rabat.city.city.tiles.values()].filter(t => t.g).length > 3);
-      T(`the first picture stands when its file ${how}`, file === 1 && ground && houses && (how === 'comes' ? pieces < 4 : pieces > 4) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
+      T(`the first picture stands when its two files ${how}`, file === 2 && ground && houses && (how === 'come' ? pieces < 4 : pieces > 4) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
     }
   },
 };
