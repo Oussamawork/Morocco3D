@@ -1,5 +1,6 @@
 import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
 import { initPacks, grab } from './packs.js';
+import { askFirst, askPlace } from './first.js';
 import { loadTransit, trams, trainsAt, tramStops, LINES } from './transit.js';
 import { CityLayer, state, show, live } from './scene.js';
 import { sharpen } from './photo.js';
@@ -37,9 +38,9 @@ async function start() {
   firstLang(); drawText(); trackLoad();
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
   if (ml.getRTLTextPluginStatus() === 'unavailable') ml.setRTLTextPlugin(new URL('vendor/rtl.js', location.href).href, false).catch(() => {});
-  await Promise.all([initPacks(ml), loadGround(), loadTransit()]);
-  pollWeather().then(() => drawNow()); pollFlights();
-  const link = back && readLink(BOUNDS, back.hash) || readLink(BOUNDS); if (link) linkTime(link);
+  const link = back && readLink(BOUNDS, back.hash) || readLink(BOUNDS);
+  await Promise.all([initPacks(ml).then(() => link || askFirst(phone)), loadGround(), loadTransit()]);
+  pollWeather().then(() => drawNow()); pollFlights(); if (link) linkTime(link);
   map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (half === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
   map.touchZoomRotate.enableRotation(); map.keyboard.enable();
@@ -50,10 +51,11 @@ async function start() {
   if (link?.base) { base = link.base; setBase(map, base); }
   city = new CityLayer(quality); map.addLayer(city, LABELS[1]); watchGraphics(map, city); let asked = Date.now(); setInterval(() => { if (!document.hidden && clock.live && Date.now() - asked >= every * 1000) { asked = Date.now(); pollFlights().then(drawPanel); } }, 1000); setInterval(pollWeather, 15 * 6e4);
   sharpen(map, quality.best).catch(e => { console.warn('photo', e.message); tally('problem', 'photo'); });
-  city.load().catch(e => { console.error('city data', e); tally('problem', 'city'); });
+  (link ? Promise.race([new Promise(r => map.once('render', () => setTimeout(r, 60))), new Promise(r => setTimeout(r, 1000))]) : Promise.resolve()).then(() => city.load()).catch(e => { console.error('city data', e); tally('problem', 'city'); });   // putting the city together keeps the page busy: with a shared place, whose pieces askFirst() does not know, the map asks for its ground first
   requestAnimationFrame(frame);
   await firstView(map, city);
   progress(100); ready = true; tallyReady(); $('load').classList.add('done'); setTimeout(() => $('load').remove(), 900); keepTelling(map, city);
+  const go = map.flyTo; map.flyTo = function (o, ...a) { try { askPlace(city, o); } catch (e) { console.warn('ahead', e.message); } return go.call(this, o, ...a); };
   map.on('click', onClick); for (const e of ['dragstart', 'wheel', 'touchstart', 'boxzoomstart']) map.on(e, () => { orbit = null; flight++; if (e !== 'touchstart' && following && e !== 'wheel') stopFollow(); });
   startGuide({ map, marks: LANDMARKS, names: () => names, now: simNow, select, tab: () => tab, open: k => { if (tab !== k) openTab(k); }, stop: () => { stopFollow(); orbit = null; flight++; }, show: goMark, showStop: goStop, scene: runScene });
   startDock(); const now = { map, sel: () => sel, base: () => base, clock: () => clock.live ? null : hhmm(simNow()), tour: () => guide?.where(), here }; startShare(now); const broke = remember(() => new URL(makeLink(now)).hash); if (broke) say(broke, null, 9000); startMe({ map, city, calm, stop: () => { stopFollow(); orbit = null; flight++; } });
@@ -78,15 +80,23 @@ function openLink(l, first) {
 let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null, touched = 0, half = 1, skip = false, paint = null;
 // A phone that draws 60 pictures a second all the time gets hot, and a hot phone slows itself down. While nobody moves the map, every second picture is enough for the sea and the traffic.
 for (const e of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, () => { touched = performance.now(); }, { passive: true, capture: true });
-const resting = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && !city.prep.waiting && now - touched > 2000 && now - city.prep.moved > 2000;
+const calmly = now => phone && ready && !following && !orbit && !app.walking && !air?.riding() && !guide?.where() && clock.speed <= 10 && now - city.prep.moved > 2000, resting = now => calmly(now) && !city.prep.waiting && now - touched > 2000;
+// While the map stands still, a phone draws finer: thin things such as fences and lamp posts no longer break up. At half as many pictures a second, 2 instead of 1.5 points is no more work than moving. A finger on the map brings the usual size back before it moves.
+let fine = false, tooMuch = false, held = 0; for (const e of ['touchstart', 'pointerdown', 'wheel']) addEventListener(e, x => { if (x.target.closest?.('#map')) held = performance.now(); }, { passive: true, capture: true });
+const points = v => { const stop = map.stop; map.stop = () => map; try { map.setPixelRatio(v); } finally { map.stop = stop; } map.redraw(); };   // drawn again at once: a canvas that changes its size is empty. MapLibre would also let go of the finger that is on the map: the first drag after a rest would do nothing
+function finer(now) {
+  if (!sharp || light || steps || tooMuch) { if (fine && sharp && !steps) { fine = false; points(sharp); } return; }
+  const on = fine ? calmly(now) && now - held > 2000 : resting(now) && now - held > 2000 && now - city.prep.moved > 2500; if (on !== fine) { fine = on; points(fine ? Math.max(sharp, Math.min(devicePixelRatio, 2)) : sharp); }
+}
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
-  half = resting(now) ? 2 : 1; if (half === 2 && (skip = !skip)) return;
+  finer(now); half = resting(now) ? 2 : 1; if (half === 2 && (skip = !skip)) return;
   // step down on slower devices. One long frame, such as a building being put together, counts for little, and when the map runs easily again it gets its quality back
   if (ready && prev && city.ready) {
     const d = (now - prev) / half; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
     const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
-    if (by) { steps += by; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
+    if (fine && slow > 24) tooMuch = true;   // too much for this phone: stay with the usual size
+    if (by) { steps += by; fine = false; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
   } prev = now;
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);

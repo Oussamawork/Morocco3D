@@ -1,5 +1,5 @@
 // Shared geometry: local metres around Rabat, terrain heights, sun position, time.
-import { grab } from './packs.js';
+import { grab, inflate } from './packs.js';
 export const ORIGIN = [-6.83, 34.022];
 const R = 6378137 * Math.PI;
 const mercX = lon => lon / 180 * R;
@@ -15,7 +15,9 @@ export const toLngLat = (x, y) => {
 let grid = null;
 const G = { w: 720, h: 560, W: -7.05, E: -6.62, N: 34.15, S: 33.86 };
 export async function loadGround() {
-  grid = new Uint16Array(await (await grab('data/dem.bin')).arrayBuffer());
+  const b = new Uint8Array(await inflate(await (await grab('guide/ground-heights.bin')).arrayBuffer())), n = G.w * G.h, g = new Uint16Array(n);      // made by build/heights-pack.py: differences to the neighbours, low bytes first
+  for (let i = 0, k = 0; i < G.h; i++) for (let j = 0, left = 0; j < G.w; j++, k++) { const z = b[k] | b[k + n] << 8; left += z >> 1 ^ -(z & 1); g[k] = left + (i ? g[k - G.w] : 0); }
+  grid = g;
 }
 export function ground(lon, lat) {
   if (!grid) return 0;
@@ -44,8 +46,11 @@ export class Path {
     return out;
   }
   near(x, y) {                                      // distance along the line of the point closest to x, y
-    let best = 1e9, s = 0;
-    for (let i = 1; i < this.p.length; i++) { const a = this.p[i - 1], b = this.p[i], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1), 0, 1), d = Math.hypot(a[0] + u * t - x, a[1] + v * t - y); if (d < best) { best = d; s = this.d[i - 1] + (this.d[i] - this.d[i - 1]) * t; } }
+    const P = this.p; let best = 1e18, s = 0, x0 = P[0][0], y0 = P[0][1];      // asked thousands of times while the map starts, so without square roots and new lists
+    for (let i = 1; i < P.length; i++) {
+      const q = P[i], x1 = q[0], y1 = q[1], u = x1 - x0, v = y1 - y0, l = u * u + v * v; let t = ((x - x0) * u + (y - y0) * v) / (l || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const e = x0 + u * t - x, f = y0 + v * t - y, d = e * e + f * f; if (d < best) { best = d; s = this.d[i - 1] + (this.d[i] - this.d[i - 1]) * t; } x0 = x1; y0 = y1;
+    }
     return s;
   }
 }
