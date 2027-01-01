@@ -216,6 +216,13 @@ CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import(
 const { near: strolling } = CityLayer.prototype;
 CityLayer.prototype.near = function () { strolling.call(this); const e = this.eye; if (this.streets && !this.squares && [[-990, 20], [-74, -410]].some(p => Math.hypot(p[0] - e.x, p[1] - e.y, e.z) < 1100)) this.squares = import('./squares.js').then(m => { m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('squares', x); setTimeout(() => { this.squares = null; }, 15000); }); };
 
+// The ground round the hospitals: painted over the old photo from afar, furnished with trees, lamps and railings near by.
+const WARDS = [[-2212, -4470], [-3646, -4952], [-3035, -1190]], { near: tend } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  tend.call(this); const e = this.eye; if (this.grounds) return this.grounds.update?.(); if (!this.ready || document.getElementById('load') || this.map.getZoom() < 13.8 || !WARDS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400)) return;
+  this.grounds = {}; import('./grounds.js').then(m => { this.grounds = m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('grounds', x); setTimeout(() => { this.grounds = null; }, 15000); });
+};
+
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
