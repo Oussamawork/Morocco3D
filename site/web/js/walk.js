@@ -1,4 +1,5 @@
 // Walk mode: the city from eye height. W A S D or the arrow keys, or a thumb stick on a phone; drag to look around.
+// Going straight on gets faster step by step, a turn slows down again. The Run button, or Shift, makes you run.
 // Houses, walls, shop fronts and parked cars stop you. Leaving brings back the view you came from.
 import * as THREE from 'three';
 import { toLocal, toLngLat, clamp } from './geo.js';
@@ -6,15 +7,16 @@ import { getLang } from './i18n.js';
 import { earth } from './streets.js';
 import { show } from './scene.js';
 
-const EYE = 1.68, BODY = .36, WALK = 2.6, RUN = 7.5, STEP = .15, RAD = Math.PI / 180, $ = id => document.getElementById(id);
+const EYE = 1.68, BODY = .36, WALK = [3.6, 6.5], RUN = [8.5, 13], STEP = .15, RAD = Math.PI / 180, $ = id => document.getElementById(id);
 const SAY = {
-  en: { stop: 'Stop walking', keys: [['W A S D', 'walk'], ['Drag', 'look around'], ['Shift', 'run'], ['Esc', 'stop']], stick: 'Move', none: 'You can only walk in Rabat and Salé.', wait: 'Getting the street ready' },
-  fr: { stop: 'Quitter la marche', keys: [['Z Q S D', 'marcher'], ['Glisser', 'regarder'], ['Maj', 'courir'], ['Échap', 'quitter']], stick: 'Avancer', none: 'La marche est possible à Rabat et Salé.', wait: 'Préparation de la rue' },
-  ar: { stop: 'إنهاء المشي', keys: [['W A S D', 'المشي'], ['اسحب', 'النظر حولك'], ['Shift', 'الجري'], ['Esc', 'إنهاء']], stick: 'تحرك', none: 'المشي ممكن في الرباط وسلا فقط.', wait: 'جار تجهيز الشارع' },
+  en: { run: 'Run', stop: 'Stop walking', keys: [['W A S D', 'walk'], ['Drag', 'look around'], ['Shift', 'run'], ['Esc', 'stop']], stick: 'Move', none: 'You can only walk in Rabat and Salé.', wait: 'Getting the street ready' },
+  fr: { run: 'Courir', stop: 'Quitter la marche', keys: [['Z Q S D', 'marcher'], ['Glisser', 'regarder'], ['Maj', 'courir'], ['Échap', 'quitter']], stick: 'Avancer', none: 'La marche est possible à Rabat et Salé.', wait: 'Préparation de la rue' },
+  ar: { run: 'الجري', stop: 'إنهاء المشي', keys: [['W A S D', 'المشي'], ['اسحب', 'النظر حولك'], ['Shift', 'الجري'], ['Esc', 'إنهاء']], stick: 'تحرك', none: 'المشي ممكن في الرباط وسلا فقط.', wait: 'جار تجهيز الشارع' },
 };
 const CSS = `body.walking :is(#top,#tabs,#panel,#now,#card,#time,#dock,#busy,#b-walk){display:none!important}#walk{position:fixed;inset:0;z-index:9;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#walk:active{cursor:grabbing}
 #walk .w-top{position:absolute;inset-inline:14px;top:calc(14px + var(--safe-t));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}#walk .w-n{background:var(--blue);border-radius:10px;padding:9px 14px;font-weight:600;line-height:1.25;max-width:62vw}#walk .w-n:empty{visibility:hidden}#walk .w-n small{display:block;font-weight:400;color:var(--soft);font-size:14px}
 #walk .w-x{pointer-events:auto;background:#fff;color:var(--blue);font-weight:600;border-radius:10px;min-height:44px;padding:0 16px;margin-inline-start:auto;flex:none}
+#walk .w-r{position:absolute;right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(40px + var(--safe-b));min-width:84px;min-height:56px;padding:0 20px;border-radius:28px;background:var(--blue);color:#fff;font-weight:600;font-size:17px;border:2px solid #ffffff66;touch-action:manipulation}#walk .w-r[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
 #walk .w-k{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--safe-b));background:var(--blue);border-radius:10px;padding:10px 16px;display:flex;gap:16px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .8s}#walk .w-k b{background:#ffffff24;border-radius:5px;padding:2px 7px;margin-inline-end:7px;font-weight:600}
 #walk .w-s{position:absolute;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(40px + var(--safe-b));width:124px;height:124px;border-radius:50%;background:#0c2a5799;border:2px solid #ffffff66;touch-action:none}#walk .w-s i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff;box-shadow:0 2px 10px #0006}
 @media(hover:hover) and (pointer:fine){#walk .w-s{display:none}}@media(hover:none),(pointer:coarse){#walk .w-k{display:none}}`;
@@ -44,8 +46,8 @@ function done(w) {
 
 function overlay(w) {
   document.body.classList.add('walking'); const o = w.box = document.createElement('div'); o.id = 'walk';
-  o.innerHTML = `<div class="w-top"><div class="w-n" role="status"></div><button class="w-x"></button></div><div class="w-k">${w.say.keys.map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('')}</div><div class="w-s" role="img" aria-label="${w.say.stick}"><i></i></div>`;
-  o.querySelector('.w-x').textContent = w.say.stop; o.querySelector('.w-x').onclick = () => leave(); document.body.append(o); w.name = o.querySelector('.w-n'); w.name.textContent = w.say.wait; const k = o.querySelector('.w-k'); setTimeout(() => { k.style.opacity = 0; }, 14000);
+  o.innerHTML = `<div class="w-top"><div class="w-n" role="status"></div><button class="w-x"></button></div><div class="w-k">${w.say.keys.map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('')}</div><button class="w-r" aria-pressed="false"></button><div class="w-s" role="img" aria-label="${w.say.stick}"><i></i></div>`;
+  o.querySelector('.w-x').textContent = w.say.stop; o.querySelector('.w-x').onclick = () => leave(); const rb = o.querySelector('.w-r'); rb.textContent = w.say.run; w.toggle = () => { w.run = !w.run; rb.setAttribute('aria-pressed', w.run); }; rb.onclick = () => { w.toggle(); rb.blur(); }; document.body.append(o); w.name = o.querySelector('.w-n'); w.name.textContent = w.say.wait; const k = o.querySelector('.w-k'); setTimeout(() => { k.style.opacity = 0; }, 14000);
   const stick = o.querySelector('.w-s'), knob = stick.firstElementChild; let sid = null, lid = null, lx = 0, ly = 0;
   const move = e => { const r = stick.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / 46, dy = (e.clientY - r.top - r.height / 2) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; w.stick = Math.min(l, 1) < .12 ? null : [dx, -dy, l]; };
   const down = e => { if (e.target.closest('button')) return; e.preventDefault(); o.setPointerCapture(e.pointerId); if (sid === null && e.target.closest('.w-s')) { sid = e.pointerId; move(e); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } };
@@ -140,14 +142,15 @@ export function step(now) {                                // called every frame
     look(w, to.x + (f.x - to.x) * e, to.y + (f.y - to.y) * e, to.z + (f.z - to.z) * e, f.b + bend(f.b, to.b) * kk, f.p + (to.p - f.p) * kk, f.f + (to.f - f.f) * kk);
     if (kk >= 1) { if (down) { w.state = 'walk'; w.grids.clear(); } else done(w); } return;
   }
-  const K = k => w.keys.has(k) ? 1 : 0; w.b += (K('ArrowRight') - K('ArrowLeft') + K('KeyE') - K('KeyQ')) * 75 * dt; let sx = K('KeyD') - K('KeyA'), sy = K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown'), v = K('Shift') ? RUN : WALK; if (w.stick) { sx = w.stick[0]; sy = w.stick[1]; v = WALK * clamp(w.stick[2], .3, 1) * (w.stick[2] > 1.5 ? 1.9 : 1.15); } const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
+  const K = k => w.keys.has(k) ? 1 : 0; w.b += (K('ArrowRight') - K('ArrowLeft') + K('KeyE') - K('KeyQ')) * 75 * dt; let sx = K('KeyD') - K('KeyA'), sy = K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown'), push = 1; if (w.stick) { sx = w.stick[0]; sy = w.stick[1]; push = clamp(w.stick[2] * 1.15, .35, 1); }
+  const turned = Math.abs(bend(w.was ?? w.b, w.b)) / Math.max(dt, .001), going = sy > .5 && Math.abs(sx) < .6, pace = !!w.run !== !!K('Shift') ? RUN : WALK; w.was = w.b; w.go = clamp((w.go || 0) + (!going ? -2 : turned > 45 ? -.9 : .28) * dt, 0, 1); const v = (pace[0] + (pace[1] - pace[0]) * w.go * w.go * (3 - 2 * w.go)) * push * (sy < -.1 ? .7 : 1); const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
   const s = Math.sin(w.b * RAD), c = Math.cos(w.b * RAD), q = 1 - Math.exp(-dt * 11); w.vx += ((sx * c + sy * s) * v - w.vx) * q; w.vy += ((sy * c - sx * s) * v - w.vy) * q; let mx = w.vx * dt, my = w.vy * dt; const m = Math.hypot(mx, my);
   if (m > 1e-4) {
     const ux = mx / m, uy = my / m; for (const h of [.45, 1.35]) { const hit = ray(w, w.x, w.y, w.z + h, ux, uy, 0, m + BODY + .1); if (hit && hit[0] < m + BODY) { const nl = Math.hypot(hit[1], hit[2]); if (nl > 1e-6) { const nx = hit[1] / nl, ny = hit[2] / nl, d = mx * nx + my * ny; mx -= d * nx; my -= d * ny; const again = Math.hypot(mx, my); if (again > 1e-4 && ray(w, w.x, w.y, w.z + h, mx / again, my / again, 0, again + BODY)) mx = my = 0; } else mx = my = 0; } }
     const G = grids(w), n = Math.max(1, Math.ceil(Math.hypot(mx, my) / STEP)); for (let i = 0; i < n; i++) { let x = w.x + mx / n, y = w.y + my / n; for (let r = 0; r < 3; r++) for (const e of around(G, x, y)) { const [d, px, py] = reach(e, x, y); if (d < BODY && d > 1e-5) { x += px / d * (BODY - d); y += py / d * (BODY - d); } } if (!free(w, G, x, y, BODY - .06) || !w.streets?.surface(x, y) && earth(x, y) < .5) break; w.x = x; w.y = y; }
     w.far = (w.far || 0) + Math.hypot(mx, my);
   }
-  const f = floor(w, w.x, w.y), up = f - w.z; w.z += Math.abs(up) > 2.5 ? up : up * (1 - Math.exp(-dt * 12)); const bob = calm ? 0 : Math.sin((w.far || 0) * 4.2) * .018 * clamp(Math.hypot(w.vx, w.vy) / WALK, 0, 1);
+  const f = floor(w, w.x, w.y), up = f - w.z; w.z += Math.abs(up) > 2.5 ? up : up * (1 - Math.exp(-dt * 12)); const bob = calm ? 0 : Math.sin(w.gait = (w.gait || 0) + dt * (pace === RUN ? 15 : 11)) * .018 * clamp(Math.hypot(w.vx, w.vy) / WALK[0], 0, 1);
   look(w, w.x, w.y, w.z + EYE + bob, w.b, w.p, wide());
   if (now - w.named > 350) { w.named = now; const n = nearest(w), [a, b] = n && n[0] < 22 ? n[1] : ['', '']; const ar = getLang() === 'ar', h = `${ar ? b || a : a || b}\n${ar ? (b ? a : '') : a ? b : ''}`; if (w.said !== h) { w.said = h; const [p, r] = h.split('\n'); w.name.textContent = p; if (r) { const e = document.createElement('small'); e.dir = 'auto'; e.textContent = r; w.name.append(e); } } }
 }
