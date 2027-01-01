@@ -4,6 +4,7 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 
 - `web/` the site. The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is not in this repository.
 - `web/js/closeups.js` detailed monuments shown on zoom; `web/js/stadium.js` is the first one.
+- `web/js/station-far.js` the plain Rabat Ville station everyone loads; `web/js/station.js` the detailed one, fetched when zoomed in. Its first lines name the photos used and the parts that are guesses.
 - `web/js/oudayas.js` the Kasbah of the Oudayas in detail, fetched only when someone comes near; `web/js/kasbah.js` is the small part that is always loaded: plain walls from far, corrected house heights, and the house outlines handed to the detailed version.
 - `web/js/city.js` all ordinary buildings: walls and roofs are drawn in the shaders, one clean colour per roof. `web/js/roofs.js` puts tanks, dishes, washing lines, low walls and courtyards on them; it is fetched only near buildings and everything in it is invented. `web/js/fronts.js` adds balconies, awnings and cornices on the bays that the wall shader draws: `plan()` in `city.js` repeats the shader's sums, so change both together. `AREAS` in `city.js` says which district gets which style. No facade is copied from a real one.
 - `web/js/theatre.js` the Grand Théâtre de Rabat and its grounds. The plan is traced from a scaled top view; heights are estimates read from photographs.
@@ -12,6 +13,13 @@ A 3D map of Rabat and Salé with live aircraft, modelled weather and sea, and ca
 - `build/` data scripts, `build/dist.sh` bundles the close-ups, `build/func.cjs` runs the browser checks.
 
 Deploying from a cloud session: the live Worker carries a text module `manifest.txt` with every asset's path, size and hash. Change the lines of the files you changed, open an assets upload session with the full list, upload only the files it asks for, then PUT the Worker with `keep_bindings: ["secret_text"]` so the keys stay. The public address is a Pages project, `morocco3d`, that forwards to the Worker.
+
+## The city at night
+
+- `web/js/night.js`, fetched when it gets dark or someone comes close: places the street lamps, draws them into two light maps seen from above, lights the ground, and draws posts and glows. `street()` in `web/js/city.js` reads the light maps, so any shader that includes `LIGHT` can use `colour*street(w,n)`. `windowlight()` decides which windows are lit.
+- Another module can place its own lamps for an area: `city.nightly.setLamps(id, outline, rows)`, seven numbers per lamp (x, y, z of the head, direction from the pole to the road, kind, white 1 or warm 0).
+- `web/guide/lanes.txt` small streets near buildings, made by `build/lanes.mjs` from the OpenStreetMap tiles (ODbL). Run it again when the map data changes.
+- Lamp places, their colours and the floodlights on walls and minarets are made up, not surveyed.
 
 ## The visitor's guide
 

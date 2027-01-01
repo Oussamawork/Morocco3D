@@ -1,3 +1,3 @@
-# Minify the bigger modules for the live site (needs esbuild).
-for f in dock share me closeups shapes towers theatre bridges stadium stadium-site hassan geo guide-data guide i18n loading main route transit scene vehicles liveries rails kasbah oudayas chellah bus gates roofs fronts city trees boats tour; do esbuild web/js/$f.js --minify --format=esm --charset=utf8 --outfile="$1/js/$f.js"; done
+# Minify every module for the live site (needs esbuild). New files in web/js need no entry here.
+for f in web/js/*.js; do esbuild "$f" --minify --format=esm --charset=utf8 --outfile="$1/js/${f##*/}"; done
 cp web/index.html "$1/"
