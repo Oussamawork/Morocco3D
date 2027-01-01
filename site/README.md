@@ -107,7 +107,8 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `web/js/jets.js`, fetched with the first live plane: shapes by aircraft type (`TYPES`: length, span, cabin, family), paint by the airline code in the call sign (`AIR`), lights, tracks and shadows. The paint is a simple likeness, not a copy, and a real aircraft can look different. `shape(type)` and `paintwork(airline, type)` can be used for parked planes too: metres, nose along +x, wheels on z = 0.
 - `web/js/ride.js`, fetched when a plane is tapped: the six views, the card and the usual route. `web/js/feeds.js` keeps planes moving between two reports and hides one that would have reached the ground.
 - `/api/route/CALLSIGN` in `server/api.js` asks the public Virtual Radar Server schedule data at adsb.lol, by call sign only, and keeps the answer for 12 hours. It is a usual route, never today's: `legOf()` hides it when position and direction do not fit. Keep the words "usual" and "not confirmed".
-- `node test/planes.cjs URL [pictures folder] [phone|desktop]` checks it with made-up planes. Never show made-up planes on the site.
+- The source allows 500 requests a day for each of Cloudflare's locations, shared with strangers. So the last good answer is kept in the database (`settings`, row `flights`) and all locations use it, up to 7 minutes old. A free key in the secret `ADSB_KEY` gives 1,000 requests of our own. When nothing is left the map says so (`noair`).
+- `node test/kept.mjs` checks that sharing, `node test/planes.cjs URL [pictures folder] [phone|desktop]` checks it with made-up planes. Never show made-up planes on the site.
 
 ## Visitor numbers
 
