@@ -20,6 +20,7 @@ import { farStation, STATION } from './station-far.js';
 import { farAgdal, inAgdal, AGDAL } from './agdal-far.js';
 import { farPolice, POLICE } from './police-far.js';
 import { farParliament, PARLIAMENT } from './parliament-far.js';
+import { farCathedral, CATHEDRAL } from './cathedral-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -40,6 +41,7 @@ const DETAIL = {
   agdal: { build: farAgdal, ...AGDAL },
   police: { build: farPolice, ...POLICE },
   parlement: { build: farParliament, ...PARLIAMENT },
+  cathedral: { build: farCathedral, ...CATHEDRAL },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
@@ -79,7 +81,7 @@ City.prototype.build = async function (t, ...a) {
 // The biggest monuments have two versions: a light one, and a detailed one that is built when you come close.
 // land: map zoom after choosing the place in the guide or the search (half a step less on phones). From there the detailed version must show, except on weak phones.
 const LAND = { stadium: 16.3, tower: 15.8, hassan: 17, mausoleum: 17.2, udayas: 17, theatre: 17, chellah: 17, rabatville: 17.4, agdal: 16.9, police: 17, parlement: 17.6 }, landing = (id, q) => { const small = q.lod < 1; return !q.light && LAND[id] ? (small ? 2.3 : 1.65) * innerHeight * 64900 / 2 ** (LAND[id] - (small ? .5 : 0)) : 0; };
-for (const l of LANDMARKS) if (LAND[l.id]) l.land = LAND[l.id];
+for (const l of LANDMARKS) { const { land, face } = DETAIL[l.id] || {}; if (land) LAND[l.id] = land; if (face != null) l.face = face; if (LAND[l.id]) l.land = LAND[l.id]; }   // newer places bring both in their far module
 LANDMARKS.find(l => l.id === 'rabatville').face = 232;   // arrive looking at the entrance
 LANDMARKS.find(l => l.id === 'agdal').face = 118;
 LANDMARKS.find(l => l.id === 'police').face = 168;

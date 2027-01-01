@@ -28,7 +28,7 @@ export const PLACES = {
   chellahgate: { en: ['Chellah gate', 'Marinid gateway with twin towers, 14th century'], fr: ['Porte du Chellah', 'Porte mérinide à deux tours, XIVe siècle'], ar: ['باب شالة', 'باب مريني ببرجين، القرن الرابع عشر'] },
   chellahmin: { en: ['Chellah minaret', 'Ruined minaret where storks nest'], fr: ['Minaret du Chellah', 'Minaret en ruine où nichent les cigognes'], ar: ['مئذنة شالة', 'مئذنة تعشش فيها اللقالق'] },
   sala: { en: ['Sala Colonia', 'Remains of the Roman town'], fr: ['Sala Colonia', 'Vestiges de la ville romaine'], ar: ['سلا كولونيا', 'بقايا المدينة الرومانية'] },
-  cathedral: { en: ["St Peter's Cathedral", 'White twin towers, consecrated in the 1920s'], fr: ['Cathédrale Saint-Pierre', 'Deux tours blanches, années 1920'], ar: ['كاتدرائية القديس بطرس', 'برجان أبيضان من عشرينيات القرن الماضي'] },
+  cathedral: { en: ["St Peter's Cathedral", 'Opened in 1921, completed with its two towers in 1937'], fr: ['Cathédrale Saint-Pierre', 'Ouverte en 1921, achevée avec ses deux tours en 1937'], ar: ['كاتدرائية القديس بطرس', 'افتتحت سنة 1921 واكتملت ببرجيها سنة 1937'] },
   rottembourg: { en: ['Fort Rottembourg', 'Coastal fort, now the national photography museum'], fr: ['Fort Rottembourg', 'Fort côtier, musée national de la photographie'], ar: ['برج روطمبورغ', 'حصن ساحلي، المتحف الوطني للفوتوغرافيا'] },
   khanzira: { en: ['Borj Khanzira', 'Battery below the kasbah at the river mouth'], fr: ['Borj Khanzira', "Batterie sous la kasbah, à l'embouchure"], ar: ['برج الخنزيرة', 'بطارية أسفل القصبة عند المصب'] },
   borjmellah: { en: ['Borj Mellah', 'Tower of the Salé ramparts'], fr: ['Borj Mellah', 'Tour des remparts de Salé'], ar: ['برج الملاح', 'برج من أسوار سلا'] },
