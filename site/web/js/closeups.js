@@ -152,6 +152,13 @@ CityLayer.prototype.near = function () {
   if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
 
+// Faculties and engineering schools: the plain boxes stand there until someone comes near one; then faculties.js takes over. x, y: metres east and north of the map's zero.
+const SCHOOLS = [[-2475, -4220], [-3405, -4619]], { near: study } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  study.call(this); const e = this.eye; if (this.schools || !this.ready || this.map.getZoom() < 14 || e.z > 2500 || !SCHOOLS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400 * this.q.lod)) return;
+  this.schools = import('./faculties.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('faculties', x); setTimeout(() => { this.schools = null; }, 15000); });
+};
+
 // Streets with kerbs, crossings and parked cars: fetched when the eye comes down to them, so that the first view stays light.
 const { near: lower } = CityLayer.prototype;
 CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && !this.streetsAsked && this.ready && document.getElementById('load') === null && this.map.getZoom() > 15.6 && this.eye.z < 900) this.lowDown(); };
