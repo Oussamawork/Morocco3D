@@ -10,7 +10,7 @@ import { Fleet, setOf } from './vehicles.js';
 import { Rails } from './rails.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), D = new THREE.Vector3(), COL = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1);
-export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true };
+export const show = { trees: true, tram: true, train: true, cars: true, flights: true, sea: true, boats: true };
 export const state = { night: 0, sun: { alt: 30, az: 180 }, wave: 1.2, period: 10, wind: 4, windDir: 320, ms: Date.now(), cloud: .2, mpp: 10 };
 export const live = { trams: [], trains: [], planes: [] };   // refreshed by main.js
 
@@ -41,19 +41,18 @@ export class CityLayer {
     this.r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false;
     this.key = new THREE.DirectionalLight(0xffffff, 2); this.sky = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a60, 1.2); this.sky.position.set(0, 0, 1);
     this.scene.add(this.key, this.key.target, this.sky);
-    this.city = new City(this.q); this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
+    this.city = new City(this.q); this.city.marks = () => this.closeups?.length; this.scene.add(this.city.root); this.eye = new THREE.Vector3(0, 0, 3000); this.frustum = new THREE.Frustum();
     this.vehicles();
     this.landmarks();
     this.sunDisc();
   }
   async load() {
     const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-    const [w, t, cells, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), bin('trees.bin'), js('trees.json'), js('decks.json'), js('roads.json'), js('walls.json'), js('minarets.json')]);
-    this.onRails(decks); this.sea(w); this.bridges(decks); this.trees(this.offRails(new Float32Array(t)), cells); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint();
+    const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), js('decks.json'), js('roads.json'), js('walls.json'), js('minarets.json')]);
+    this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint();
   }
-  // rail bridges at the height the trains use, and no trees on the tracks
+  // rail bridges at the height the trains use
   onRails(decks) { this.rails = new Rails(this.scene, this.q); for (const d of decks) if (d.k === 'rail') d.p = d.p.map(q => { const z = Rails.level(...toLocal(q[0], q[1])); return z == null ? q : [q[0], q[1], z + .2]; }); this.rails.onDecks(decks); }
-  offRails(a) { for (let i = 0; i < a.length; i += 4) if (this.rails.near.has(a[i], a[i + 1])) a[i + 3] = 0; return a; }
 
   // --- sea and river
   sea(buf) {
@@ -125,15 +124,6 @@ export class CityLayer {
     const E = [], L = []; for (const l of walls.w) for (let i = 0; i + 1 < l.length; i++) { E.push(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]); L.push(l[i][2], 9); }
     for (const [x, y, z, h, w, a] of mins) { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, P = [[-c + s, -s - c], [c + s, s - c], [c - s, s + c], [-c - s, -s + c]]; for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; E.push(x + p[0], y + p[1], x + q[0], y + q[1]); L.push(z, h + 5); } }
     this.wallShade = this.city.panels(E, L); this.scene.add(this.wallShade);
-  }
-
-  // --- trees stand where the satellite sees canopy
-  trees(a, cells) {
-    const base = geoms.tree(), mk = (vs, fs, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, t: { value: 0 } }, vertexShader: vs, fragmentShader: fs, ...o });
-    this.leaf = mk(`attribute vec4 at; attribute vec3 color; uniform float t; varying vec3 n,c,w; void main(){ float r=fract(sin(dot(at.xy,vec2(12.9898,78.233)))*43758.5453),a=r*6.283; mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 p=position; p.xy=m*p.xy; p.x+=sin(t*1.3+r*20.+at.x*.02)*.018*p.z; n=normal; n.xy=m*n.xy; w=at.xyz+p*at.w*vec3(1.,1.,.95+r*.35); vec3 g=mix(vec3(.20,.29,.13),vec3(.36,.43,.20),r); c=color.r>.9?g*(.62+.55*clamp(position.z,0.,1.)):color; gl_Position=projectionMatrix*vec4(w,1.); }`,
-      `varying vec3 n,c,w; uniform vec3 sun,sunc,skyc,gnd,haze,eye; uniform float far; void main(){ vec3 N=normalize(n); float d=max(dot(N,sun)*.6+.4,0.); vec3 o=c*(sunc*d*1.15+mix(gnd,skyc,N.z*.5+.5)*1.05); gl_FragColor=vec4(mix(o,haze,1.-exp(-pow(length(w-eye)/far,1.6))),1.); }`);
-    const sm = flatShadow(); sm.vertexShader = `attribute vec4 at; uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ float h=(position.z)*at.w; vec3 w=vec3(at.xy+position.xy*at.w+slope*h,at.z+.25); d=length(w-eye); w+=normalize(eye-w)*min(2.4,.02*d+.5); gl_Position=projectionMatrix*vec4(w,1.); }`;
-    this.groves = cells.map(([cx, cy, s, n]) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); g.setAttribute('color', base.attributes.color); g.setAttribute('at', new THREE.InstancedBufferAttribute(a.subarray(s * 4, (s + n) * 4), 4)); g.instanceCount = n; const m = new THREE.Mesh(g, this.leaf), k = new THREE.Mesh(g, sm); m.frustumCulled = k.frustumCulled = false; k.renderOrder = -.5; this.scene.add(m, k); return { m, k, n, g, x: cx * 1000 + 500, y: cy * 1000 + 500, s: new THREE.Sphere(new THREE.Vector3(cx * 1000 + 500, cy * 1000 + 500, 40), 720) }; });
   }
 
   vehicles() {
@@ -209,7 +199,7 @@ export class CityLayer {
   near() {
     const T = this.map.transform; try { const c = T.getCameraLngLat(), [x, y] = toLocal(c.lng, c.lat); this.eye.set(x, y, T.getCameraAltitude()); } catch { this.eye.copy(this.nearPoint); }
     this.frustum.setFromProjectionMatrix(this.camera.projectionMatrix); U.eye.value.copy(this.eye); const on = this.map.getZoom() > 12.3; this.city.root.visible = on && this.city.visible; if (on) this.city.update(this.eye, this.frustum);
-    const R = this.q.trees, e = this.eye; if (this.groves) { this.leaf.uniforms.t.value = performance.now() / 1000; for (const g of this.groves) { const d = Math.hypot(Math.max(0, Math.abs(g.x - e.x) - 500), Math.max(0, Math.abs(g.y - e.y) - 500), Math.max(0, e.z - 80)); g.m.visible = show.trees && d < R && this.frustum.intersectsSphere(g.s); if (g.m.visible) g.g.instanceCount = Math.ceil(g.n * clamp(1.25 - d / R, .2, 1)); g.k.visible = g.m.visible && d < R * .45 && this.city.shadows && U.shade.value > .03; } }
+    const e = this.eye;
     for (const l of this.marks) l.shadow.visible = this.city.shadows && U.shade.value > .03 && Math.hypot(l.x - e.x, l.y - e.y) < 3200; if (this.old) for (const g of this.old) g.visible = on && Math.hypot(e.x, e.y) < 7000;
     this.rails?.update(e);
     if (this.wallShade) this.wallShade.visible = this.city.shadows && U.shade.value > .03 && on;
