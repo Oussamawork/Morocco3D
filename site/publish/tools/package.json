@@ -1,0 +1,6 @@
+{
+  "name": "rabat-tools",
+  "private": true,
+  "description": "What builds and checks the site. package-lock.json holds the checksums: npm ci installs exactly these.",
+  "devDependencies": { "esbuild": "0.28.2", "playwright": "1.66.1" }
+}

@@ -2,15 +2,17 @@
 
 The live map is at https://rabat3d.com. You can run it on your own computer and change how it looks. Nothing you do there changes the live site.
 
+Designs are made in a private copy of the project, [Morocco3D-design](https://github.com/Oussamawork/Morocco3D-design). It cannot publish anything. Accepted designs are carried into the main repository, and go live from there.
+
 ## Start it
 
 You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22 or newer, and an internet connection. Nothing else has to be installed, and you need no key or account besides GitHub.
 
-If the repository is private, accept the invitation from GitHub first and sign in when Git asks. [GitHub Desktop](https://desktop.github.com) does the signing in and the copying for you.
+Accept the invitation from GitHub first and sign in when Git asks. [GitHub Desktop](https://desktop.github.com) does the signing in and the copying for you.
 
 ```
-git clone https://github.com/Oussamawork/Morocco3D.git
-cd Morocco3D
+git clone https://github.com/Oussamawork/Morocco3D-design.git
+cd Morocco3D-design
 git switch -c design/my-idea
 node site/server/local.mjs live
 ```
@@ -42,7 +44,7 @@ The sharp aerial photo you see close to the ground on the live site is missing l
 
 ## Send it
 
-Work on your own branch, never on the default branch `claude/project-thread-fzsvob`: releases are made from it.
+Work on your own branch, not on `main`.
 
 ```
 git add -A
@@ -50,4 +52,4 @@ git commit -m "What changed, in a few words"
 git push -u origin design/my-idea
 ```
 
-Then open a pull request on GitHub into `claude/project-thread-fzsvob`, with pictures of the old and the new look on a computer and on a phone. A draft pull request is fine for an early idea. It goes live only after it has been reviewed, tested and published.
+Then open a pull request on GitHub into `main`, with pictures of the old and the new look on a computer and on a phone. A draft pull request is fine for an early idea. GitHub builds and checks every pull request by itself and keeps pictures of the map on a computer and on a phone (Checks, Short check, Artifacts). Oussama decides which designs go live.

@@ -7,7 +7,9 @@ async () => {
   const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const to64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); };
   // what is live now: path -> fingerprint and size
-  const t = await cloudflare.request({ method: 'GET', path: `${W}/content/v2` }), txt = typeof t === 'string' ? t : new TextDecoder().decode(t);
+  const on = (await cloudflare.request({ method: 'GET', path: `${W}/deployments` })).result.deployments[0].versions.sort((a, b) => b.percentage - a.percentage)[0].version_id;
+  const v = (await cloudflare.request({ method: 'GET', path: `/accounts/${accountId}/workers/workers/rabat-live/versions/${on}`, query: { include: 'modules' } })).result;
+  const txt = new TextDecoder().decode(un64(v.modules.find(m => m.name === 'manifest.txt').content_base64)), notes = txt.split('\n').filter(l => l.startsWith('# '));   // the notes of publish/deploy.mjs stay
   const man = new Map([...txt.matchAll(/^(\/[^|\r\n]*)\|(\d+)\|([0-9a-f]{8})\r?$/gm)].map(m => [m[1], [m[3], +m[2]]]));
   if (man.size !== BASE) throw new Error('base is ' + man.size);
   for (const d of DROP) man.delete(d);
@@ -38,13 +40,13 @@ async () => {
     const r = await cloudflare.request({ method: 'POST', path: `/accounts/${accountId}/workers/assets/upload`, query: { base64: true }, headers: { Authorization: 'Bearer ' + ses.jwt }, body: form });
     if (r.result?.jwt) jwt = r.result.jwt;
   }
-  // the Worker itself; keep_bindings keeps the two secrets without reading them. The database id comes from wrangler.jsonc
+  // the Worker itself; keep_bindings keeps the two secrets without reading them. The database id is the one in publish/worker.json
   const meta = { main_module: 'worker.js', compatibility_date: '2026-12-01', keep_bindings: ['secret_text'], observability: { enabled: false },
     assets: { jwt, config: { run_worker_first: false, html_handling: 'auto-trailing-slash', not_found_handling: 'none', _headers: server['headers.txt'] } },
     bindings: [{ type: 'assets', name: 'ASSETS' }, { type: 'plain_text', name: 'BUILD', text: '3' }, { type: 'd1', name: 'COUNTS', id: '24dd8452-ee78-4010-b0f9-542eecae9c92' }] };
   const f = new FormData(); f.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
   for (const n of ['worker.js', 'api.js', 'stats.js']) f.append(n, new Blob([server[n]], { type: 'application/javascript+module' }), n);
-  f.append('manifest.txt', new Blob([[...man].map(([p, [h, n]]) => `${p}|${n}|${h}`).join('\n')], { type: 'text/plain' }), 'manifest.txt');
+  f.append('manifest.txt', new Blob([[...notes, ...[...man].map(([p, [h, n]]) => `${p}|${n}|${h}`)].join('\n')], { type: 'text/plain' }), 'manifest.txt');
   await cloudflare.request({ method: 'PUT', path: W, body: f });
   const s = (await cloudflare.request({ method: 'GET', path: `${W}/settings` })).result;
   return { files: count, uploaded: up, total: man.size, bindings: s.bindings.map(b => b.name) };
