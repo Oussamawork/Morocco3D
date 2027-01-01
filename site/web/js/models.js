@@ -74,7 +74,7 @@ export const LANDMARKS = [
   { id: 'zaid', at: [-6.869488, 33.977362], h: 15 }, { id: 'enfants', at: [-6.854621, 33.9865], h: 15 }, { id: 'maternite', at: [-6.855813, 33.987174], h: 20 }, { id: 'specialites', at: [-6.858008, 33.982025], h: 15 }, { id: 'moulayyoussef', at: [-6.862883, 34.011274], h: 19 },
   { id: 'parlement', at: [-6.836568, 34.017737], h: 22 }, { id: 'gare', at: [-6.88211, 33.96833], h: 22, also: ['Coach station'] }, { id: 'kamra', at: [-6.867042, 33.991025], h: 17, also: ['9amra', 'Qamra', 'Gamra'] },
   { id: 'airport', at: [-6.74818, 34.03644], h: 16 },
-  { id: 'medersa', at: [-6.827233, 34.039942], h: 13 },
+  { id: 'medersa', at: [-6.827233, 34.039942], h: 13 }, { id: 'mosqueesale', at: [-6.82715, 34.04049], h: 40 },
   { id: 'cathedral', at: [-6.831336, 34.017864], h: 42 },
   { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
   { id: 'bankmaroc', at: [-6.836388, 34.019371], h: 19 }, { id: 'poste', at: [-6.836906, 34.019515], h: 15 },

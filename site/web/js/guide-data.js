@@ -30,6 +30,7 @@ export const GUIDE = {
   consuls: { cat: 'sights', open: 'always', fee: 0 },
   medinasale: { cat: 'sights', open: 'always', fee: 0 },
   medersa: { cat: 'sights', at: [-6.82717, 34.03998], note: { en: 'A monument you can visit for a fee. Guidebooks give 9:30 to 16:30 every day. Not confirmed, so check before you go.', fr: "Monument ouvert à la visite, entrée payante. Les guides indiquent 9:30 à 16:30 tous les jours. Non confirmé : vérifiez avant d'y aller.", ar: 'معلمة مفتوحة للزيارة بمقابل. تذكر أدلة السفر من 9:30 إلى 16:30 كل يوم. غير مؤكد، فتحقق قبل الذهاب.' } },
+  mosqueesale: { cat: 'sights', at: [-6.827214, 34.040033], note: { en: "A place of worship. According to Fodor's travel guide, non-Muslim visitors cannot go in and see it from outside only. We found no official source.", fr: "Lieu de culte. Selon le guide Fodor's, les visiteurs non musulmans n'entrent pas et la voient de l'extérieur seulement. Nous n'avons pas trouvé de source officielle.", ar: 'مكان للعبادة. حسب دليل فودورز السياحي، لا يدخلها الزوار غير المسلمين ويشاهدونها من الخارج فقط. لم نجد مصدرا رسميا.' } },
   mmvi: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 60, src: FNM(31) },
   archeo: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(27) },
   rottembourg: { cat: 'museums', open: ['10:00', '18:00'], shut: 2, fee: 20, src: FNM(36) },
