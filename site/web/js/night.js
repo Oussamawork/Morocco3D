@@ -8,7 +8,7 @@ import { grab, net } from './packs.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
 const N = 7;                                                         // numbers per lamp: x, y, z of the head, direction from the pole to the road, kind, white or warm
-export const KIND = { street: 0, avenue: 1, lane: 2, model: 3 };     // lane: a lantern on a house wall; model: the post belongs to a detailed bridge
+export const KIND = { street: 0, avenue: 1, lane: 2, model: 3 };     // lane: a low lantern; model: the post belongs to a detailed bridge
 const ROAD = { motorway: [36, 8.5, 10, 1, 1], trunk: [34, 7.5, 9.5, 1, 1], primary: [32, 6.5, 9, 1, 1], secondary: [32, 5.5, 8.5, 1, 0], tertiary: [32, 4.6, 7.5, 0, 0] };   // spacing, distance from the middle, height, kind, white
 const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
@@ -88,13 +88,13 @@ export class Night {
     this.glow = new THREE.Points(new THREE.BufferGeometry(), m); this.glow.frustumCulled = false; this.c.scene.add(this.glow);
   }
 
-  // the posts near the visitor: a pole at the kerb with an arm over the road; in lanes only a lantern on the wall
+  // the posts near the visitor: a pole at the kerb with an arm over the road; in lanes a lantern on a thin one
   poles() {
     const P = [], K = [], box = (x0, x1, y, z0, z1, k) => { const g = new THREE.BoxGeometry(x1 - x0, y, z1 - z0).toNonIndexed(), a = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < a.count; i++) { P.push(a.getX(i) + (x0 + x1) / 2, a.getY(i), a.getZ(i) + (z0 + z1) / 2); K.push(n.getX(i), n.getY(i), n.getZ(i), k); } };
     box(-.09, .09, .18, 0, 1, 0); box(0, 1.5, .1, 0, .1, 1); box(1.4, 2.2, .3, -.02, .12, 2);
     const g = this.pole = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(K, 4)); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `attribute vec4 part,aim; attribute vec3 head; varying vec3 w,n; varying float k;
-      void main(){ vec3 p=position; k=part.w; vec2 d=length(aim.xy)>.1?aim.xy:vec2(1.,0.); bool lane=aim.z>1.5; if(k<.5) p.z=lane?0.:mix(aim.z>.5?-11.:-9.,.05,p.z); if(lane){ p.x*=k>1.5?.25:.1; p.z*=k>1.5?3.:1.; } if(aim.z>2.5) p*=0.; w=head+vec3(d*p.x+vec2(-d.y,d.x)*p.y,p.z); n=vec3(d*part.x+vec2(-d.y,d.x)*part.y,part.z); gl_Position=projectionMatrix*vec4(w,1.); }`,
+      void main(){ vec3 p=position; k=part.w; vec2 d=length(aim.xy)>.1?aim.xy:vec2(1.,0.); bool lane=aim.z>1.5; if(k<.5) p=vec3(p.xy*(lane?.6:1.),mix(lane?-5.5:aim.z>.5?-11.:-9.,.05,p.z)); if(lane&&k>.5){ p.x*=k>1.5?.25:.1; p.z*=k>1.5?3.:1.; } if(aim.z>2.5) p*=0.; w=head+vec3(d*p.x+vec2(-d.y,d.x)*p.y,p.z); n=vec3(d*part.x+vec2(-d.y,d.x)*part.y,part.z); gl_Position=projectionMatrix*vec4(w,1.); }`,
       fragmentShader: LIGHT + 'varying vec3 w,n; varying float k; void main(){ vec3 N=normalize(n), c=vec3(.30,.32,.33); vec3 o=shadeit(c,N,1.)+c*street(w,N)*.6; if(k>1.5&&(N.z<-.5||w.z<0.)) o=mix(vec3(.75,.75,.70),vec3(1.,.90,.70),night); else if(k>1.5) o+=vec3(.5,.36,.2)*night; gl_FragColor=vec4(air(o,w),1.); }' });
     this.post = new THREE.Mesh(g, m); this.post.frustumCulled = false; this.post.renderOrder = 1; this.c.scene.add(this.post);
   }

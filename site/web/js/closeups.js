@@ -140,13 +140,15 @@ CityLayer.prototype.near = function () {
   if (w.w.some(l => l.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) < 1500 * this.q.lod))) this.gates = import('./gates.js').then(m => { m.takeOver(this, w, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('gates', x); this.gates = null; this.gatesNext = Date.now() + 15000; });
 };
 
-// The big tree file comes last, so that a slow line first gets the ground, the streets and the houses.
+// Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
   if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(walls, mins, decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
-  if (!this.groves) { const [t, cells] = await Promise.all([bin('trees.bin'), js('trees.json')]); this.trees(this.offRails(new Float32Array(t)), cells); this.map.triggerRepaint(); }
+  if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
+const { near: aroundTrees } = CityLayer.prototype; CityLayer.prototype.near = function () { aroundTrees.call(this); this.woods?.update(this.eye, this.frustum, this.camera); this.boats?.update(this.eye, this.map.getZoom());
+  if (this.woods && !this.sail && this.map.getZoom() > 14 && Math.hypot(this.eye.x - 270, this.eye.y - 780, this.eye.z) < 2800) this.sail = import('./boats.js').then(m => { this.boats = new m.Boats(this); this.map.triggerRepaint(); }).catch(x => { console.warn('boats', x); setTimeout(() => { this.sail = null; }, 15000); }); };
 // roof photos: not sharper than the quality allows
 const { photo } = City.prototype; City.prototype.photo = async function (t, id, z) { const v = Math.min(z, this.q.photo); if ((t.lv || 0) < v) return photo.call(this, t, id, v).catch(() => {}); };
 const { lighter } = CityLayer.prototype; CityLayer.prototype.lighter = function () { const p = this.q.photo; lighter.call(this); this.q.photo = Math.min(p, 16); };
