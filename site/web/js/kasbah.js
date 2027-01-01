@@ -19,7 +19,10 @@ export const POSTS = [[-32.4, -89], [-25.4, -101.3], [-18.3, -113.5], [-11.2, -1
 // grounds the model brings itself: streets.js draws no paving there and night.js puts no street lamps
 export const kasbahSites = () => [TOWN, GARDEN, DIG, FORE].map(s => s.map(([x, n]) => [x + CX, n + CY]));
 const LAWN = [[-64, -99], [-30, -72], [14, -124], [8, -128], [-4, -152]], world = s => s.map(([x, n]) => [x + CX, n + CY]);
-export const kasbahLamps = () => [...[TOWN, GARDEN, DIG, FORE, [[82, -233], [106, -238], [136, -216], [118, -196]]].map(s => ({ outline: world(s), rows: [] })), { outline: world(LAWN), rows: POSTS.flatMap(([x, n]) => [x + CX, n + CY, hill(x, n) + 4.4, 0, 0, 3, 0]) }];
+const GLOW = Array.from({ length: 17 * 23 }, (_, i) => [-100 + i % 17 * 15, -170 + (i / 17 | 0) * 15]).filter(p => inside(TOWN, ...p));
+export const kasbahLamps = () => [...[TOWN, GARDEN, DIG, FORE, [[82, -233], [106, -238], [136, -216], [118, -196]]].map(s => ({ outline: world(s), rows: [] })), // seen from afar the lanes between the white houses glow: lights without lanterns, kind 5, every 15 m
+  { outline: world([[0, 0], [1, 0], [0, 1]]), rows: GLOW.flatMap(([x, n]) => [x + CX, n + CY, floor(x, n) + 7.5, 0, 0, 5, .3]) },
+  { outline: world(LAWN), rows: POSTS.flatMap(([x, n]) => [x + CX, n + CY, hill(x, n) + 4.4, 0, 0, 3, 0]) }];
 // height of the model's own ground for a visitor on foot; null outside it
 export const stand = (x, y) => { const e = x - CX, n = y - CY; if (Math.abs(e) > 150 || Math.abs(n) > 250) return null; if (inside(SEMA, e, n)) return TERRACE; if (inside(TOWN, e, n)) return Math.max(soil(e, n), floor(e, n)) + .5; return inside(GARDEN, e, n) ? soil(e, n) + .42 : inside(DIG, e, n) ? soil(e, n) + .42 : inside(FORE, e, n) ? foot(e, n) : null; };
 // The ground the map draws is finer than dem(): up to 3.5 m higher in the west, lower in the east. Steps of 15 cm, 12 = equal, on a grid of 16 m from the south-west corner (-160, -260), rows going north.
@@ -49,10 +52,13 @@ const far = new THREE.Group();
 export const farKasbah = () => ({ group: far, update() {} });
 for (const m of MONUMENTS) if (m.id === 'baboudaia' || m.id === 'khanzira') m.build = null;
 
+// The mapped wall of Salé runs round the outside of Bab Lakhmiss and would hide its arch: it stops at one side of the gate and goes on at the other.
+const [LX, LY] = toLocal(-6.81795, 34.03643), past = l => { const at = p => Math.hypot(p[0] - LX, p[1] - LY) < 15.45; if (!l.some(at)) return [l]; const out = [[]]; for (const p of l) if (!at(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(q => q.length > 1); };
+
 const { heritage } = CityLayer.prototype;
 CityLayer.prototype.heritage = function (walls, mins, decks) {
   const mine = l => l.every(p => near(p[0], p[1])), M = p => Math.hypot(p[0] - CX - MINARET[0], p[1] - CY - MINARET[1]) < 12, w = walls.w.filter(mine), t = walls.t.filter(p => near(p[0], p[1]));
-  const r = heritage.call(this, { ...walls, w: walls.w.filter(l => !mine(l)), t: walls.t.filter(p => !near(p[0], p[1])) }, mins.filter(p => !M(p)), decks);
+  const r = heritage.call(this, { ...walls, w: walls.w.filter(l => !mine(l)).flatMap(past), t: walls.t.filter(p => !near(p[0], p[1])) }, mins.filter(p => !M(p)), decks);
   const q = new THREE.Group(); q.add(ramparts({ w, t: [...t, [CX - 45.6, CY - 60.9, 23.4, 13.9, 39, .676], [CX + 49, CY + 188, 5, 43, 15, .516]] }), minarets(mins.filter(M)));
   const g = bake(q); g.rotation.x = -Math.PI / 2; g.position.set(-CX, -Z0, CY); far.add(g);
   g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); far.updateMatrixWorld(true);

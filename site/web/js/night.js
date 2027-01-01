@@ -21,10 +21,11 @@ import { kamraLamps } from './kamra-far.js';
 import { beachLamps, deckTop } from './plages-far.js';
 import { marinaLamps, marinaTop } from './marina-far.js';
 import { kasbahLamps } from './kasbah.js';
+import { avenueLamps } from './avenue.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
 const N = 7;                                                         // numbers per lamp: x, y, z of the head, direction from the pole to the road, kind, white or warm
-export const KIND = { street: 0, avenue: 1, lane: 2, model: 3 };     // lane: a low lantern; model: the post belongs to a detailed bridge
+export const KIND = { street: 0, avenue: 1, lane: 2, model: 3, lantern: 1.3, spot: 4, wash: 5 };     // lane: a low lantern; model: the post belongs to a detailed bridge; lantern: an avenue's tall post with a bowed arm and a glass lantern; spot: a small light in the ground; wash: light only, nothing to see
 const ROAD = { motorway: [36, 8.5, 10, 1, 1], trunk: [34, 7.5, 9.5, 1, 1], primary: [32, 6.5, 9, 1, 1], secondary: [32, 5.5, 8.5, 1, 0], tertiary: [32, 4.6, 7.5, 0, 0] };   // spacing, distance from the middle, height, kind, white
 // the avenue at the aqueduct of Salé: its lamps stand on the strips between the carriageways, not in the road
 const aqueductLamps = () => { const [X, Y, t] = SPOT[2], C = Math.cos(t), N = Math.sin(t), at = (x, z) => [X + x * C + z * N, Y + x * N - z * C]; return { outline: avenueSite(), rows: [[-2.9, 97], [-2.9, 69], [-2.65, 41], [-2.9, 15], [-3.1, -19], [-3.8, -47], [-4.4, -75], [-4.9, -102], [-5.4, -128]].flatMap(([x, z], i) => { const k = i % 2 ? 1 : -1; return [...at(x, z), 29.1 - .0165 * z, k * C, k * N, 1, 0]; }) }; };
@@ -34,7 +35,7 @@ const able = gl => gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 
 export class Night {
   constructor(city) {
-    this.c = city; this.own = new Map([['police', policeLamps()], ['agdal', agdalLamps()], ['airport', airportLamps()], ['gare', gareLamps()], ['kamra', kamraLamps()], ['aqueducsale', aqueductLamps()], ['beach', beachLamps()], ['marina', marinaLamps()], ['mmvi', mmviLamps()], ['bnrm', libraryLamps()], ['essais', essaisLamps()], ['assounna', mosqueLamps()], ...kasbahLamps().map((l, i) => ['kasbah' + i, l]), ['chellah', chellahLamps()], ['park', parkLamps()], ['coast', coastLamps()]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
+    this.c = city; this.own = new Map([['police', policeLamps()], ['agdal', agdalLamps()], ['airport', airportLamps()], ['gare', gareLamps()], ['kamra', kamraLamps()], ['aqueducsale', aqueductLamps()], ['beach', beachLamps()], ['marina', marinaLamps()], ['mmvi', mmviLamps()], ['bnrm', libraryLamps()], ['essais', essaisLamps()], ['assounna', mosqueLamps()], ...kasbahLamps().map((l, i) => ['kasbah' + i, l]), ['chellah', chellahLamps()], ['park', parkLamps()], ['coast', coastLamps()], ['nasr', avenueLamps(KIND.lantern, KIND.spot)]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
     this.weak = city.q.light || city.q.lod < .5; this.able = !!able(city.r.getContext());
     this.heads(); this.poles(); this.maps(); this.floor(); this.build(); this.small();
   }
@@ -73,7 +74,7 @@ export class Night {
     const rt = (n, mips) => new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: mips ? THREE.LinearMipmapNearestFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: mips, depthBuffer: false });
     this.near = rt(this.weak ? 512 : 1024, false); this.wide = rt(1024, true); this.cam = new THREE.Camera(); this.draw = new THREE.Scene();
     this.splat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { box: { value: new THREE.Vector4() }, px: { value: 1024 } },
-      vertexShader: `attribute vec4 aim; uniform vec4 box; uniform float px; varying vec4 v; void main(){ float lane=step(1.5,aim.z)*step(aim.z,2.5), big=step(.5,aim.z)*step(aim.z,1.5), wash=step(3.5,aim.z), R=lane>.5?20.:wash>.5?17.:big>.5?48.:36.; vec2 p=position.xy+aim.xy*(lane>.5?.3:1.8); gl_Position=vec4((p-box.xy)/box.z*2.,0.,1.); gl_PointSize=2.*R/box.z*px; v=vec4(aim.w,position.z,lane>.5?.6:wash>.5?.34:big>.5?1.15:.85,R/(lane>.5?4.5:wash>.5?6.:big>.5?9.:7.)); }`,
+      vertexShader: `attribute vec4 aim; uniform vec4 box; uniform float px; varying vec4 v; void main(){ float lane=step(1.5,aim.z)*step(aim.z,2.5), big=step(.5,aim.z)*step(aim.z,1.5), wash=step(3.5,aim.z), R=lane>.5?20.:wash>.5?17.:big>.5?48.:36.; vec2 p=position.xy+aim.xy*(lane>.5?.3:1.8); gl_Position=vec4((p-box.xy)/box.z*2.,0.,1.); gl_PointSize=2.*R/box.z*px; v=vec4(aim.w,position.z,lane>.5?.6:aim.z>4.5?.66:wash>.5?.34:big>.5?1.15:.85,R/(lane>.5?4.5:wash>.5?6.:big>.5?9.:7.)); }`,
       fragmentShader: 'varying vec4 v; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float w=1.-d*d, q=d*v.w, e=v.z*w*w/pow(1.+q*q,1.25); gl_FragColor=vec4(e*(1.-v.x),e*v.x,e*v.y*.01,1.); }' });
     const p = new THREE.Points(this.glow.geometry, this.splat); p.frustumCulled = false; this.draw.add(p);
     // the floodlights of the old walls and the minarets also reach the ground in front of them
@@ -105,8 +106,8 @@ export class Night {
   heads() {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { night: U.night, eye: U.eye, scale: { value: 1000 }, dpr: { value: 1 } },
       vertexShader: `attribute vec4 aim; uniform vec3 eye; uniform float night,scale,dpr; varying vec3 c; varying float soft; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-        void main(){ float r=h(position.xy), lane=step(1.5,aim.z)*step(aim.z,2.5), on=smoothstep(.34+.26*r,.40+.26*r,night); vec3 p=position; p.xy+=aim.xy*(lane>.5?.3:1.8); float d=length(p-eye), s=scale/d*(lane>.5?2.2:3.4); p+=normalize(eye-p)*.5; gl_Position=projectionMatrix*vec4(p,1.);
-          float lo=1.8*dpr, a=clamp(s/lo,.0,1.); a=mix(a*a,1.,.16); soft=smoothstep(4.*dpr,14.*dpr,s); gl_PointSize=clamp(s,lo,34.*dpr); c=mix(vec3(1.,.66,.34),vec3(1.,.88,.70),aim.w)*(.86+.28*h(position.yx))*a*on*(lane>.5?.7:1.); if(on<=0.) gl_Position=vec4(2.,2.,2.,1.); }`,
+        void main(){ float r=h(position.xy), lane=step(1.5,aim.z)*step(aim.z,2.5), on=smoothstep(.34+.26*r,.40+.26*r,night); vec3 p=position; p.xy+=aim.xy*(lane>.5?.3:1.8); float d=length(p-eye), s=scale/d*(aim.z>3.5?.8:lane>.5?2.2:3.4); p+=normalize(eye-p)*.5; gl_Position=projectionMatrix*vec4(p,1.);
+          float lo=1.8*dpr, a=clamp(s/lo,.0,1.); a=mix(a*a,1.,.16); soft=smoothstep(4.*dpr,14.*dpr,s); gl_PointSize=clamp(s,lo,34.*dpr); c=mix(vec3(1.,.66,.34),vec3(1.,.88,.70),aim.w)*(.86+.28*h(position.yx))*a*on*(lane>.5?.7:1.); if(on<=0.||aim.z>4.5) gl_Position=vec4(2.,2.,2.,1.); }`,
       fragmentShader: 'varying vec3 c; varying float soft; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float halo=exp(-d*d*4.5)*(1.-d), core=smoothstep(mix(.9,.26,soft),mix(.2,.12,soft),d); gl_FragColor=vec4(c*(halo*mix(.8,.38,soft)+core*mix(.7,1.,soft)),1.); }' });
     this.glow = new THREE.Points(new THREE.BufferGeometry(), m); this.glow.frustumCulled = false; this.c.scene.add(this.glow);
   }
@@ -115,10 +116,15 @@ export class Night {
   poles() {
     const P = [], K = [], box = (x0, x1, y, z0, z1, k) => { const g = new THREE.BoxGeometry(x1 - x0, y, z1 - z0).toNonIndexed(), a = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < a.count; i++) { P.push(a.getX(i) + (x0 + x1) / 2, a.getY(i), a.getZ(i) + (z0 + z1) / 2); K.push(n.getX(i), n.getY(i), n.getZ(i), k); } };
     box(-.09, .09, .18, 0, 1, 0); box(0, 1.5, .1, 0, .1, 1); box(1.4, 2.2, .3, -.02, .12, 2);
+    // the lantern: a stepped foot, a ring, the bow, a hook and the glass with its cap. Fourth number: 4 iron, 5 glass
+    const turned = (R, k, x = 0, n = 8) => { const g = new THREE.LatheGeometry(R.map(q => new THREE.Vector2(q[0], q[1])), n).rotateX(Math.PI / 2).toNonIndexed(), a = g.attributes.position, m = g.attributes.normal; for (let i = 0; i < a.count; i++) { P.push(a.getX(i) + x, a.getY(i), a.getZ(i)); K.push(m.getX(i), m.getY(i), m.getZ(i), k); } };
+    turned([[.3, -8.7], [.3, -8.2], [.2, -7.9], [.17, -7.1], [.24, -7], [.11, -6.8], [.085, -1.5], [.14, -1.4], [.07, -1.25], [.055, 1.05], [.1, 1.15], [0, 1.4]], 4);
+    for (let i = 0; i < 9; i++) { const q = t => [1.75 * (1 - Math.cos(t * 2.2)) / 1.589, -.25 + 1.05 * Math.sin(t * 2.2)], [a, b] = q(i / 9), [c, d] = q((i + 1) / 9), l = Math.hypot(c - a, d - b) + .03, g = new THREE.BoxGeometry(l, .06, .06).rotateY(-Math.atan2(d - b, c - a)).toNonIndexed(), e = g.attributes.position, n = g.attributes.normal; for (let j = 0; j < e.count; j++) { P.push(e.getX(j) + (a + c) / 2, e.getY(j), e.getZ(j) + (b + d) / 2); K.push(n.getX(j), n.getY(j), n.getZ(j), 4); } }
+    turned([[.05, .6], [.05, .46], [.27, .3], [.3, .26]], 4, 1.75, 6); turned([[.27, .27], [.15, -.3], [0, -.36]], 5, 1.75, 6);
     const g = this.pole = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(K, 4)); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `attribute vec4 part,aim; attribute vec3 head; varying vec3 w,n; varying float k;
-      void main(){ vec3 p=position; k=part.w; vec2 d=length(aim.xy)>.1?aim.xy:vec2(1.,0.); bool lane=aim.z>1.5; if(k<.5) p=vec3(p.xy*(lane?.6:1.),mix(lane?-5.5:aim.z>.5?-11.:-9.,.05,p.z)); if(lane&&k>.5){ p.x*=k>1.5?.25:.1; p.z*=k>1.5?3.:1.; } if(aim.z>2.5) p*=0.; w=head+vec3(d*p.x+vec2(-d.y,d.x)*p.y,p.z); n=vec3(d*part.x+vec2(-d.y,d.x)*part.y,part.z); gl_Position=projectionMatrix*vec4(w,1.); }`,
-      fragmentShader: LIGHT + 'varying vec3 w,n; varying float k; void main(){ vec3 N=normalize(n), c=vec3(.30,.32,.33); vec3 o=shadeit(c,N,1.)+c*street(w,N)*.6; if(k>1.5&&(N.z<-.5||w.z<0.)) o=mix(vec3(.75,.75,.70),vec3(1.,.90,.70),night); else if(k>1.5) o+=vec3(.5,.36,.2)*night; gl_FragColor=vec4(air(o,w),1.); }' });
+      void main(){ vec3 p=position; k=part.w; vec2 d=length(aim.xy)>.1?aim.xy:vec2(1.,0.); bool lane=aim.z>1.5; if(k<.5) p=vec3(p.xy*(lane?.6:1.),mix(lane?-5.5:aim.z>.5?-11.:-9.,.05,p.z)); if(lane&&k>.5){ p.x*=k>1.5?.25:.1; p.z*=k>1.5?3.:1.; } if(aim.z>2.5) p*=0.; bool tall=aim.z>1.2&&aim.z<1.5; if(tall!=(k>3.5)) p*=0.; w=head+vec3(d*p.x+vec2(-d.y,d.x)*p.y,p.z); n=vec3(d*part.x+vec2(-d.y,d.x)*part.y,part.z); gl_Position=projectionMatrix*vec4(w,1.); }`,
+      fragmentShader: LIGHT + 'varying vec3 w,n; varying float k; void main(){ vec3 N=normalize(n), c=k>3.5?vec3(.07,.17,.14):vec3(.30,.32,.33); vec3 o=shadeit(c,N,1.)+c*street(w,N)*.6; if(k>4.5) o=mix(vec3(.62,.66,.64),vec3(1.25,1.1,.85),night); else if(k>3.5) o+=c*night*.25; else if(k>1.5&&(N.z<-.5||w.z<0.)) o=mix(vec3(.75,.75,.70),vec3(1.,.90,.70),night); else if(k>1.5) o+=vec3(.5,.36,.2)*night; gl_FragColor=vec4(air(o,w),1.); }' });
     this.post = new THREE.Mesh(g, m); this.post.frustumCulled = false; this.post.renderOrder = 1; this.c.scene.add(this.post);
   }
   plant(x, y) {                                                      // only the posts close by

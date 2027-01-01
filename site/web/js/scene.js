@@ -86,9 +86,10 @@ export class CityLayer {
     const shore = shoreDistance(p, ix);
     this.water = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6,
-      uniforms: { t: { value: 0 }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, amp: { value: 1 }, len: { value: 90 }, night: { value: 0 }, shore: { value: shore } },
+      uniforms: { t: { value: 0 }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: new THREE.Color() }, skyc: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, amp: { value: 1 }, len: { value: 90 }, night: { value: 0 }, shore: { value: shore }, lampNear: U.lampNear, lampWide: U.lampWide, lampN: U.lampN, lampW: U.lampW },
       vertexShader: 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `precision highp float; varying vec3 w; uniform float t,amp,len,night; uniform vec3 eye,sun,tint,skyc,sunc; uniform sampler2D shore;
+      fragmentShader: `precision highp float; varying vec3 w; uniform float t,amp,len,night; uniform vec3 eye,sun,tint,skyc,sunc; uniform sampler2D shore,lampNear,lampWide; uniform vec4 lampN,lampW;
+        vec2 lamps(vec2 p){ vec2 a=(p-lampN.xy)*lampN.z; return lampN.w>.5&&max(abs(a.x),abs(a.y))<.47?textureLod(lampNear,a+.5,0.).rg:textureLod(lampWide,(p-lampW.xy)*lampW.z+.5,0.).rg; }      // r warm, g white, see night.js
         float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
         float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         vec2 wave(vec2 p,vec2 d,float l,float a,float s){ float k=6.2832/l; return d*cos(dot(p,d)*k - t*s*sqrt(9.8*k))*a*k; }
@@ -105,7 +106,10 @@ export class CityLayer {
           float F=.03+.97*pow(1.-max(dot(E,N),0.),5.); vec3 body=mix(tint*1.25+vec3(.0,.05,.03)*(1.-night),tint*.72,smoothstep(60.,510.,off)),c=mix(body,skyc,clamp(F*1.1+.05,0.,1.));
           float sp=pow(max(dot(N,H),0.),mix(70.,210.,fine))*step(0.,sun.z)*1.1; sp=sp/(1.+sp*.9); c+=sunc*sp*.62;
           float crest=smoothstep(.10,.24,length(g))*A*.22*fade*(.4+.6*n(p*.18+t*.2)); c=mix(c,vec3(1.)*mix(.95,.25,night),clamp(crest,0.,.55));
-          float far=1.-smoothstep(9000.,26000.,length(p)); float a=mix(mix(mix(.62,.46,river),.96,deep),mix(.9,.97,deep),night)*far + (sp+crest+F*.5)*.5*far;
+          // after dark the lights on the bank stand in the water as broken streaks towards the visitor
+          float shine=0.; if(night>.3&&lampW.w>.5){ vec2 d=normalize(w.xy-eye.xy),x=vec2(-d.y,d.x); vec2 l=vec2(0.); for(int i=0;i<6;i++){ float k=float(i)+.5; vec2 o=lamps(p+d*(k*k*5.+6.)+x*(n(p*.11+t*.15)-.5)*5.); l=max(l,min(o,1.3)*(1.-k*.13)); }
+            float broken=.35+.9*smoothstep(.35,.75,n(vec2(dot(p,x)*.10,dot(p,d)*.55-t*.5)))*fine+.35*(1.-fine); vec3 lit=(l.r*vec3(1.,.60,.28)+l.g*vec3(1.,.82,.60))*broken*(.42+.5*F)*smoothstep(.3,.8,night); c+=lit; shine=max(lit.r,lit.g); }
+          float far=1.-smoothstep(9000.,26000.,length(p)); float a=mix(mix(mix(.62,.46,river),.96,deep),mix(.9,.97,deep),night)*far + (sp+crest+F*.5+shine)*.5*far;
           // marina basin: hide the boats of the ground photo, drawn ones lie there
           vec2 m=w.xy; float s=min(min(dot(m-vec2(763.7,1029.5),vec2(-.893,.450))*-1.,dot(m-vec2(826.4,999.9),vec2(.997,-.072))*-1.),min(dot(m-vec2(763.7,1029.5),vec2(.427,.904))*-1.,(m.y-722.)*.25)),b=smoothstep(-6.,2.,s);
           c=mix(c,c*.5+vec3(.075,.195,.18)*(1.-night),b); a=mix(a,1.,b);
