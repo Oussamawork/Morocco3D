@@ -44,6 +44,9 @@ data/trees/3_-4.bin|42|4d278147
 data/trees/3_0.bin|11707|3878911d
 data/trees/3_1.bin|11270|64b8e2ac
 guide/bus.json|52908|d9ac3698
+guide/ground-moulay.bin|426200|61ad4fef
+guide/ground-univ.bin|697432|007b58ca
+guide/ground-zaid.bin|388122|9b63038a
 guide/lanes.txt|196776|dc32a4ca
 guide/medina.txt|36386|5847c2b5
 guide/sale-ground.txt|49460|8d5d13d8
@@ -74,8 +77,8 @@ js/cathedral-far.js|2677|953dd374
 js/cathedral.js|20031|16cbbcb5
 js/chellah-far.js|5611|9b5fc632
 js/chellah.js|34974|7c09db56
-js/city.js|35068|91b3ee18
-js/closeups.js|22229|352e116f
+js/city.js|35085|89daa459
+js/closeups.js|22862|531898b6
 js/coast-far.js|5863|79842d21
 js/coast-ground.js|12946|4442301d
 js/coast-plots.js|1948|8f2e783d
@@ -88,7 +91,7 @@ js/essais-far.js|2743|d474cf14
 js/essais-trees.js|3512|bedbb258
 js/essais.js|22091|2d742045
 js/faculties-plan.js|24374|a0b7d496
-js/faculties.js|27825|82be7253
+js/faculties.js|27944|548007a9
 js/feeds.js|2452|be73bdee
 js/flag.js|6414|f78cda43
 js/fronts.js|1637|a5e0f742
@@ -98,7 +101,7 @@ js/gate-names.js|1416|1bba3db2
 js/gates.js|38620|1eeac5b5
 js/geo.js|2790|25b5de06
 js/gone.js|5334|6734506b
-js/grounds.js|13953|ae203ae7
+js/grounds.js|11016|38db34ed
 js/guide-data.js|34758|9cd7258d
 js/guide.js|16576|549d6bc8
 js/hassan.js|25947|c5549943
@@ -115,10 +118,10 @@ js/kasralbahr.js|14874|12fd8c04
 js/library-far.js|4122|6ce76ee5
 js/library.js|18916|f2d275c7
 js/liveries.js|11953|9310fd4b
-js/loading.js|4067|341256d0
-js/main.js|46326|bc75b2eb
+js/loading.js|4094|098e124d
+js/main.js|46729|610109f1
 js/malls-plan.js|6718|32fc3bd5
-js/malls.js|33243|03f72353
+js/malls.js|33342|6c535ddd
 js/marina-far.js|10943|1aca9760
 js/marina-round.js|7479|08a5f6c8
 js/marina.js|19456|570f9929
@@ -133,7 +136,7 @@ js/models.js|10119|2a8726b5
 js/monuments.js|10054|475f8b18
 js/mosque-sale.js|15767|da35f3ca
 js/mosques.js|16968|2a74dc51
-js/night.js|13236|f3972121
+js/night.js|13508|df581449
 js/nouzhat-data.js|10066|650f5b0d
 js/nouzhat-far.js|685|e9f6e203
 js/nouzhat.js|9874|4a890264
@@ -162,6 +165,7 @@ js/police-gate.js|10087|1102516c
 js/police.js|21211|8182c641
 js/poste-far.js|2008|65f3fbc8
 js/poste.js|11923|accb97a3
+js/prepare.js|2631|43b7ac80
 js/promenade-plan.js|3000|210c3b4b
 js/promenade.js|3044|cdeedb9c
 js/rails.js|13991|e1813161
@@ -175,7 +179,7 @@ js/sale-ground.js|2670|f4354ace
 js/sale-kit.js|6617|bc739800
 js/salesights-far.js|6395|99991f90
 js/salesights.js|23616|a719dfa6
-js/scene.js|22458|76a9abbe
+js/scene.js|22814|b7ca0a88
 js/shade.js|1960|a091d690
 js/shapes.js|2522|db3e3ac9
 js/share.js|2094|3ca0be12
@@ -188,7 +192,7 @@ js/stadium-site.js|21653|0e87d928
 js/stadium.js|14013|b21a0a9b
 js/station-far.js|2120|3080889b
 js/station.js|14717|b840fda7
-js/streets.js|36850|97163bec
+js/streets.js|36946|2b66e433
 js/style.js|6935|dd7896d6
 js/telecom-far.js|2238|3d38ddb7
 js/telecom.js|12005|5e151b10
@@ -202,7 +206,7 @@ js/tracks.js|161341|ef3c90f5
 js/transit.js|3311|3d8a872f
 js/trees.js|14740|40c9297c
 js/turn.js|7723|289c9876
-js/vehicles.js|11025|0ca64dee
+js/vehicles.js|11044|af8acaa8
 js/walk.js|21165|7c99ce27
 js/zoo-data.js|29744|60c1a1ff
 js/zoo-far.js|498|8c85b92c
