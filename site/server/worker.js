@@ -2,8 +2,8 @@ import { api } from './api.js';
 import { count, stats } from './stats.js';
 // The map is open to everyone. Cloudflare serves the files itself, free and without a daily limit (header rules: server/headers.txt).
 // Only requests that match no file reach this code, and only those count towards the free 100,000 a day.
-// The guide's walking network may be left out of a release: then it comes from this project's public repository, at a fixed commit,
-// is checked against its fingerprint and kept in the cache. After rebuilding it, change both values.
+// The guide's walking network ships with the site since release 34. What follows is only for a release that leaves it out: then it comes from this project's repository at a fixed commit, which works only
+// while that is public, is checked against its fingerprint and kept in the cache. After rebuilding it, change both values.
 const WALK = { url: 'https://raw.githubusercontent.com/Oussamawork/Morocco3D/73c9fea411aeb797faa80a84056294893cef792f/site/web/guide/walk.bin', sha: '992bef0e8765ff52fe66dd8e462b0b68522a5570bbfdd1fdf089468cd92c38ed' };
 async function walk(ctx) {
   const key = new Request('https://cache.rabat-live.internal/walk/' + WALK.sha), hit = await caches.default.match(key); if (hit) return hit;
