@@ -6,7 +6,7 @@ import './stadium-names.js';   // the Olympic stadium's name
 
 // Places the map did not name yet.
 NAMED.push({ id: 'moulayhassan', at: [-6.82385, 33.9760], h: 24 }, { id: 'almedina', at: [-6.84505, 34.00528], h: 22 },
-  { id: 'parure', at: [-6.83545, 34.03047], h: 8 }, { id: 'essais', at: [-6.84587, 34.00826], h: 10 }, { id: 'consuls', at: [-6.83468, 34.02851], h: 8 }, { id: 'beach', at: [-6.83760, 34.03305], h: 4 });
+  { id: 'parure', at: [-6.83545, 34.03047], h: 8 }, { id: 'consuls', at: [-6.83468, 34.02851], h: 8 }, { id: 'beach', at: [-6.83760, 34.03305], h: 4 });
 Object.assign(PLACES, {
   moulayhassan: { en: ['Moulay El Hassan Stadium', 'Home of FUS Rabat in Hay Nahda, about 22,000 seats'], fr: ['Stade Moulay El Hassan', 'Stade du FUS à Hay Nahda, environ 22 000 places'], ar: ['ملعب مولاي الحسن', 'ملعب الفتح الرباطي بحي النهضة، نحو 22000 مقعد'] },
   almedina: { en: ['Al Medina Stadium (Al Barid)', 'In Agdal, reopened in 2025, about 18,000 seats'], fr: ['Stade Al Medina (Al Barid)', 'À Agdal, rouvert en 2025, environ 18 000 places'], ar: ['ملعب المدينة (البريد)', 'بأكدال، أعيد افتتاحه سنة 2025، نحو 18000 مقعد'] },

@@ -31,6 +31,7 @@ import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
 import { farLibrary, LIBRARY } from './library-far.js';
+import { farEssais, ESSAIS } from './essais-far.js';
 import { ramparts } from './monuments.js';
 
 // turn: direction of the model's x axis, from east. ball: radius and height used to skip it when out of view. sink: how far below z the ground around it lies.
@@ -61,7 +62,7 @@ const DETAIL = {
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   mmvi: { build: farMmvi, ...MMVI },
-  bnrm: { build: farLibrary, ...LIBRARY },
+  bnrm: { build: farLibrary, ...LIBRARY }, essais: { build: farEssais, ...ESSAIS },
   mausoleum: { build: buildMausoleum, turn: .45, z: 32.6, h: 34, ball: [40, 14], reach: 620, sink: 0 },
 };
 // the Chellah has a slope of its own and is fetched only when someone comes near; until then the simple walls and gate stand there
