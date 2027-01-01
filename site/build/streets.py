@@ -128,7 +128,16 @@ for w in W.values():
     t = w.get('tags') or {}
     if t.get('landuse') in ('brownfield', 'greenfield', 'construction'): VAC.append((poly(w), t['landuse'] == 'construction' or t['landuse'] == 'brownfield' and w['id'] % 2 == 0))
     if t.get('landuse') == 'military' or t.get('amenity') == 'prison' or 'Royal Guard' in t.get('name', '') or t.get('amenity') == 'police' and 'building' not in t or t.get('diplomatic') and 'building' not in t: SHUT.append(poly(w))
-VAC = [(g.intersection(NEW), f) for g, f in VAC + [(ragged(l), False) for l in PLOTS] if g.intersects(NEW)]; KEEP_ = unary_union([KEEP_, unary_union(SHUT).intersection(NEW)]); print('empty plots', len(VAC), 'left alone', len(SHUT))
+VAC = [(g.intersection(NEW), f) for g, f in VAC + [(ragged(l), False) for l in PLOTS] if g.intersects(NEW)]; KEEP_ = unary_union([KEEP_, unary_union(SHUT).intersection(NEW)])
+# round Hassan II Park: the park and its car parks are drawn by web/js/park.js; the grounds behind the old wall (way 592220904) are private and keep their photo; the strip before that wall becomes grass
+PARK_ = [poly(W[i]).buffer(-1) for i in (1278085349, 704602224, 704602199, 704602215) if i in W]
+WALL_ = [loc(*p) for p in [(-6.83594, 33.99893), (-6.8355, 33.99929), (-6.83308, 34.00115), (-6.83227, 34.00175), (-6.83186, 34.00213), (-6.83141, 34.00244), (-6.83065, 34.0031), (-6.83015, 34.00344), (-6.82939, 34.00411)]]
+PARK_ = unary_union([*PARK_, Polygon([*WALL_, loc(-6.8385, 34.00411), loc(-6.8385, 33.99893)]).buffer(-4)]); KEEP_ = unary_union([KEEP_, PARK_])
+if 411814349 in W and 731210534 in W:
+    ave_ = linemerge([line(W[i]) for i in (731210534, 411814349)]); wl_ = LineString(WALL_); a_, b_ = sorted(ave_.project(Point(p)) for p in (WALL_[0], WALL_[-1]))
+    near_wall = [ave_.interpolate(a_ + (b_ - a_) * k / 60) for k in range(61)]; near_wall.sort(key=lambda p: -wl_.project(p))
+    green.append(unary_union([Polygon([*WALL_, *[(p.x, p.y) for p in near_wall]]).buffer(0), wl_.buffer(4, cap_style='flat')]).difference(ave_.buffer(6.4)).difference(PARK_).buffer(-1).buffer(1))
+print('empty plots', len(VAC), 'left alone', len(SHUT))
 
 # --- how wide each road is: lanes, but never over a mapped pavement or into a house
 sideT = STRtree([w[0] for w in walks]); TWIN = [c for c in cars if c[3] in BIG or c[3] in ('trunk_link', 'primary_link')]; twinT = STRtree([c[1] for c in TWIN])
@@ -245,7 +254,7 @@ def square(k_):
     if not beds.is_empty: near_by = whole.intersection(beds.buffer(40)); slit = near_by.buffer(3.5).buffer(-3.5).difference(whole); stone = unary_union([stone, slit.buffer(.06).difference(beds)]); whole = unary_union([whole, slit]).buffer(.05)      # narrow slits would keep a gap open
     holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
     if not beds.is_empty: gaps = [g for g in flatten(holes) if g.distance(beds) < .5]; lawn = unary_union([lawn, *[q for g in gaps for q in flatten(g.buffer(-2.5).buffer(1, join_style='mitre', mitre_limit=2)) if q.area > 40]])
-    stone = unary_union([stone, holes.buffer(.06)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth, beds.buffer(-.3)]))
+    stone = unary_union([stone, holes.buffer(.06).difference(PARK_)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth, beds.buffer(-.3)]))
     # villa districts: the yards round small houses, which nobody mapped, become gardens with a paved edge
     if sq.intersects(VILLAS):
         small = unary_union([b for b in B if 40 < b.area < 420]); big = unary_union([b for b in B if b.area >= 420])
