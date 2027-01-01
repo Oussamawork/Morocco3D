@@ -31,7 +31,10 @@ def houses():
             for _ in range(r): rings.append(V[v:v + Q[q]]); v += Q[q]; q += 1
             if len(rings[0]) > 2 and area.distance(Point(rings[0][0])) < 60: out.append(Polygon(rings[0], [x for x in rings[1:] if len(x) > 2]).buffer(0))
     return out
-HOUSES = houses(); BT = STRtree(HOUSES); print('houses', len(HOUSES))
+HOUSES = houses()
+# plain boxes that malls.js takes away and that leave no house behind: pool pavilions at the Ritz-Carlton, the fountain and the awnings at the Sofitel, the small box before the Story hotel
+GONE = [(x + a, y + b) for (x, y), l in [(loc(-6.8437, 33.9188), [(255.2, 36.2), (245.6, 76.4), (256.6, 50.7)]), (loc(-6.8374, 33.9904), [(-13.9, 73.1), (27.8, -14.4), (29.6, -18.2), (31.4, -22)]), (loc(-6.8940, 33.9812), [(-204.5, -73.4)])] for a, b in l]
+HOUSES = [h for h in HOUSES if not any(math.hypot(h.centroid.x - a, h.centroid.y - b) < 2.5 for a, b in GONE)]; BT = STRtree(HOUSES); print('houses', len(HOUSES))
 at = lambda x, y, *pts: Polygon([(x + a, y + b) for a, b in pts])
 # the detailed monuments bring their own ground
 hx, hy = loc(-6.82279, 34.02414); sx, sy = loc(-6.88907, 33.95979); tx, ty = loc(-6.81505, 34.02553); cx, cy = loc(-6.8216, 34.0062)
@@ -89,6 +92,9 @@ print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', 
 NEW = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[21:]])
 PLOTS = [[(-6.85519, 33.98286), (-6.8539, 33.9838), (-6.85314, 33.98468), (-6.85246, 33.98525), (-6.8517, 33.98559), (-6.85079, 33.98566), (-6.84973, 33.98512), (-6.84871, 33.98449), (-6.84973, 33.98367), (-6.85057, 33.98305), (-6.85091, 33.98254), (-6.85186, 33.98191), (-6.85284, 33.98179), (-6.85519, 33.98179)],     # between the Ibn Sina tower and the two avenues
     [(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
+# the Story hotel: forecourt towards the avenue, terrace round the pool and the lawn beyond it, assumed like the Ritz-Carlton's
+sx_, sy_ = loc(-6.8940, 33.9812); areas += [at(sx_, sy_, (-190, -108), (-164, -58), (-170, -28), (-198, -28), (-216, -60), (-223, -106)), at(sx_, sy_, (-238, -54), (-286, -32), (-290, -44), (-262, -76), (-236, -98), (-221, -102))]; green.append(at(sx_, sy_, (-286, -32), (-297, -28), (-299, -50), (-268, -84), (-238, -108), (-221, -112), (-221, -102), (-236, -98), (-262, -76), (-290, -44)))
+green += [at(rx, ry, (100, 60), (183, 108), (231, 123), (225, 142), (184, 130), (181, 138), (165, 133), (158, 151), (160, 158), (170, 165), (165, 176), (130, 174), (109, 161), (77, 135), (68, 121), (72, 112), (84, 84), (84, 62)), at(*loc(-6.8374, 33.9904), (14, 92), (34, 91), (60, 82), (72, 82), (84, 86), (80, 100), (20, 101))]      # the Ritz-Carlton's front garden and a strip at the Sofitel's drive, likewise
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988), (-6.8326, 33.9657, -6.82815, 33.96955)]])      # Hay Riad, Souissi and round Mega Mall
 # Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
 YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:48] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
