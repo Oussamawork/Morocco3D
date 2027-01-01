@@ -31,7 +31,10 @@ def houses():
             for _ in range(r): rings.append(V[v:v + Q[q]]); v += Q[q]; q += 1
             if len(rings[0]) > 2 and area.distance(Point(rings[0][0])) < 60: out.append(Polygon(rings[0], [x for x in rings[1:] if len(x) > 2]).buffer(0))
     return out
-HOUSES = houses(); BT = STRtree(HOUSES); print('houses', len(HOUSES))
+HOUSES = houses()
+# plain boxes that malls.js takes away and that leave no house behind: pool pavilions at the Ritz-Carlton, the fountain and the awnings at the Sofitel, the small box before the Story hotel
+GONE = [(x + a, y + b) for (x, y), l in [(loc(-6.8437, 33.9188), [(255.2, 36.2), (245.6, 76.4), (256.6, 50.7)]), (loc(-6.8374, 33.9904), [(-13.9, 73.1), (27.8, -14.4), (29.6, -18.2), (31.4, -22)]), (loc(-6.8940, 33.9812), [(-204.5, -73.4)])] for a, b in l]
+HOUSES = [h for h in HOUSES if not any(math.hypot(h.centroid.x - a, h.centroid.y - b) < 2.5 for a, b in GONE)]; BT = STRtree(HOUSES); print('houses', len(HOUSES))
 at = lambda x, y, *pts: Polygon([(x + a, y + b) for a, b in pts])
 # the detailed monuments bring their own ground
 hx, hy = loc(-6.82279, 34.02414); sx, sy = loc(-6.88907, 33.95979); tx, ty = loc(-6.81505, 34.02553); cx, cy = loc(-6.8216, 34.0062)
@@ -67,6 +70,7 @@ def poly(w): p = [N[n]['p'] for n in w['nodes'] if n in N]; return Polygon(p).bu
 def rings(r): L = [line(W[m['ref']]) for m in r['members'] if m['type'] == 'way' and m['ref'] in W and m.get('role') != 'inner' and len(W[m['ref']]['nodes']) > 1]; m = linemerge(L) if L else None; return unary_union([Polygon(g.coords).buffer(0) for g in getattr(m, 'geoms', [m]) if m is not None and g.is_ring]) if L else Polygon()
 CAR = {'motorway': 3.6, 'trunk': 3.5, 'primary': 3.4, 'secondary': 3.3, 'tertiary': 3.3, 'motorway_link': 4.5, 'trunk_link': 4.5, 'primary_link': 4.5, 'secondary_link': 4.5, 'tertiary_link': 4.5, 'residential': 3.1, 'unclassified': 3.1, 'service': 4, 'living_street': 5}
 BIG = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
+BATHS = {332076054, 1274935462, 1274935463, 821253914, 821253915, 1504216095}     # the pools of the Sofitel, the Ritz-Carlton and the Story hotel
 cars, walks, lanes, cross, areas, green, lots, tram, POOLS = [], [], [], [], [], [], [], [], []
 PITCH = [w for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and (w.get('tags') or {}).get('sport') == 'soccer']
 for w in W.values():
@@ -85,7 +89,7 @@ for w in W.values():
     elif t.get('landuse') in ('grass', 'flowerbed', 'village_green') or t.get('leisure') in ('park', 'garden') or w['id'] == 1444611007 or t.get('leisure') == 'pitch' and t.get('sport') == 'soccer': green.append(poly(w))
     elif t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey', 'rooftop'): lots.append(poly(w))
     elif t.get('railway') == 'tram' and not t.get('bridge') and t.get('tunnel') != 'yes': tram.append(line(w))
-    elif t.get('amenity') == 'fountain': POOLS.append(poly(w))
+    elif t.get('amenity') == 'fountain' or t.get('leisure') == 'swimming_pool' and w['id'] in BATHS: POOLS.append(poly(w))
     elif t.get('place') == 'square': areas.append(poly(w))
 areas += [COMPLEX, MEDINA_, *(poly(W[i]) for i in (279206421, 1105271839) if i in W)];   # with the square over the zoo's car park and the sports club beside Moulay El Hassan Stadium
 areas.append(at(sx, sy, (-393, 207), (-355, 214), (-345, 196), (-346, 179), (-314, 143), (-292, 112), (-273, 98), (-281, 89), (-310, 111), (-355, 152), (-381, 174), (-391, 192)))   # the gravel yard in the wood, where the road ends at the sports field
@@ -96,6 +100,8 @@ for r in REL.values():
     t = r.get('tags') or {}
     if t.get('landuse') in ('grass', 'flowerbed') or t.get('leisure') in ('park', 'garden'): green.append(rings(r))
     elif t.get('highway') == 'pedestrian' or t.get('place') == 'square': areas.append(rings(r))
+# the Ritz-Carlton: nobody mapped the terrace round its pools, the lawn before it and the garden court; where they end is assumed
+rx, ry = loc(-6.8437, 33.9188); areas.append(at(rx, ry, (229, 24), (296, 45), (277, 110), (212, 89))); green += [at(rx, ry, *l) for l in ([(231, 12), (318, 38), (292, 120), (279, 112), (297, 45), (229, 23)], [(104, -6), (200, 24), (192, 47), (174, 41), (176, 36), (151, 32), (147, 34), (107, 21), (105, 26), (96, 23)], [(162, 168), (243, 193), (239, 207), (224, 203), (196, 192), (168, 182), (158, 179)])]
 print('cars', len(cars), 'walks', len(walks), 'lanes', len(lanes), 'crossings', len(cross), 'lots', len(lots), 'green', len(green))
 
 # Empty plots: plain earth. Mapped ones, and a few drawn by hand beside the new landmarks (PLOTS). Only building sites and some of the mapped plots get a wall, which is invented.
@@ -110,9 +116,13 @@ CAMPUS += [site(lo, la, 0, 0, p) for lo, la, p in ((-6.869488, 33.977362, [(-18,
 # car parks that are mapped as a point only, at Cheikh Zaid: their edges follow the drives round them
 LOTS_ = [site(-6.869488, 33.977362, 0, 0, p) for p in ([(16, -60), (28, -65), (46, -69), (66, -37), (46, -28), (38, -16)], [(53, -14), (88, -9), (104, 20), (79, 36)], [(-28, 158), (62, 89), (93, 65), (114, 47), (110, 38), (68, 68), (28, 97), (-34, 138)])]; lots += LOTS_
 PLOTS = [[(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.8525, 33.95027), (-6.85227, 33.94918), (-6.85204, 33.9481), (-6.85432, 33.9481)], [(-6.84937, 33.9529), (-6.84732, 33.9529), (-6.84751, 33.95251), (-6.84788, 33.95205), (-6.84909, 33.95189)]]     # across the streets west and east of the police headquarters
-VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
+# the Story hotel: forecourt towards the avenue, terrace round the pool and the lawn beyond it, assumed like the Ritz-Carlton's
+sx_, sy_ = loc(-6.8940, 33.9812); areas += [at(sx_, sy_, (-190, -108), (-164, -58), (-170, -28), (-198, -28), (-216, -60), (-223, -106)), at(sx_, sy_, (-238, -54), (-286, -32), (-290, -44), (-262, -76), (-236, -98), (-221, -102))]; green.append(at(sx_, sy_, (-286, -32), (-297, -28), (-299, -50), (-268, -84), (-238, -108), (-221, -112), (-221, -102), (-236, -98), (-262, -76), (-290, -44)))
+green += [at(rx, ry, (100, 60), (183, 108), (231, 123), (225, 142), (184, 130), (181, 138), (165, 133), (158, 151), (160, 158), (170, 165), (165, 176), (130, 174), (109, 161), (77, 135), (68, 121), (72, 112), (84, 84), (84, 62)), at(*loc(-6.8374, 33.9904), (14, 92), (34, 91), (60, 82), (72, 82), (84, 86), (80, 100), (20, 101))]      # the Ritz-Carlton's front garden and a strip at the Sofitel's drive, likewise
+areas.append(at(*loc(-6.8374, 33.9904), (74, -5), (110, 14), (122, 4), (116, -14), (94, -34), (82, -22)))      # the yard between the Sofitel and the building east of it
+VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988), (-6.8326, 33.9657, -6.82815, 33.96955)]])      # Hay Riad, Souissi and round Mega Mall
 # Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
-YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
+YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:54] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
 # Nouzhat Hassan Garden as its model draws it (INSIDE in web/js/nouzhat-far.js): the gaps between its edge and the streets are closed, with grass inside a paved edge where there is room
 NOUZHAT = (lambda x, y: Polygon([(x + a, y + b) for a, b in [[111.1, 117.4], [128.7, 78.2], [184.2, 102.3], [202.5, 55.2], [227.3, 63.2], [265.7, 88.3], [324, 3.6], [319, -4.5], [316.5, -47.5], [216.9, -114.3], [202, -110], [180, -118], [171.5, -130.2], [171.1, -145.1], [61.7, -218.5], [49.4, -216.9], [36.1, -200.7], [20.3, -176.1], [31.1, -159.6], [61.6, -144.1], [59.1, -125.2], [53.3, -115.2], [-12.3, -55.7], [-94.4, -.8], [-94.8, 29.5]]]))(*loc(-6.83535, 34.02236))
 COURTS = [poly(w) for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and ((w['tags'].get('surface') in ('clay', 'hard', 'acrylic', 'concrete', 'asphalt')) or w['tags'].get('sport') in ('tennis', 'basketball', 'handball', 'volleyball', 'padel'))]

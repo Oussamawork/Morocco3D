@@ -19,13 +19,13 @@ const felt = T => feltT ||= canvas(T, 512, 512, (g, W) => { g.fillStyle = '#f3f3
   for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? 'rgba(60,54,44,.10)' : 'rgba(255,255,255,.18)'; g.fillRect(hash(i, 10) * W, hash(i, 11) * W, 2, 2); } }, [24, 24]);
 const soot = T => sootT ||= canvas(T, 4, 64, (g, W, H) => { const q = g.createLinearGradient(0, H, 0, 0); q.addColorStop(0, 'rgba(52,44,34,.62)'); q.addColorStop(.4, 'rgba(60,52,42,.28)'); q.addColorStop(1, 'rgba(60,52,42,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); });
 const cells = T => cellT ||= canvas(T, 128, 192, (g, W, H) => { g.fillStyle = '#c9ced2'; g.fillRect(0, 0, W, H); g.fillStyle = '#16243d'; g.fillRect(4, 4, W - 8, H - 8); g.fillStyle = 'rgba(160,180,205,.35)'; for (let i = 1; i < 6; i++) g.fillRect(4 + i * 20, 4, 1, H - 8); for (let i = 1; i < 9; i++) g.fillRect(4, 4 + i * 20, W - 8, 1); }, [1, 1]);
-const pairs = ([z, ...v]) => ({ z, p: Array.from({ length: v.length / 2 }, (_, i) => [v[i * 2], v[i * 2 + 1]]) });
-const within = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
+export const pairs = ([z, ...v]) => ({ z, p: Array.from({ length: v.length / 2 }, (_, i) => [v[i * 2], v[i * 2 + 1]]) });
+export const within = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 // the outline moved outwards by d
-const grow = (p, d) => p.map((b, i) => { const a = p.at(i - 1), c = p[(i + 1) % p.length], n = (q, r) => { const L = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1; return [(r[1] - q[1]) / L, (q[0] - r[0]) / L]; }, u = n(a, b), v = n(b, c), k = d / Math.max(.35, 1 + u[0] * v[0] + u[1] * v[1]); return [b[0] + (u[0] + v[0]) * k, b[1] + (u[1] + v[1]) * k]; });
+export const grow = (p, d) => p.map((b, i) => { const a = p.at(i - 1), c = p[(i + 1) % p.length], n = (q, r) => { const L = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1; return [(r[1] - q[1]) / L, (q[0] - r[0]) / L]; }, u = n(a, b), v = n(b, c), k = d / Math.max(.35, 1 + u[0] * v[0] + u[1] * v[1]); return [b[0] + (u[0] + v[0]) * k, b[1] + (u[1] + v[1]) * k]; });
 
 // everything a campus is built from; all: its blocks, so that no window is made where two of them touch
-function tools(THREE, S, near) {
+export function tools(THREE, S, near) {
   const K = kit(THREE), all = [], V = p => new THREE.Vector2(p[0], p[1]);
   const walls = (bin, p, y0, y1, c) => p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); K.put(bin, sheet(THREE, [y0, y1].map(y => [[a[0], y, -a[1], 0, y], [b[0], y, -b[1], L, y]])), { c }); });
   const cap = (bin, p, y, c, hole) => { const s = new THREE.Shape(p.map(V)); if (hole) s.holes = [new THREE.Path(hole.map(V))]; K.put(bin === 'roof' ? 'top' : bin, new THREE.ShapeGeometry(s).rotateX(-PI / 2), { y, c }); };   // its texture counts in metres
@@ -79,7 +79,7 @@ function tools(THREE, S, near) {
   return { K, all, walls, cap, slab, pane, block, entrance, frame, finish };
 }
 const round = (w, d, r, n = 5) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].flatMap(([a, b], q) => Array.from({ length: n + 1 }, (_, i) => { const t = (q - 1 + i / n) * PI / 2; return [a * (w / 2 - r) + Math.cos(t) * r, b * (d / 2 - r) + Math.sin(t) * r]; }));
-const sign = (THREE, S, F, x, v, y, w, h, face, lines, { bg, ink = '#fff' } = {}) => {   // face: 1 looks along +v, -1 along -v
+export const sign = (THREE, S, F, x, v, y, w, h, face, lines, { bg, ink = '#fff' } = {}) => {   // face: 1 looks along +v, -1 along -v
   const t = canvas(THREE, 1024, Math.round(1024 * h / w), (g, W, H) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } else g.clearRect(0, 0, W, H); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach(([s, y, k, ar]) => { g.font = `700 ${H * k}px ${ar ? '"Noto Sans Arabic","Geeza Pro",Tahoma,' : ''}Arial,"Liberation Sans",sans-serif`; g.direction = ar ? 'rtl' : 'ltr'; g.fillText(s, W / 2, H * y, W * .96); }); });
   const m = S.add(new THREE.PlaneGeometry(w, h), S.mat({ map: t, vertexColors: false, color: 0xffffff, alphaTest: bg ? 0 : .4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }, 'vec3(1.,.95,.85)*.7'), 'sign'), [e, n] = F.at(x, v); m.position.set(e, y + h / 2, -n); m.rotation.y = F.ang + (face > 0 ? PI : 0); return m;
 };

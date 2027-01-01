@@ -76,6 +76,9 @@ export const LANDMARKS = [
   { id: 'airport', at: [-6.74818, 34.03644], h: 16 },
   { id: 'medersa', at: [-6.827233, 34.039942], h: 13 }, { id: 'mosqueesale', at: [-6.82715, 34.04049], h: 40 },
   { id: 'cathedral', at: [-6.831336, 34.017864], h: 42 },
+  // malls and large hotels: malls.js builds them when someone comes near
+  { id: 'carrousel', at: [-6.89402, 33.98105], z: 20, h: 12, land: 17.5, face: 62, also: ['Carrousel', 'Le Carrousel', 'Mall'] }, { id: 'story', at: [-6.89635, 33.98070], z: 13.8, h: 19, land: 17.8, face: 300, also: ['Story Rabat'] }, { id: 'megamall', at: [-6.83014, 33.96774], z: 92.5, h: 12, land: 17.5, face: 72, also: ['Mall'] },
+  { id: 'sofitel', at: [-6.8373, 33.99035], z: 69.5, h: 43, land: 17.1, face: 340, also: ['Jardin des Roses', 'Hilton'] }, { id: 'ritz', at: [-6.84155, 33.91985], z: 117.2, h: 10, land: 17.2, face: 318, also: ['Ritz Carlton', 'Dar Es Salam'] },
   { id: 'benachir', at: [-6.831489, 34.042673], h: 11 }, { id: 'aqueducsale', at: [-6.816202, 34.047688], h: 12, also: ['Sour El Kouas', 'Sour El Akouas', 'Sour Laqwas'] }, { id: 'horloge', at: [-6.8181, 34.034698], h: 13 },
   { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
   { id: 'bankmaroc', at: [-6.836388, 34.019371], h: 19 }, { id: 'poste', at: [-6.836906, 34.019515], h: 15 },

@@ -234,6 +234,12 @@ CityLayer.prototype.near = function () {
   this.schools = import('./faculties.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('faculties', x); setTimeout(() => { this.schools = null; }, 15000); });
 };
 
+// Le Carrousel, Mega Mall, the Sofitel and the Ritz-Carlton: likewise, from malls.js.
+const MALLS = [[-5905, -4541], [18, -6021], [-683, -3517], [-1264, -11481]], { near: shopping } = CityLayer.prototype;
+CityLayer.prototype.near = function () {
+  shopping.call(this); const e = this.eye; if (this.malls || !this.ready || this.map.getZoom() < 14 || e.z > 2500 || !MALLS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2600 * this.q.lod)) return;
+  this.malls = import('./malls.js').then(m => { m.takeOver(this, closeUp); this.map.triggerRepaint(); }).catch(x => { console.warn('malls', x); setTimeout(() => { this.malls = null; }, 15000); });
+};
 // Hassan II Park: lawns, paths, sports grounds and fountains on its real slope. Until park.js has come, the ground photo shows it.
 const PARK = toLocal(-6.8325, 33.999), { near: stroll } = CityLayer.prototype;
 CityLayer.prototype.near = function () {
@@ -264,11 +270,11 @@ CityLayer.prototype.near = function () {
   tend.call(this); const e = this.eye; if (this.grounds) return this.grounds.update?.(); if (!this.ready || document.getElementById('load') || this.map.getZoom() < 13.8 || !WARDS.some(s => Math.hypot(s[0] - e.x, s[1] - e.y) < 2400)) return;
   this.grounds = {}; import('./grounds.js').then(m => { this.grounds = m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('grounds', x); setTimeout(() => { this.grounds = null; }, 15000); });
 };
-
+const PRAYER = [[-87, -6035], [-5858, -4480]];   // prayer rooms inside the two malls, which have no minaret
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1]) && !PRAYER.some(p => Math.hypot(p[0] - m[0], p[1] - m[1]) < 25)), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
