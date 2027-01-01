@@ -2,6 +2,7 @@
 // Frame as in mmvi-far.js. Outline, entrances, steps and lawns: OpenStreetMap. Fronts: photographs of 2014 to 2024 on Wikimedia Commons (looked at, not copied).
 // Not visible in them and therefore assumed: the back, the gate towards Rue Benghazi (a copy of the western one), the roof with its dome (a glass dome over the patio is described, not shown), the number of bays.
 // The large pictures behind the arches change with the exhibitions: these here are invented, and so are the sculptures on the lawn.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { X0, X1, Z0, Z1, MAIN, SIDE, TOP, FLOOR, RUNS, LAMPS, PI, opening } from './mmvi-far.js';
 
@@ -111,8 +112,8 @@ export function buildMmvi(THREE, { near = true, site = null, lite = false } = {}
   K.put('post', K.lathe([[0, 0], [.13, 0], [.1, .5], [.055, .6], [.05, 3.7], [.1, 3.8], [0, 3.8]], 8), { c: 0x3d4a48 }); K.put('post', K.lathe([[.3, 4.45], [.33, 4.5], [0, 4.62]], 4), { c: 0x3d4a48 }); S.many(K.done('post'), S.mat({ roughness: .5 }, 'vec3(.1)'), 'posts', LAMPS.map(([x, z]) => [x, 0, z, 1, 1, PI / 4]), 1);
   { const g = K.lathe([[.1, 3.8], [.29, 4.45]], 4), b = new THREE.MeshBasicMaterial({ color: 0xfff1d6, side: two }); K.put('head', g); const h = S.many(K.done('head'), b, 'heads', LAMPS.map(([x, z]) => [x, 0, z, 1, 1, PI / 4])); S.heads = b; h.userData.cast = false; }
   const bollards = []; for (let i = 0; i < 9; i++) bollards.push([-13 + i * 3.2, 0, 31.1]); K.put('pin', K.lathe([[.11, 0], [.11, .85], [.09, .92], [0, .92]], 10), { c: 0xb9bdbd }); S.many(K.done('pin'), S.mat({ roughness: .35, metalness: .5 }, 'vec3(.15)'), 'bollards', bollards.map(p => [...p, 1, 1, 0]), 1);
-  const flag = (x, y, z, h, w) => { K.put('steel', new THREE.CylinderGeometry(.045, .06, h, 6).translate(0, h / 2, 0), { x, y, z, c: 0xe6e6e6 }); const g = new THREE.PlaneGeometry(w, w * .66, 8, 1).translate(w / 2, h - w * .36, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 2.6) * .12 * p.getX(i)); K.put('flag', g, { x, y, z, ry: -.5 }); };
-  flag(X0 - 1, SIDE.h, SIDE.z, 4.6, 2.4); for (const x of [-30, -17, 17, 30]) flag(x, 0, 27.2, 7, 1.8);
+  const flag = (x, y, z, h, w) => { K.put('steel', new THREE.CylinderGeometry(.045, .06, h, 6).translate(0, h / 2, 0), { x, y, z, c: 0xe6e6e6 }); poles.push([x, y + h, z, w, y + 1, .045]); }, poles = [];
+  flag(X0 - 1, SIDE.h, SIDE.z, 4.6, 2.4); for (const x of [-30, -17, 17, 30]) flag(x, 0, 27.2, 7, 1.8); flags(THREE, S, poles, { lite });
   for (const [x, z] of [[-12.6, 30], [11.9, 30], [-44.5, -6.5], [-44.5, 3.5]]) { bx('dark', x - .04, x + .04, 0, 4.4, z - .04, z + .04, 0x22282b); K.put('art', (() => { const g = new THREE.PlaneGeometry(.8, 2.3).translate(.48, 3, 0), u = g.attributes.uv; for (let j = 0; j < 4; j++) u.setXY(j, (.3 + u.getX(j) * .35) / 4, u.getY(j)); return g; })(), { x, z, ry: x < -20 ? -PI / 2 : 0 }); }
 
   // --- pictures: pattern of the metal band, invented exhibition pictures, lettering, flag
@@ -125,11 +126,10 @@ export function buildMmvi(THREE, { near = true, site = null, lite = false } = {}
     at(3, () => { g.fillStyle = '#ece4d4'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#23262b'; g.fillRect(60, 70, 150, 370); g.fillStyle = '#2b7a78'; g.beginPath(); g.arc(330, 190, 110, 0, 7); g.fill(); g.fillStyle = '#d98b28'; g.fillRect(250, 320, 200, 120); });
   });
   const name = canvas(THREE, 1024, 512, (g, w) => { g.clearRect(0, 0, w, 512); g.fillStyle = '#e9f0ee'; g.textAlign = 'center'; g.font = '300 250px "Helvetica Neue",Arial,sans-serif'; g.fillText('MMVI', w / 2, 215, 980); g.font = '400 66px "Helvetica Neue",Arial,sans-serif'; g.fillText('MUSÉE MOHAMMED VI', w / 2, 300, 980); g.font = '400 50px "Helvetica Neue",Arial,sans-serif'; g.fillText('ART MODERNE & CONTEMPORAIN', w / 2, 366, 980); g.direction = 'rtl'; g.font = '400 58px "Noto Sans Arabic","Geeza Pro",Tahoma,Arial,sans-serif'; g.fillText('متحف محمد السادس للفن الحديث والمعاصر', w / 2, 452, 980); });
-  const red = canvas(THREE, 192, 128, (g, w, h) => { g.fillStyle = '#c1272d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#006233'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * PI * .8; g[i ? 'lineTo' : 'moveTo'](w / 2 + Math.cos(a) * 32, h / 2 + Math.sin(a) * 32); } g.closePath(); g.stroke(); });
   const lit = (bin, o, f, cast = 1) => S.add(K.done(bin), S.mat(o, f), bin, cast);
   lit('wall', { side: two, roughness: .85 }, LIGHT.wall); lit('soffit', { side: two, emissive: 0x45433f }, 'vec3(1.,.86,.62)*.75', 0); lit('inner', { side: two }, LIGHT.inside, 0); lit('grey', { roughness: .7 }, LIGHT.wall, 0); lit('dark', {}, 'vec3(.12)', 0); lit('steel', { roughness: .4, metalness: .3 }, 'vec3(1.,.9,.7)*.2', 0); lit('step', { roughness: .8 }, 'vec3(1.,.86,.62)*.35', 0); lit('gravel', { roughness: 1 }, 'vec3(1.,.86,.62)*.2', 0); lit('stone', { side: two, roughness: .6 }, 'vec3(1.,.88,.7)*.4');
   lit('glass', { roughness: .12, metalness: .25, side: two }, 'vec3(3.4,2.7,1.7)*(.55+.45*exp(-max(y-.5,0.)/4.))', 0); lit('dome', { roughness: .18, metalness: .1, side: two }, 'vec3(1.5,1.35,1.1)*.8'); lit('band', { map: pattern, roughness: .5 }, 'vec3(1.,.9,.72)*.5', 0);
-  lit('art', { map: art, vertexColors: false, side: two }, 'vec3(1.,.93,.82)*.9', 0); lit('flag', { map: red, vertexColors: false, side: two }, 'vec3(.5)', 0); lit('sign', { map: name, vertexColors: false, alphaTest: .35, side: two, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }, 'vec3(.9)', 0);
+  lit('art', { map: art, vertexColors: false, side: two }, 'vec3(1.,.93,.82)*.9', 0); lit('sign', { map: name, vertexColors: false, alphaTest: .35, side: two, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }, 'vec3(.9)', 0);
   const day = new THREE.Color(0xcfd2cb), night = new THREE.Color(0xfff0cf).multiplyScalar(1.7), update = q => { S.update(q); S.heads.color.copy(day).lerp(night, q.night || 0); }; update({});
   return { group: S.g, update };
 }

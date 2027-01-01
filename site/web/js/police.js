@@ -3,6 +3,7 @@
 // Read from photographs by Hespress, Le360, TelQuel and 2M of the opening: the north front, the office blocks, the garden, the emblem fountain, the sign at the street. The wall and everything outside it: police-edge.js.
 // Not visible there and therefore assumed: the main building's garden side, the outer side of its west wing, the roofs' details. The buildings south of the avenue are plain volumes.
 // Left out on purpose: everything about guarding the place. The portrait on the front and in the garden is a plain tiled panel here.
+import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { sheet } from './shapes.js';
 import { BLOCKS, LOW, LAMPS, SHIFT, WALL, ground, lit, world, POLICE } from './police-far.js';
@@ -89,9 +90,9 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
   bx('blue', -5.4, 5.4, -4.6, 9, 0, .25, 0xe9e2d2); bx('blue', -4.8, 4.8, -4, 8.4, .25, .32, 0x2b57b0); bx('blue', -3.3, 3.3, -3, 3.6, .3, .8, 0xf0ece2); bx('blue', -2.7, 2.7, -2.4, 3, .8, .9, 0x2b57b0); bx('blue', -.8, .8, -.5, 1.1, .8, 1.9, 0x20407f); for (const s of [-1, 1]) bx('blue', s * 3.6, s * 5, 9, 37, .03, .12, 0x2b57b0);
   for (const [x, w, h, k] of [[0, 13, 13.7, 'zellige'], [-10.1, 7, 7.2, 'flagcloth'], [10.1, 7, 7.2, 'board']]) { bx('dark', x - w / 2, x + w / 2, -36.5, -34, .2, h, 0x14161b); panel(k, x, -33.94, 1.2, w - 2, h - 2.2); } panel('emblem', 10.1, -33.88, 1.9, 2.9, 4.35); bx('pave', -16, 16, -42, -29, .04, .2, 0xe6d9c2);
   for (const s of [-1, 1]) bx('pave', s * 27, s * 28, -171, -47, .03, .3, 0xf3ecdf); K.put('pole', K.lathe([[0, 0], [.2, 0], [.09, 24], [0, 24]], 8), { z: 110 }); K.put('pave', K.lathe([[0, 0], [2.4, 0], [2.4, .4], [0, .4]], 20), { z: 110, c: 0xf3ecdf });
-  const cloth = (x, v, y, w, h) => SH(range(4, j => range(9, i => [x - w * i / 8, y - h * j / 3 - i * .05, -v + Math.sin(i * .9) * .16 * i / 8 * w / 2, i / 8, 1 - j / 3]))); K.put('flagcloth', cloth(0, -110, 23.6, 5.4, 3.6)); K.put('flagcloth', cloth(0, 84, 27, 3, 2)); K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 6], [0, 6]], 6), { y: 21.6, z: -84 });
+  const poles = [[0, 24, 110, 5.4, 1.4, .09], [0, 27.6, -84, 3, 22.6, .06]]; K.put('pole', K.lathe([[0, 0], [.09, 0], [.06, 6], [0, 6]], 6), { y: 21.6, z: -84 });
   // two rows of flags in front of the gate
-  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const x = s * 12.5, v = 98 + i * 4.2; K.put('pole', K.lathe([[0, 0], [.1, 0], [.06, 8], [0, 8]], 6), { x, z: -v }); K.put('flagcloth', cloth(x, v, 7.8, 2, 1.7)); }
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const x = s * 12.5, v = 98 + i * 4.2; K.put('pole', K.lathe([[0, 0], [.1, 0], [.06, 8], [0, 8]], 6), { x, z: -v }); poles.push([x, 8, -v, 2.4, 1.2, .06]); }
 
   // --- turning circle with two basins, and the emblem fountain by the avenue
   const jets = []; for (const s of [-1, 1]) { const P = [...range(13, i => { const a = PI * i / 12; return [Math.cos(a) * 13.5, 2.4 + Math.sin(a) * 9]; })].map(([x, v]) => [-5 + x, v * s]), g = (k, d) => new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, v]) => new THREE.Vector2(-5 + (x + 5) * k, s * 6 + (v - s * 6) * k))), { depth: d, bevelEnabled: false }).rotateX(-PI / 2); K.put('basin', g(1, .8), { z: -164, c: 0x2c2f38 }); K.put('blue', g(.93, .84), { z: -164, c: 0x3d5b7c }); for (let i = 0; i < 4; i++) jets.push([-14 + i * 6, .8, -164 - s * 5.6, 1, .9 + hash(i, s) * .3]); }
@@ -102,7 +103,7 @@ function buildPolice(THREE, { near = true, site = null, lite = false, up } = {})
     K.put('gold', K.lathe([[0, 0], [1.15, 0], [1.3, .7], [1.1, .75], [0, .75]], 16), { ...at, y: y + 2.7, c: 0xcdb488 }); for (const [x, z] of [[0, 0], [.55, .4], [-.55, .4], [.55, -.4], [-.55, -.4]]) K.put('gold', new THREE.SphereGeometry(.62, 10, 7), { x: at.x + x * Math.cos(turn) + z * Math.sin(turn), y: y + 3.9, z: at.z - x * Math.sin(turn) + z * Math.cos(turn), c: 0xa81c26 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; for (let j = 0; j < 5; j++) { const t = j / 5 * 1.45; K.put('gold', new THREE.IcosahedronGeometry(.2, 1), { x: at.x + Math.cos(a) * 1.28 * Math.cos(t), y: y + 3.6 + Math.sin(t) * 1.15, z: at.z + Math.sin(a) * 1.28 * Math.cos(t), c: 0xdcc493 }); } }
     const star = new THREE.Shape(range(10, i => { const a = PI / 2 + i * PI / 5, r = i % 2 ? .28 : .72; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })); K.put('gold', new THREE.ExtrudeGeometry(star, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), { ...at, y: y + 5.2, c: 0xdcc493 }); }
-  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); { const g = cloth(0, 0, 0, 4.2, 2.8); K.put('flagcloth', g, { x: E.flag[0], y: E.flag[2], z: -E.flag[1], ry: -PI / 2 }); }
+  const E = edge(THREE, K, S, { up, panel, tiled, bx, lite }); jets.push(...E.jets); poles.push(E.flag); flags(THREE, S, poles, { lite });
   for (const [a, b] of [[88.2, 145.6]]) flat('bands', -26.6, 26.6, a, b, .06);
 
   // --- south of the avenue: plain volumes, and the minaret that shows above them in the photographs
