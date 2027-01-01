@@ -33,6 +33,13 @@ Deploying from a cloud session: the live Worker carries a text module `manifest.
 - `node test/guide.cjs URL [pictures folder] [desktop|phone|arabic]` checks it.
 - Opening times and prices were checked in December 2026. Change the date in the texts whenever they are checked again.
 
+## Streets and walk mode
+
+- `web/js/streets.js` draws streets, kerbs, crossings, parked cars, medina shop fronts and name signs near the ground. It is fetched only below zoom 15.6 and loads squares of 320 m from `web/streets/` around the eye.
+- `web/streets/` is made by `build/osmpull.py FOLDER` (OpenStreetMap, ODbL; add areas in `AREAS`) and `python3 build/streets.py FOLDER`. It needs the map data. Parked cars, paving, lane lines, shop fronts and the roofs over medina lanes are drawn in, not mapped: keep them under Illustration in the About text.
+- `web/js/walk.js` is walk mode: `rabat.goWalk([lng, lat], bearing)` starts it, `rabat.walk.leave()` ends it, `rabat.walking` says if it is on.
+- `node test/walk.cjs URL [pictures folder] [phone]` checks it: walls, height, thumb stick, coming back.
+
 ## Trams and trains
 
 - `web/js/vehicles.js` the detailed trams and trains shown on zoom, `web/js/liveries.js` their paint, `web/js/rails.js` tracks, wires, stops and platforms. From far away `scene.js` draws simple blocks.

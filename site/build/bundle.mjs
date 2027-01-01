@@ -3,9 +3,12 @@
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
 const hash = (b, f) => crypto.createHash('sha256').update(b).update(path.basename(f)).digest('hex').slice(0, 8);
 const old = new Map(fs.readFileSync('live/manifest.txt', 'utf8').trim().split('\n').map(l => l.split('|')).map(([p, s, h]) => [p, h]));
-const files = {}, now = [], all = fs.readdirSync('dist/web', { recursive: true }).filter(f => (/\.(js|css|html|txt)$/.test(f) || f === 'guide/bus.json' || f === 'packs/heads.json' || f === 'preview.jpg' || f.startsWith('data/trees/')) && !f.startsWith('vendor'));
+const files = {}, now = [], all = fs.readdirSync('dist/web', { recursive: true }).filter(f => (/\.(js|css|html|txt)$/.test(f) || /^streets\/.*\.json$/.test(f) || f === 'guide/bus.json' || f === 'packs/heads.json' || f === 'preview.jpg' || f.startsWith('data/trees/')) && !f.startsWith('vendor'));
 for (const f of all) { const b = fs.readFileSync('dist/web/' + f), h = hash(b, f); now.push(`${f}|${b.length}|${h}`); if (old.get(f) !== h) files[f] = [h, b.length, b.toString(/\.(jpg|bin)$/.test(f) ? 'base64' : 'utf8')]; }   // the publishing step decodes .jpg and .bin files
 if (process.argv[2] === '--done') { fs.writeFileSync('live/manifest.txt', now.sort().join('\n') + '\n'); process.exit(); }
 const server = Object.fromEntries(['worker.js', 'api.js', 'stats.js', 'headers.txt', 'old-address.js'].map(f => [f, fs.readFileSync('server/' + f, 'utf8')]));
-const out = zlib.gzipSync(JSON.stringify({ files, server }), { level: 9 }).toString('base64'); fs.mkdirSync('live', { recursive: true }); fs.writeFileSync('live/release.txt', out);
-console.log(Object.entries(files).map(([f, [h, n]]) => `${f}|${n}|${h}`).join('\n')); console.log(out.length, crypto.createHash('sha256').update(out).digest('hex'));
+// in parts of about 2.5 MB, so that the publishing step can read each one
+const parts = [{}]; let sum = 0; for (const [f, v] of Object.entries(files)) { const n = zlib.gzipSync(v[2]).length * 4 / 3; if (sum + n > 2.5e6 && sum) { parts.push({}); sum = 0; } parts.at(-1)[f] = v; sum += n; }
+for (const f of fs.readdirSync('live')) if (f.startsWith('release')) fs.unlinkSync('live/' + f);
+console.log(Object.entries(files).filter(([f]) => !f.startsWith('streets/')).map(([f, [h, n]]) => `${f}|${n}|${h}`).join('\n'));
+console.log('files', Object.keys(files).length); console.log(JSON.stringify(parts.map((p, i) => { const out = zlib.gzipSync(JSON.stringify(i ? { files: p } : { files: p, server }), { level: 9 }).toString('base64'); fs.writeFileSync(`live/release-${i + 1}.txt`, out); return crypto.createHash('sha256').update(out).digest('hex'); })));
