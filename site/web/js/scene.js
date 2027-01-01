@@ -140,7 +140,8 @@ export class CityLayer {
     this.lines = new THREE.LineSegments(this.lineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 })); this.lines.frustumCulled = false; this.scene.add(this.lines);
   }
 
-  lighter() { this.q.lod *= .72; this.q.trees *= .7; this.q.photo = 16; if (this.q.lod < .5) this.city.shadows = false; if (this.carList) this.carList.length = this.carList.length * .6 | 0; }
+  lighter() { this.q.lod *= .72; this.q.trees *= .7; this.q.photo = 16; if (this.q.lod < .5) this.city.shadows = false; (this.spare ||= []).push(this.carList ? this.carList.splice(this.carList.length * .6 | 0) : []); }
+  heavier() { this.q.lod /= .72; this.q.trees /= .7; this.carList?.push(...(this.spare?.pop() || [])); }
 
   // --- cars: an illustration, busier at rush hour
   cars(roads) {

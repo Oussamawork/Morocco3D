@@ -1,4 +1,4 @@
-// Grand Théâtre de Rabat (Zaha Hadid Architects) with its forecourt and the lawn amphitheatre. Metres from the landmark, x = east, y up, z = south.
+// Théâtre Royal de Rabat, until its opening known as Grand Théâtre de Rabat (Zaha Hadid Architects) with its forecourt and the lawn amphitheatre. Metres from the landmark, x = east, y up, z = south.
 // The plan is traced from a scaled top view; heights are read from photographs, so they are estimates (about 32 m to the roof).
 import { kit, stage, canvas } from './hassan.js';
 import { sheet, palms, mix, clamp } from './shapes.js';
@@ -50,7 +50,6 @@ const TURN = G([[365, 452], [405, 422], [468, 400], [505, 408], [529, 440], [518
 const PATHS = [[4.6, .1, [[985, 318], [1080, 380], [1180, 445], [1228, 505], [1250, 565], [1250, 604], [1225, 620], [1130, 611], [1060, 601]]], [2.2, .12, [[995, 345], [1050, 385], [1092, 440], [1080, 470], [1040, 505], [975, 528], [915, 530]]]].map(([w, y, p]) => [w, y, G(p)]);
 const STEPS = [0, 1, 2].map(k => G([[978 - k * 5, 318 + k * 2], [1000 - k * 5, 380], [978 - k * 5, 440 - k * 2], [940 - k * 4, 490 - k * 5], [875, 516 - k * 5], [770, 513 - k * 4]]));
 const WALLS = [[1.1, [[985, 312], [1080, 372], [1170, 432]]], [.95, [[1185, 435], [1240, 495], [1270, 555], [1270, 608], [1240, 631], [1130, 621], [1010, 603]]], [.65, [[1207, 440], [1266, 500], [1293, 565], [1290, 615], [1255, 646], [1120, 640]]]].map(([h, p]) => [h, G(p)]);
-const RIVER = G([[250, 38], [380, 52], [500, 78], [640, 122], [760, 166], [880, 212], [1000, 254], [1120, 300], [1240, 364], [1340, 426]]);
 // the same ground for theatre-park.js, which leaves it free
 export const SITE = { areas: [COURT, line(LAWN, 4, true), line(TURN, 4, true)], walk: [PATHS[0][0], line(PATHS[0][2], 5)] };
 export const GROUNDS = [[-160, 48], [-90, 86], [-20, 70], [60, 50], [120, 20], [200, -50], [205, -105], [40, -100], [-60, -60], [-150, 0]];
@@ -136,7 +135,6 @@ function grounds(THREE, K, S, near, SH, led) {
   const F = [-107.7, 38.6]; K.put('pole', K.lathe([[0, 0], [.22, 0], [.1, 22], [0, 22]], 8), { x: F[0], z: F[1] });
   const post = [[-150, 8], [-128, 22], [-118, 60], [-96, 66], [-70, 74], [-66, -20], [-48, -34], [-30, -46], [-10, -54], [12, -62], [60, -88], [84, -96], [74, 20], [82, 0], [74, -22], [60, -36], [150, 6], [164, -24], [-126, -8], [-88, -10], [-60, -52], [-36, -68]];
   for (const [e, n] of post) { K.put('pole', K.lathe([[0, 0], [.12, 0], [.07, 8], [0, 8]], 6), { x: e, z: -n }); K.put('bulb', K.box(.9, .1, .3), { x: e, y: 7.95, z: -n }); }
-  let left = 0; const R = line(RIVER, 12); for (let i = 1; i < R.length; i++) { left += Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); if (left < 11) continue; left = 0; K.put('pole', K.lathe([[0, 0], [.1, 0], [.07, 4], [0, 4]], 5), { x: R[i][0], z: -R[i][1] }); K.put('bulb', K.box(.4, .3, .4), { x: R[i][0], y: 3.9, z: -R[i][1] }); }
   S.add(K.done('pole'), S.mat({ color: 0x474c4e, roughness: .5, metalness: .3 }), 'posts'); S.lamp(K.done('bulb'), 0xffe9bf, 2);
   import('./flag.js').then(m => { m.flags(THREE, S, [[F[0], 22, F[1], 5.7, 1.2, .1]]); S.g.traverse(o => { o.frustumCulled = false; }); S.g.updateMatrixWorld(true); }).catch(() => {});   // apart, because this file is part of the first view
   palms(THREE, K, S, G([[325, 283], [338, 280], [350, 282], [378, 333], [384, 342], [398, 352], [408, 360], [420, 372], [430, 384]]).map(([e, n]) => [e, 0, -n, .8]));

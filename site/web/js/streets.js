@@ -7,7 +7,11 @@ import { ORIGIN, SHRINK, clamp, toLocal } from './geo.js';
 import { AT, TURN } from './parliament-far.js';
 import { inMosque, saleSteps } from './sale-far.js';
 import { gareSite, inGare } from './gare-far.js';
-import { kamraSite, inKamra } from './kamra-far.js';
+import { kamraSite, inKamra, within } from './kamra-far.js';
+import { avenueSite, inAvenue } from './salesights-far.js';
+import { zooSite } from './zoo-far.js';
+import { nouzhatSite } from './nouzhat-far.js';
+import { telecomSite } from './telecom-far.js';
 import { librarySite, inLibrary } from './library-far.js';
 import { essaisSites, inEssais } from './essais-far.js';
 import { SITE as beachSite } from './plages-far.js';
@@ -16,10 +20,14 @@ import { kasbahSites, stand, walled } from './kasbah.js';
 import { PAVED } from './assounna-far.js';
 import { archeoSite } from './archeo-far.js';
 import { mmviSites } from './mmvi-far.js';
+import { parkSite, inPark } from './park-far.js';
 import { grab, tileData, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
+const SITES = [zooSite(), nouzhatSite(), telecomSite()];
 
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
+// the made-up medina houses in the squares were also laid over the new quarters of Salé, up to the aqueduct: only those inside the old walls stay. Not needed any more once build/streets.py has run again
+const newSale = (x, y) => x > 200 && y > 1300 && [[1222, 1726, 846, 2199], [846, 2199, 218, 2666]].some(([a, b, c, d]) => ((c - a) * (y - b) - (d - b) * (x - a)) / Math.hypot(c - a, d - b) < -25);
 const LEVEL = [.05, .05, .19, .19, .19, .05, .1, .08];   // road, tram bed, pavement, lawn, park path, medina lane, basin, empty plot: metres above the ground
 const bell = new MessageChannel(), calls = []; bell.port1.onmessage = () => calls.shift()?.();
 const wait = () => new Promise(r => { calls.push(r); bell.port2.postMessage(0); }),   // a short break; timers would take a second each in a window that is not in front
@@ -42,8 +50,8 @@ export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, 
 // --- materials. Everything on the ground is pulled a little towards the eye, so that it wins against the photo below it
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   // the same for outlines of other sites that bring their own ground
-  hole = P => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<460.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(beachSite)}||${[marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites(), librarySite(), ...essaisSites(), ...kasbahSites(), saleSteps()].map(hole).join('||')}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  hole = (P, r = 460) => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<${r}.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(beachSite)}||${hole(zooSite(), 760)}||${[avenueSite(), nouzhatSite(), telecomSite(), marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites(), librarySite(), ...essaisSites(), ...kasbahSites(), saleSteps()].map(p => hole(p)).join('||')}||${hole(parkSite(), 1700)}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 export const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
@@ -95,7 +103,8 @@ export function carShape(kind) {
   if (kind === 2) { s.box(.9, 1.05, .05, -.55, 0, 1.52, TRIM); s.box(.22, .5, .16, -.1, 0, 1.60, [.95, .95, .92]); }        // the roof rack and sign of a petit taxi
   return s.done();
 }
-const CARV = `attribute vec4 tint; varying vec3 w,n; varying vec4 k; varying vec3 paint; void main(){ k=tint; paint=instanceColor; vec4 p=instanceMatrix*vec4(position,1.); n=mat3(instanceMatrix)*normal; w=p.xyz; gl_Position=projectionMatrix*p; }`;
+// cars are drawn as much nearer to the eye as the street under them, or they would seem sunk into it from afar
+const CARV = `uniform vec3 eye; attribute vec4 tint; varying vec3 w,n; varying vec4 k; varying vec3 paint; ${PULL} void main(){ k=tint; paint=instanceColor; vec4 p=instanceMatrix*vec4(position,1.); n=mat3(instanceMatrix)*normal; w=p.xyz; gl_Position=pull(w,1.02); }`;
 const CARF = LIGHT + `varying vec3 w,n; varying vec4 k; varying vec3 paint; void main(){ vec3 N=normalize(n),V=normalize(w-eye); if(dot(N,V)>0.) N=-N; vec3 c=k.a>1.5&&k.a<2.5?paint:k.rgb,r=reflect(V,N); float F=pow(1.-max(dot(N,-V),0.),4.); vec3 o=shadeit(c,N,.9)+c*street(w,N); float gl=k.a>1.5?1.:0.; vec3 sky=mix(gnd*.8,skyc*1.25,smoothstep(-.1,.35,r.z)); o=mix(o,sky,gl*(k.a>2.5?.30+.55*F:.07+.35*F)); o+=sunc*gl*pow(max(dot(r,sun),0.),90.)*.9; gl_FragColor=vec4(air(o,w),1.); }`;
 // shadow of things that each stand on their own height
 export const castShadow = () => { const m = flatShadow(); m.vertexShader = `uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec4 p=instanceMatrix*vec4(position,1.); float b=instanceMatrix[3].z,h=max(0.,p.z-b); vec3 w=vec3(p.xy+slope*h,b+.03); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.03*d+.12); gl_Position=projectionMatrix*vec4(w,1.); }`; return m; };
@@ -141,8 +150,9 @@ export class Streets {
   }
   near(e) {
     const s = this.sale, c = this.city; if (s?.lamps && c.nightly) { c.nightly.setLamps('sale', null, s.lamps); s.lamps = 0; } if (s?.trees && c.woods) { c.woods.grow(...s.trees); c.woods.dirty = true; s.trees = 0; }
-    if (!this.index) return; const T = this.index.tile, R = this.reach, on = this.map.getZoom() > 14.5 && e.z < 2000 && !this.shut, want = [];
-    if (on) for (let i = Math.floor((e.x - R) / T); i <= Math.floor((e.x + R) / T); i++) for (let j = Math.floor((e.y - R) / T); j <= Math.floor((e.y + R) / T); j++) { const id = i + '_' + j; if (!this.has.has(id)) continue; const c = this.cells.get(id), z = c?.z ?? Math.max(0, earth(i * T, j * T)), d = Math.hypot(Math.max(0, i * T - e.x, e.x - (i + 1) * T), Math.max(0, j * T - e.y, e.y - (j + 1) * T), Math.max(0, e.z - z - 40)); if (d < R) want.push([d, id, i, j]); }
+    if (!this.index) return; const T = this.index.tile, base = this.reach, R = base * (1 + 2 * clamp((e.z - 180) / 560, 0, 1)), on = this.map.getZoom() > 14.5 && e.z < 2000 && !this.shut, want = [];
+    if (on) for (let i = Math.floor((e.x - R) / T); i <= Math.floor((e.x + R) / T); i++) for (let j = Math.floor((e.y - R) / T); j <= Math.floor((e.y + R) / T); j++) { const id = i + '_' + j; if (!this.has.has(id)) continue; const c = this.cells.get(id), z = c?.z ?? Math.max(0, earth(i * T, j * T)), d = Math.hypot(Math.max(0, i * T - e.x, e.x - (i + 1) * T), Math.max(0, j * T - e.y, e.y - (j + 1) * T), Math.max(0, e.z - z - 40)); if (d < base || d < R && this.city.frustum.intersectsSphere(BALL.set(V.set((i + .5) * T, (j + .5) * T, z), T * .75))) want.push([d, id, i, j]); }   // from higher up the surfaces reach further, but only where one looks
+    uni.fade.value.set(R * .72, R);
     // on foot the square you stand on comes first
     const me = this.first; if (me && !this.shut) { const i = Math.floor(me.x / T), j = Math.floor(me.y / T), id = i + '_' + j; if (this.has.has(id) && !want.some(w => w[1] === id)) want.push([0, id, i, j]); }
     if (me) for (const w of want) w[0] = Math.min(w[0], Math.hypot(Math.max(0, w[2] * T - me.x, me.x - (w[2] + 1) * T), Math.max(0, w[3] * T - me.y, me.y - (w[3] + 1) * T)) - 1);
@@ -172,9 +182,10 @@ export class Streets {
     if (D.m.length) { const N = D.m.length, a = new Float32Array(N * 4), h = new Float32Array(N * 4), t = new Float32Array(N * 3); D.m.forEach(([kd, x0, y0, x1, y1, w, s], q) => { const p = [ax(x0), ay(y0), ax(x1), ay(y1)], l = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1, W = w / 200, nx = -(p[3] - p[1]) / l * W, ny = (p[2] - p[0]) / l * W, e = (x, y) => earth(x, y) + .06; a.set(p, q * 4); h.set([e(p[0] - nx, p[1] - ny), e(p[2] - nx, p[3] - ny), e(p[0] + nx, p[1] + ny), e(p[2] + nx, p[3] + ny)], q * 4); t.set([kd, w / 100, s / 100], q * 3); });
       const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new F32([0, -.5, 0, 1, -.5, 0, 0, .5, 0, 1, .5, 0], 3)); q.setIndex([0, 1, 2, 2, 1, 3]); q.setAttribute('a4', new IA(a, 4)); q.setAttribute('h4', new IA(h, 4)); q.setAttribute('t3', new IA(t, 3)); q.instanceCount = N; g.add(c.paint = own(new THREE.Mesh(q, this.mats.paint), .2)); } await rest();
     // parked cars: [x, y, height, angle, kind, colour]
-    c.cars = D.c.filter(([x, y]) => !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y)) && !inLibrary(ax(x), ay(y)) && !inEssais(ax(x), ay(y)) && !inMarina(ax(x), ay(y)) && stand(ax(x), ay(y)) === null).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
+    const open = SITES.filter(P => P.some(p => Math.abs(p[0] - X - T / 2) < T * 2 && Math.abs(p[1] - Y - T / 2) < T * 2)), own_ = (x, y) => open.some(P => within(P, x, y));   // places that draw their own ground
+    c.cars = D.c.filter(([x, y]) => !own_(ax(x), ay(y)) && !inGare(ax(x), ay(y)) && !inKamra(ax(x), ay(y)) && !inAvenue(ax(x), ay(y)) && !inPark(ax(x), ay(y)) && !inLibrary(ax(x), ay(y)) && !inEssais(ax(x), ay(y)) && !inMarina(ax(x), ay(y)) && stand(ax(x), ay(y)) === null).map(([x, y, a], q) => { const s = hash(x * .37 + y), wx = ax(x), wy = ay(y); return [wx, wy, earth(wx, wy) + LEVEL[0], a * Math.PI / 180, s < .07 ? 2 : s < .3 ? 1 : 0, s < .07 ? TAXI : PAINTS[Math.floor(hash(x + y * .71 + q) * PAINTS.length)], (this.slope(wx, wy, a * Math.PI / 180))]; });
     for (const [x, y, t, z] of marinaCars()) if (x >= X && x < X + T && y >= Y && y < Y + T) { const p = hash(x * .37 + y); c.cars.push([x, y, z, t, p < .3 ? 1 : 0, PAINTS[Math.floor(hash(x + y * .71) * PAINTS.length)], 0]); }
-   const bare = ([x, y]) => stand(ax(x), ay(y)) === null; D.f = D.f.filter(p => bare(p) && !inMosque(ax(p[0]), ay(p[1]))); D.r = D.r.filter(l => bare([l[1], l[2]]));   // the kasbah brings its own doors and walls
+   const bare = ([x, y]) => stand(ax(x), ay(y)) === null; D.f = D.f.filter(p => bare(p) && !newSale(ax(p[0]), ay(p[1])) && !inMosque(ax(p[0]), ay(p[1]))); D.r = D.r.filter(l => bare([l[1], l[2]]));   // the kasbah brings its own doors and walls
     if (D.f.length) { const N = D.f.length, at = new Float32Array(N * 4), sz = new Float32Array(N * 4); D.f.forEach(([x, y, a, l, d, h, s], q) => { const wx = ax(x), wy = ay(y); at.set([wx, wy, earth(wx, wy) + LEVEL[5], a / 1800 * Math.PI], q * 4); sz.set([l / 10, d / 10, h / 10, s + .01 + .97 * hash(x + y * 1.7)], q * 4); });
       const q = new THREE.InstancedBufferGeometry(); for (const b of ['position', 'normal']) q.setAttribute(b, BOXG.attributes[b]); q.index = BOXG.index; q.setAttribute('at', new IA(at, 4)); q.setAttribute('size', new IA(sz, 4)); q.instanceCount = N; up.push(own(new THREE.Mesh(q, this.mats.front), 1)); c.fronts = [at, sz]; }
     if (D.r.length || D.b?.length) { const s = new Shape(), WOOD = [.36, .25, .16]; for (const [x, y, a] of D.b || []) { const u = Math.cos(a), v = Math.sin(a), z = earth(x, y) + LEVEL[2], at = (l, d, h) => [x + u * l - v * d, y + v * l + u * d, z + h]; for (const d of [-.17, 0, .17]) s.bar(at(-.95, d, .45), at(.95, d, .45), .13, WOOD); for (const l of [-.7, .7]) s.bar(at(l, 0, 0), at(l, 0, .4), .3, [.68, .65, .6]); }
@@ -184,7 +195,7 @@ export class Streets {
     if (D.e) { const s = new Shape(), H = 2.1, quad = (A, B, C, E, n, t) => { s.tri(A, B, C, n, n, n, t); s.tri(A, C, E, n, n, n, t); }; c.walls = D.e.map(([x0, y0, x1, y1]) => { const a = [ax(x0), ay(y0)], b = [ax(x1), ay(y1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [-u[1], u[0], 0], k = .92 + .1 * hash(x0 + y1), t = [.83 * k, .775 * k, .68 * k], top = [.72, .68, .61], za = earth(...a), zb = earth(...b), at = (p, e, z) => [p[0] + n[0] * .1 * e, p[1] + n[1] * .1 * e, z];
         for (const e of [-1, 1]) quad(at(a, e, za - .4), at(b, e, zb - .4), at(b, e, zb + H), at(a, e, za + H), n.map(v => v * e), t); quad(at(a, -1, za + H), at(b, -1, zb + H), at(b, 1, zb + H), at(a, 1, za + H), [0, 0, 1], top); for (const [p, z] of [[a, za], [b, zb]]) s.box(.34, .34, H + .65, p[0], p[1], z - .4 + (H + .65) / 2, [.78, .72, .62]); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(u[1], u[0]), l / 2]; });
       up.push(own(new THREE.Mesh(s.done(), this.mats.slat ||= SLAT()), 1)); await rest(); }
-    c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }); c.plates = D.p.map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, stand(wx, wy) ?? earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
+    c.names = D.w.map(l => { const p = []; for (let q = 1; q < l.length; q += 2) p.push([ax(l[q]), ay(l[q + 1])]); return [D.n[l[0]], p]; }).filter(([, p]) => !p.some(q => own_(...q))); c.plates = D.p.filter(([x, y]) => !own_(ax(x), ay(y))).map(([x, y, a, q]) => { const wx = ax(x), wy = ay(y); return [wx, wy, stand(wx, wy) ?? earth(wx, wy) + LEVEL[2], a * Math.PI / 180, D.n[q]]; });
     g.visible = false; for (const o of up) { o.visible = false; this.city.scene.add(o); } c.up = up; this.scene.add(g); c.g = g; this.moved = true; this.city.soil = earth; if (this.city.nightly) this.city.nightly.sunk = true;
   }
   // Houses stand on their lowest corner. Where the street climbs along them, doors, shops and windows are counted from the pavement in front of each wall.
@@ -216,7 +227,7 @@ export class Streets {
     return null;
   }
 }
-const M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), ONE = new THREE.Vector3(1, 1, 1);
+const BALL = new THREE.Sphere(), M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), ONE = new THREE.Vector3(1, 1, 1);
 const TAXI = 0x2b6fd0, PAINTS = [0xf0f0ec, 0xe9eae8, 0xf0f0ec, 0xb9bdc0, 0xa9aeb2, 0x6d7377, 0x3b4147, 0x24282c, 0x1f2a3c, 0x7c2222, 0x8f1f1f, 0xc9bfa8, 0x2d4a72, 0x54606a];
 
 let layer = null;
