@@ -20,3 +20,16 @@ export async function trees() {
   const { trees: L, leafy } = await data(), z = L.map(t => t[2] / 10); return [L[0][0] / 10, L[0][1] / 10, Math.min(...z), Math.max(...z) + 9, new Float32Array(L.flatMap(t => [t[0] / 10, t[1] / 10, t[2] / 10, t[3] / 10])), new Float32Array(L.flatMap(t => [t[4] / 10, t[5]])), leafy, L.length];
 }
 export const lamps = async () => (await data()).lamps.flatMap(([x, y, z]) => [x / 10, y / 10, z / 10, 1, 0, 2, 0]);
+// The open country round the aqueduct and Sidi Ben Achir (web/guide/salesights-ground.txt, made by build/salesights.py from the colours of the aerial photo and OpenStreetMap, ODbL).
+// Every corner has its own value: how green the ground is, how full at the rim, how rocky on the shore. Yards, bushes and young trees are filled in by eye.
+let wild; const open = () => wild ||= grab('guide/salesights-ground.txt').then(r => r.text()).then(s => {
+  const { get, xy } = reader(s), list = f => Array.from({ length: get() }, f);
+  return { land: list(() => { const k = get(), n = get(), p = [], a = []; let w = 0; for (let i = 0; i < n; i++) { p.push(xy()); a.push(w += get()); } return { k, p, a }; }), plants: list(() => [...xy(), get(), get(), get(), get()]) };
+}).catch(e => { wild = null; throw e; });
+export async function country(D, i, j, T, unit, cut) {
+  const X = i * T, Y = j * T, to = ([x, y]) => [Math.round((x / 10 - X) / unit), Math.round((y / 10 - Y) / unit)], delta = a => a.map((v, n) => v - (n ? a[n - 1] : 0));
+  const L = (await open()).land; for (const wide of [0, 1]) for (const { k, a, p } of L) { if (k > 7 !== !!wide) continue; const x = p.reduce((s, q) => s + q[0], 0) / p.length / 10, y = p.reduce((s, q) => s + q[1], 0) / p.length / 10; if (Math.floor(x / T) !== i || Math.floor(y / T) !== j) continue; const q = p.map(to); D.g.push([k, a, delta(q.map(v => v[0])), delta(q.map(v => v[1])), delta(cut(q).flat())]); }
+}
+export async function bushes() {
+  const L = (await open()).plants, z = L.map(t => t[2] / 10); return [L[0][0] / 10, L[0][1] / 10, Math.min(...z), Math.max(...z) + 7, new Float32Array(L.flatMap(t => [t[0] / 10, t[1] / 10, t[2] / 10, t[3] / 10])), new Float32Array(L.flatMap(t => [t[4] / 10, t[5]])), L.length, L.length, 800];
+}
