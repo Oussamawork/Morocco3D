@@ -42,10 +42,10 @@ STADES = [at(mx, my, (-119, 71), (20, 89.5), (97, 100), (124, -54), (80, -71), (
     at(ax_, ay_, (-96, 57), (-74, 74), (-48, 82.5), (-30, 83.5), (-12, 85), (14, 91), (33, 103), (36, 79), (45, 71), (72, 65), (107, 54), (99, 25), (95, 5), (89, -15), (68, -104), (0, -88), (-60, -75), (-92, -67), (-95, -40), (-95, -10), (-98, 8), (-92, 32), (-84, 42)),
     egg(sx, sy, 154, 133, 2.45, .24 + math.pi / 2, 14), egg(sx - 196, sy - 297, 134, 110, 2, math.pi / 2 + .27), at(sx, sy, (159, 345), (253, 306), (213, 211), (120, 250)), egg(sx + 265, sy + 390, 64, 46, 2, 2.6)]
 # the paved ground of the sports complex round Prince Moulay Abdellah Stadium, inside its fence; its car park and wood
-COMPLEX = at(sx, sy, (45, 262), (100, 390), (128, 452), (215, 462), (300, 475), (345, 470), (368, 400), (358, 330), (322, 228), (280, 130), (249, 60), (234, 26), (206, -42), (188, -79), (159, -125), (143, -148), (83, -232), (62, -261), (34, -303), (13, -333), (-31, -396), (-87, -468), (-120, -484), (-166, -494), (-295, -398), (-422, -297), (-458, -288), (-430, -255), (-391, -205), (-420, -232), (-475, -300), (-527, -314), (-540, -295), (-450, -160), (-380, -75), (-310, 0), (-232, 75), (-131, 160), (-30, 228), (22, 262))
+COMPLEX = at(sx, sy, (45, 262), (100, 390), (119, 442), (136, 500), (158, 560), (168, 600), (190, 600), (186, 506), (256, 510), (252, 484), (270, 468), (300, 475), (345, 470), (368, 400), (358, 330), (322, 228), (280, 130), (249, 60), (234, 26), (206, -42), (188, -79), (159, -125), (143, -148), (83, -232), (62, -261), (34, -303), (13, -333), (-31, -396), (-87, -468), (-120, -484), (-166, -494), (-295, -398), (-422, -297), (-458, -288), (-430, -255), (-391, -205), (-420, -232), (-475, -300), (-527, -314), (-540, -295), (-450, -160), (-380, -75), (-310, 0), (-232, 75), (-131, 160), (-30, 228), (22, 262))
 # the ground between Al Medina Stadium, the Ibn Yassine hall and the streets round them
 MEDINA_ = at(ax_, ay_, (-165, 25), (-135, 50), (-100, 85), (-75, 92), (30, 112), (112, 92), (125, 50), (75, -118), (0, -101), (-100, -73), (-152, -52))
-KEEP = [at(hx, hy, (-72.7, -17.3), (58.8, 46.2), (167.1, -178.1), (35.6, -241.6)), *STADES,
+KEEP = [at(hx, hy, (-69.7, -18.3), (57.7, 43.2), (164.6, -177.9), (37.2, -239.4)), *STADES,
     Polygon([loc(*p) for p in [(-6.8372, 34.0318), (-6.8352, 34.0293), (-6.8325, 34.0312), (-6.8345, 34.0345), (-6.8375, 34.0340)]]), at(tx, ty, (-216, 32), (-215, 34), (-215, 36), (-220, 41), (-220, 42), (-182, 48), (-135, 51), (-119, 61), (-96, 77), (-81, 84), (-43, 79), (-6, 66), (35, 58), (56, 56), (85, 25), (150, -16), (161, -24), (169, -32), (175, -40), (184, -55), (186, -63), (189, -76), (189, -82), (188, -87), (186, -91), (183, -93), (176, -95), (165, -94), (123, -89), (121, -90), (121, -92), (122, -94), (150, -107), (149, -108), (54, -95), (-25, -73), (-51, -55), (-79, -34), (-82, -31), (-83, -30), (-85, -30), (-89, -35), (-98, -41), (-107, -47), (-113, -51), (-119, -51), (-135, -41), (-147, -29), (-143, -22), (-121, -12), (-120, -10), (-121, -7), (-124, -7), (-147, 16), (-160, 18), (-197, 18), (-207, 28), (-212, 28)), Point(cx, cy + 90).buffer(215)]
 KEEP.append(at(*loc(-6.8712, 33.958), (-49, 103), (-49, 71), (-80, 47), (-83, 28), (-45, -5), (-43, -33), (-4, -30), (11, -29), (5, -120), (15, -126), (42, -136), (134, -31), (108, -8), (67, 18), (59, 38)))   # the tower of Maroc Telecom with its square
 # the central market, the Moulay Slimane Mosque and the Great Mosque of Rabat (OpenStreetMap ways 687030169, 454379475, 454380267)
@@ -68,6 +68,7 @@ def rings(r): L = [line(W[m['ref']]) for m in r['members'] if m['type'] == 'way'
 CAR = {'motorway': 3.6, 'trunk': 3.5, 'primary': 3.4, 'secondary': 3.3, 'tertiary': 3.3, 'motorway_link': 4.5, 'trunk_link': 4.5, 'primary_link': 4.5, 'secondary_link': 4.5, 'tertiary_link': 4.5, 'residential': 3.1, 'unclassified': 3.1, 'service': 4, 'living_street': 5}
 BIG = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
 cars, walks, lanes, cross, areas, green, lots, tram, POOLS = [], [], [], [], [], [], [], [], []
+PITCH = [w for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and (w.get('tags') or {}).get('sport') == 'soccer']
 for w in W.values():
     t = w.get('tags') or {}; h = t.get('highway')
     if len(w['nodes']) < 2: continue
@@ -87,6 +88,9 @@ for w in W.values():
     elif t.get('amenity') == 'fountain': POOLS.append(poly(w))
     elif t.get('place') == 'square': areas.append(poly(w))
 areas += [COMPLEX, MEDINA_, *(poly(W[i]) for i in (279206421, 1105271839) if i in W)];   # with the square over the zoo's car park and the sports club beside Moulay El Hassan Stadium
+areas.append(at(sx, sy, (-393, 207), (-355, 214), (-345, 196), (-346, 179), (-314, 143), (-292, 112), (-273, 98), (-281, 89), (-310, 111), (-355, 152), (-381, 174), (-391, 192)))   # the gravel yard in the wood, where the road ends at the sports field
+# the paved triangle where two service roads branch off the stadium's inner road and end: taken for a car park, which the map does not say
+lots.append(at(sx, sy, (-343, -97), (-237, -70), (-210, -77), (-194, -137), (-267, -127), (-316, -112)))
 lots.append(at(sx, sy, (-412, -286), (-372, -235), (-346, -257), (-385, -310)))
 for r in REL.values():
     t = r.get('tags') or {}
@@ -109,6 +113,8 @@ PLOTS = [[(-6.85432, 33.95189), (-6.85292, 33.95209), (-6.85274, 33.95127), (-6.
 VILLAS = unary_union([box(*loc(a, b), *loc(c, d)) for a, b, c, d in [(-6.876, 33.944, -6.845, 33.970), (-6.864, 33.977, -6.838, 33.988)]])      # Hay Riad and Souissi
 # Where large blocks that nobody mapped get lawn inside a paved edge instead of one bare slab: Al Irfane, Al Kamra, Rue Hassan Ben Chekroun, Rue Ibn Battouta. Courts for tennis and the like get clay there.
 YARDS = unary_union([NEW_ for NEW_ in [box(*loc(a, b), *loc(c, d)) for a, b, c, d in AREAS[42:] + [(-6.8545, 33.9962, -6.8475, 34.0012), (-6.8415, 34.0055, -6.8365, 34.0100)]]])
+# Nouzhat Hassan Garden as its model draws it (INSIDE in web/js/nouzhat-far.js): the gaps between its edge and the streets are closed, with grass inside a paved edge where there is room
+NOUZHAT = (lambda x, y: Polygon([(x + a, y + b) for a, b in [[111.1, 117.4], [128.7, 78.2], [184.2, 102.3], [202.5, 55.2], [227.3, 63.2], [265.7, 88.3], [324, 3.6], [319, -4.5], [316.5, -47.5], [216.9, -114.3], [202, -110], [180, -118], [171.5, -130.2], [171.1, -145.1], [61.7, -218.5], [49.4, -216.9], [36.1, -200.7], [20.3, -176.1], [31.1, -159.6], [61.6, -144.1], [59.1, -125.2], [53.3, -115.2], [-12.3, -55.7], [-94.4, -.8], [-94.8, 29.5]]]))(*loc(-6.83535, 34.02236))
 COURTS = [poly(w) for w in W.values() if (w.get('tags') or {}).get('leisure') == 'pitch' and ((w['tags'].get('surface') in ('clay', 'hard', 'acrylic', 'concrete', 'asphalt')) or w['tags'].get('sport') in ('tennis', 'basketball', 'handball', 'volleyball', 'padel'))]
 VAC, SHUT = [], []
 def ragged(l):
@@ -244,8 +250,11 @@ def square(k_):
     made = stone; flat = unary_union([road, bed]); every = unary_union([stone, flat, bld])
     stone = unary_union([stone, every.buffer(5).buffer(-5).difference(flat).difference(bld)]).difference(lawn).difference(paths).difference(flat).difference(bld).difference(keep).difference(medina).difference(earth)
     stone = unary_union([g for g in getattr(stone, 'geoms', [stone]) if g.area > 3]).difference(pool); paths = paths.difference(pool)
-    whole = unary_union([stone, flat, bld, lawn, paths, pool, earth]).buffer(.05); holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
-    stone = unary_union([stone, holes.buffer(.06).difference(PARK_)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth]))
+    beds = trim(NOUZHAT); whole = unary_union([stone, flat, bld, lawn, paths, pool, earth, beds]).buffer(.05)
+    if not beds.is_empty: near_by = whole.intersection(beds.buffer(40)); slit = near_by.buffer(3.5).buffer(-3.5).difference(whole); stone = unary_union([stone, slit.buffer(.06).difference(beds)]); whole = unary_union([whole, slit]).buffer(.05)      # narrow slits would keep a gap open
+    holes = unary_union([Polygon(r) for g in getattr(whole, 'geoms', [whole]) if g.geom_type == 'Polygon' for r in g.interiors if Polygon(r).area < 6000 and Polygon(r).buffer(.1).within(zone)])      # squares and yards between mapped things
+    if not beds.is_empty: gaps = [g for g in flatten(holes) if g.distance(beds) < .5]; lawn = unary_union([lawn, *[q for g in gaps for q in flatten(g.buffer(-2.5).buffer(1, join_style='mitre', mitre_limit=2)) if q.area > 40]])
+    stone = unary_union([stone, holes.buffer(.06).difference(PARK_)]).difference(unary_union([flat, bld, lawn, paths, pool, medina, earth, beds.buffer(-.3)]))
     # villa districts: the yards round small houses, which nobody mapped, become gardens with a paved edge
     if sq.intersects(VILLAS):
         small = unary_union([b for b in B if 40 < b.area < 420]); big = unary_union([b for b in B if b.area >= 420])
@@ -286,6 +295,16 @@ def square(k_):
                 m = math.dist(a, b); n = max(1, math.ceil(m / step))
                 if m < .05: continue
                 for i in range(n): p, q = [(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n) for j in (i, i + 1)]; marks.append((kind, *p, *q, w, s)); s += m / n
+    # football pitches that are mapped: their white lines
+    for w in PITCH:
+        g = poly(w)
+        if not near_(g): continue
+        c = list(g.minimum_rotated_rectangle.exterior.coords); (a, b, d) = (c[0], c[1], c[2]) if math.dist(c[0], c[1]) > math.dist(c[1], c[2]) else (c[1], c[2], c[3]); L_, W_ = math.dist(a, b) / 2 - 2, math.dist(b, d) / 2 - 2; m = g.minimum_rotated_rectangle.centroid
+        if W_ < 8 or L_ < 14: continue
+        u = ((b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b)); f = L_ / 52.5; at_ = lambda x, y: (m.x + u[0] * x - u[1] * y, m.y + u[1] * x + u[0] * y); own = lambda *q: paint(0, LineString([at_(*v) for v in q]).intersection(far), .16)
+        own((-L_, -W_), (L_, -W_), (L_, W_), (-L_, W_), (-L_, -W_)); own((0, -W_), (0, W_)); own(*((9.15 * f * math.cos(k * math.pi / 12), 9.15 * f * math.sin(k * math.pi / 12)) for k in range(25)))
+        for e in (-1, 1):
+            for dx, dy in ((16.5 * f, min(20.16 * f, W_ * .8)), (5.5 * f, 9.16 * f)): own((e * L_, -dy), (e * (L_ - dx), -dy), (e * (L_ - dx), dy), (e * L_, dy))
     zebra = []
     for l, t in cross:
         if t.get('crossing:markings') == 'no' or t.get('crossing') == 'unmarked': continue

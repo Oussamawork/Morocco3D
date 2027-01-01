@@ -1,5 +1,6 @@
 // Hassan Tower with its esplanade, and the Mausoleum of Mohammed V. Procedural models, metres, y up, x = east side, z = towards the qibla (south).
 // Known sizes: minaret 16 m square and 44 m high, mosque 183 x 139 m. The other sizes and the position of small parts are read from photographs.
+import { toLocal } from './geo.js';
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export function kit(THREE) {
@@ -133,6 +134,16 @@ export function columnField() {
   for (const s of [-1, 1]) for (let j = 0; j < 13; j++) add(s * 4.6, 16 + j * 4.3);   // the nave in front of the tower
   return out;
 }
+// The esplanade for walkers (walk.js): a level floor of 142 x 246 m. On and off only by the steps, west and north of the tower; elsewhere it ends in a wall.
+const [HX, HY] = toLocal(-6.82279, 34.02414), HC = Math.cos(.45), HS = Math.sin(.45), EDGE = [-71, 71, -14, 232];
+export const FLOOR = { z: 32.6, tower: [HX, HY], name: ['Esplanade de la Tour Hassan', 'ساحة صومعة حسان'],
+  to: (x, y) => { const u = x - HX, v = y - HY; return [u * HC + v * HS, u * HS - v * HC]; }, from: (a, b) => [HX + a * HC + b * HS, HY + a * HS - b * HC],
+  on(x, y) { const [a, b] = this.to(x, y); return a > EDGE[0] && a < EDGE[1] && b > EDGE[2] && b < EDGE[3]; },
+  gate(x, y) { const [a, b] = this.to(x, y); return a < -69 && b > 72.5 && b < 83.5 || b < -12 && Math.abs(a) < 5.6; },
+  keep(x, y) { const [a, b] = this.to(x, y); return this.from(Math.min(EDGE[1] - .4, Math.max(EDGE[0] + .4, a)), Math.min(EDGE[3] - .4, Math.max(EDGE[2] + .4, b))); },
+  // room to arrive: not in the tower, the fountains, the Mausoleum, the pavilion or the mosque
+  room(x, y) { const [a, b] = this.to(x, y); return b > -9 && Math.abs(a) < 67 && b < 228 && !(Math.hypot(a, b) < 15) && ![-21, 21].some(f => Math.hypot(a - f, b - 160) < 8) && !(b > 176); },
+  columns: () => columnField().flat().map(c => FLOOR.from(c[0], c[2])) };
 export function buildHassan(THREE, { near = true, site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site), brick = ashlar(THREE, [208, 172, 128], 20, 8, [8, 8], 'rgba(104,74,46,.42)', .16), pale = ashlar(THREE, [226, 212, 194], 10, 5, [8, 8], 'rgba(120,100,80,.3)', .12);
   if (near) towerNear(THREE, K); else towerFar(THREE, K, S);
@@ -144,7 +155,8 @@ export function buildHassan(THREE, { near = true, site = null } = {}) {
   columnField().forEach((l, i) => S.many(drum([2, 3, 6][i], i === 2), cm, 'columns' + i, l, 1));
   // paved esplanade with a pale nave, on its retaining walls
   const pave = canvas(THREE, 512, 512, (g, w) => { const n = 8, s = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = .94 + hash(i, j) * .1; g.fillStyle = rgb([205, 193, 174], k); g.fillRect(i * s, j * s, s, s); g.strokeStyle = 'rgba(90,78,64,.4)'; g.strokeRect(i * s, j * s, s, s); } g.fillStyle = 'rgba(120,122,120,.45)'; g.fillRect(0, 0, w, 12); g.fillRect(0, 0, 12, w); }, [6.35, 6.35]);
-  K.put('floor', K.box(142, 11, 190), { y: -11, z: 81 }); K.put('floor', K.box(142, 11, 56), { y: -11, z: 204 }); southSide(THREE, K, near); S.add(K.done('floor'), S.mat({ map: pave }, GLOW.floor), 'esplanade').renderOrder = -2;
+  K.put('floor', K.box(142, 11, 190), { y: -11, z: 81 }); K.put('floor', K.box(142, 11, 56), { y: -11, z: 204 }); for (let k = 0; k < 4; k++) K.put('floor', K.box(12, 2, .42 * (k + 1)), { y: -2.29 - .29 * k, z: -14 - .21 * (k + 1) }); K.put('floor', K.box(.6, 1, 12), { x: -71.3, y: -1.25, z: 78 });   // steps at the openings
+  southSide(THREE, K, near); S.add(K.done('floor'), S.mat({ map: pave }, GLOW.floor), 'esplanade').renderOrder = -2;
   const nave = S.mat({ map: pale, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, GLOW.floor); K.put('nave', K.box(7, .04, 162), { z: 95 }); K.put('nave', K.box(6, .04, 60), { x: 34.9, z: 146 }); S.add(K.done('nave'), nave, 'nave').renderOrder = -1.9;
   S.add(K.done('marble'), S.mat({ map: MARBLE(THREE), roughness: .62, color: new THREE.Color(1.3, 1.3, 1.28) }, GLOW.white), 'pavilion', 1); S.add(K.done('sand'), S.mat({ map: OCHRE(THREE) }, GLOW.wall), 'mosque', 1); S.add(K.done('roof'), S.mat({ map: TILES(THREE), roughness: .38 }, GLOW.floor), 'mosque-roof', 1); if (near) S.add(K.done('band'), BAND(THREE, S), 'carved-band');
   // what is left of the mosque's earth walls
