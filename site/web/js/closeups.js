@@ -27,6 +27,10 @@ import { farMedersa, MEDERSA, farMosque, MOSQUE, inMosque } from './sale-far.js'
 import { farTheatreMV, THEATREMV } from './theatremv-far.js';
 import { farGare, GARE } from './gare-far.js';
 import { farKamra, KAMRA } from './kamra-far.js';
+import { farMarina, MARINA } from './marina-far.js';
+import { farPhare, PHARE, OLDWALL } from './phare-far.js';
+import { farKasr, KASR } from './kasralbahr-far.js';
+import { farRottembourg, ROTTEMBOURG, OLDTOWER } from './rottembourg-far.js';
 import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
@@ -48,7 +52,8 @@ const DETAIL = {
   hassan: { build: buildHassan, turn: .45, z: 32.6, h: 44, ball: [230, 20], reach: 620, sink: 0, pad: [{ z: 31.9, soft: 26, turn: .45, rects: [[-105, 4, 44, 245]] }], clear: [[[-72.7, -17.3], [58.8, 46.2], [167.1, -178.1], [35.6, -241.6]]] },
   tower: { build: buildTower, turn: 0, z: 2, h: 250, ball: [170, 125], reach: 900, sink: 0, pad: [{ z: 1.9, soft: 12, poly: PODIUM }], clear: [PODIUM.map(p => p.map(v => v * 1.1))] },
   udayas: { build: farKasbah, load: () => import('./oudayas.js').then(m => m.buildKasbah), turn: 0, z: Z0, h: 22, ball: [270, 8], reach: 520, long: 130, sink: 0 },
-  theatre: { build: buildTheatre, turn: 0, z: 1.4, h: 34, ball: [215, 14], reach: 700, sink: 0, pad: [{ z: 1.2, soft: 10, poly: GROUNDS }], clear: [[[-85, 60], [70, 60], [70, -30], [50, -95], [20, -95], [15, -30], [-85, -5], [-140, 20], [-140, 60]]] },
+  theatre: { build: buildTheatre, turn: 0, z: 1.4, h: 34, ball: [215, 14], reach: 700, sink: 0, pad: [{ z: 1.2, soft: 10, poly: GROUNDS }], clear: [[[-85, 60], [70, 60], [70, -30], [50, -95], [20, -95], [15, -30], [-85, -5], [-140, 20], [-140, 60]]],
+    more: { build: () => ({ group: new THREE.Group(), update() {} }), load: () => import('./theatre-park.js').then(m => m.buildPark), turn: 0, z: 0, ball: [860, 0], reach: 3400, long: 500, sink: 0 } },   // the plots towards the bridge
   rabatville: { build: farStation, ...STATION },
   agdal: { build: farAgdal, ...AGDAL },
   police: { build: farPolice, ...POLICE },
@@ -58,10 +63,14 @@ const DETAIL = {
   ibnsina: { build: farIbnSina, ...IBNSINA }, hm6: { build: farHM6, ...HM6 },
   medersa: { build: farMedersa, ...MEDERSA }, mosqueesale: { build: farMosque, ...MOSQUE },
   theatremv: { build: farTheatreMV, ...THEATREMV },
+  lighthouse: { build: farPhare, ...PHARE },
+  rottembourg: { build: farRottembourg, ...ROTTEMBOURG },
+  kasralbahr: { build: farKasr, ...KASR },
   bankmaroc: { build: farBank, ...BANK },
   poste: { build: farPoste, ...POSTE },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
+  marina: { build: farMarina, ...MARINA },
   ...PLACES3,
   mmvi: { build: farMmvi, ...MMVI },
   archeo: { build: farArcheo, ...ARCHEO },
@@ -197,11 +206,14 @@ CityLayer.prototype.near = function () {
 const { near: lower } = CityLayer.prototype;
 CityLayer.prototype.near = function () { lower.call(this); if (!this.streets && !this.streetsAsked && this.ready && document.getElementById('load') === null && this.map.getZoom() > 15.6 && this.eye.z < 900) this.lowDown(); };
 CityLayer.prototype.lowDown = function () { return this.streetsAsked ||= import('./streets.js').then(m => { const s = m.start(this, level); this.map.triggerRepaint(); return s; }).catch(e => { console.warn('streets', e); setTimeout(() => { this.streetsAsked = null; }, 15000); return null; }); };
+// The squares before Bab El Had and the cathedral, once the streets are there.
+const { near: strolling } = CityLayer.prototype;
+CityLayer.prototype.near = function () { strolling.call(this); const e = this.eye; if (this.streets && !this.squares && [[-990, 20], [-74, -410]].some(p => Math.hypot(p[0] - e.x, p[1] - e.y, e.z) < 1100)) this.squares = import('./squares.js').then(m => { m.start(this, level); this.map.triggerRepaint(); }).catch(x => { console.warn('squares', x); setTimeout(() => { this.squares = null; }, 15000); }); };
 
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach(walls), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1])), decks); this.ready = true; this.map.triggerRepaint(); }
   while (!this.map.areTilesLoaded()) await new Promise(r => setTimeout(r, 500));
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
