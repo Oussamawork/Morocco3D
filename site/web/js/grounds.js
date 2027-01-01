@@ -16,11 +16,14 @@ const lonlat = (x, y) => { const X = x / SHRINK + ORIGIN[0] / 180 * PI * M0, Y =
 // --- from afar. squares: x0, y0, x1, y1 of web/streets
 export const PICTURES = [{ id: 'univ', sq: [-9, -16, -6, -13] }, { id: 'zaid', sq: [-13, -17, -11, -15] }, { id: 'moulay', sq: [-11, -5, -9, -3] }];
 // The pictures are painted beforehand by build/groundpics.cjs from those squares: painting them here stopped phones for seconds.
+const shown = new Map(); let tied = false;   // the pictures on the map now
+function away(map, name) { URL.revokeObjectURL(shown.get(name)); shown.delete(name); const s = map.getSource(name); map.removeLayer(name); map.removeSource(name); s.texture?.destroy(); s.texture = null; }   // MapLibre leaves the picture of a removed source on the graphics card
 async function picture(map, { id, sq: [x0, y0, x1, y1] }) {
   const T = 320, url = URL.createObjectURL(new Blob([await (await grab(`guide/ground-${id}.bin`)).arrayBuffer()], { type: 'image/webp' })), B = [x0 * T, y0 * T, (x1 + 1) * T, (y1 + 1) * T], name = 'ground-' + id; map.addSource(name, { type: 'image', url, coordinates: [lonlat(B[0], B[3]), lonlat(B[2], B[3]), lonlat(B[2], B[1]), lonlat(B[0], B[1])] });
   const L = map.getStyle().layers, next = L[L.findLastIndex(l => l.type === 'raster') + 1]?.id; map.addLayer({ id: name, type: 'raster', source: name, minzoom: 14, layout: { visibility: map.getLayoutProperty('sat', 'visibility') || 'visible' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.5, 1] } }, next);
   for (const p of ['raster-brightness-max', 'raster-saturation', 'raster-contrast']) { const v = map.getPaintProperty('sat', p); if (v !== undefined) map.setPaintProperty(name, p, v); }
-  for (const f of ['setPaintProperty', 'setLayoutProperty']) { const set = map[f].bind(map); map[f] = (l, q, v, ...o) => { if (l === 'sat' && q !== 'raster-opacity') set(name, q, v, ...o); return set(l, q, v, ...o); }; }
+  shown.set(name, url); if (tied) return; tied = true;
+  for (const f of ['setPaintProperty', 'setLayoutProperty']) { const set = map[f].bind(map); map[f] = (l, q, v, ...o) => { if (l === 'sat' && q !== 'raster-opacity') for (const n of shown.keys()) set(n, q, v, ...o); return set(l, q, v, ...o); }; }
 }
 
 // --- up close. x along the thing, z up; a tint's fourth number: 1 plain, 2 takes the colour of each piece, 3 shines at night, 4 blue light
@@ -71,7 +74,7 @@ export function start(city, level) {
   const spots = Object.entries(THINGS).map(([id, D]) => [id, D.lamps[0] / 10, D.lamps[1] / 10]);
   return { update() {
     const e = city.eye, z = map.getZoom(), shade = city.city.shadows && U.shade.value > .03; if (z < 13.8) { for (const s of sets) s.g.visible = false; return; }
-    for (const p of PICTURES) { const [a, b, c_, d] = p.sq; if (Math.hypot(Math.max(0, a * 320 - e.x, e.x - c_ * 320 - 320), Math.max(0, b * 320 - e.y, e.y - d * 320 - 320)) < 1500) once('p' + p.id, () => picture(map, p)); }
+    for (const p of PICTURES) { const [a, b, c_, d] = p.sq, far = Math.hypot(Math.max(0, a * 320 - e.x, e.x - c_ * 320 - 320), Math.max(0, b * 320 - e.y, e.y - d * 320 - 320)); if (far < 1500) once('p' + p.id, () => picture(map, p)); else if (far > 2400 && shown.has('ground-' + p.id)) { away(map, 'ground-' + p.id); asked['p' + p.id] = 0; } }   // each takes up to 24 MB on the graphics card
     for (const [id, x, y] of spots) if (Math.hypot(x - e.x, y - e.y) < 1300) once(id, () => furnish(id));
     for (const s of sets) { const d = Math.max(0, Math.hypot(s.x - e.x, s.y - e.y, e.z - s.ball.center.z) - s.r), on = d < (light ? 420 : 900) && city.frustum.intersectsSphere(s.ball); s.g.visible = on; if (on) for (const o of s.g.children) o.visible = o.userData.shadow ? shade && d < 350 : o.userData.pool ? state.night > .05 : d < ({ bench: 350, shrub: 450, post: 600, rail: 600 }[o.userData.kind] || 900); }
   } };

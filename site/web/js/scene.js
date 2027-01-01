@@ -35,7 +35,7 @@ export function bake(g) {
 // The places of all objects, once per frame as Three.js does it, but without the hidden ones (most of some 2,000): they are brought up to date when they show again.
 const plain = THREE.Object3D.prototype.updateMatrixWorld; let prep = null;
 function place3(o, force) {
-  if (o.material && (o._ready !== prep.round || o._mask)) prep.gate(o);
+  o._at = prep.now; if (o.material && (o._ready !== prep.round || o._mask)) prep.gate(o);
   if (o.matrixAutoUpdate) o.updateMatrix();
   if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; }
   for (const c of o.children) if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; } else if (c.updateMatrixWorld !== plain) c.updateMatrixWorld(force); else place3(c, force);
@@ -252,7 +252,7 @@ export class CityLayer {
     this.r.resetState(); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); this.r.render(this.scene, this.camera); this.r.resetState();
   }
   // everything that may leave the graphics memory while it is out of sight: what hangs in the scene, and both versions of each monument
-  *parts() { const own = new Set(this.marks.map(l => l.body)); for (const g of this.scene.children) if (g !== this.city.root && g.isGroup) { if (own.has(g) && g.visible) yield* g.children; else yield g; } }
+  *parts() { const own = new Set(this.marks.map(l => l.body)); for (const g of this.scene.children) if (g !== this.city.root) { if (own.has(g) && g.visible) yield* g.children; else yield g; } }
   middle() { const c = this.map.getCenter(); return toLocal(c.lng, c.lat); }
   ray(px, py) { const c = this.map.getCanvas(), inv = this.camera.projectionMatrixInverse, f = z => { const v = new THREE.Vector4(px / c.clientWidth * 2 - 1, 1 - py / c.clientHeight * 2, z, 1).applyMatrix4(inv); return new THREE.Vector3(v.x / v.w, v.y / v.w, v.z / v.w); }; const a = f(-1), b = f(1); return [a, b.sub(a).normalize()]; }
   project(x, y, z, out) {                                       // local metres -> css pixels

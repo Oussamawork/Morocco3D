@@ -3,14 +3,17 @@
 import { toLocal } from './geo.js';
 const TAU = Math.PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
+// the number lists of the kits made since the last call: once a model stands, its shapes hold the same numbers in a tighter form, so the lists go
+export const KITS = [];
+export const clearKits = () => { for (const b of KITS) for (const k in b) b[k] = { p: [], n: [], u: [], c: [], gone: true }; KITS.length = 0; };
 export function kit(THREE) {
-  const V = (x, y) => new THREE.Vector2(x, y), bins = {}, M = new THREE.Matrix4(), C = new THREE.Color();
+  const V = (x, y) => new THREE.Vector2(x, y), bins = {}, M = new THREE.Matrix4(), C = new THREE.Color(); KITS.push(bins);
   // collect pieces per material and merge them, so each monument needs only a few draw calls
   const put = (bin, g0, { x = 0, y = 0, z = 0, ry = 0, c = 0xffffff } = {}) => {
-    const g = g0.index ? g0.toNonIndexed() : g0; g.applyMatrix4(M.makeRotationY(ry).setPosition(x, y, z)); const b = bins[bin] ??= { p: [], n: [], u: [], c: [] }, a = g.attributes; C.set(c);
+    const g = g0.index ? g0.toNonIndexed() : g0; g.applyMatrix4(M.makeRotationY(ry).setPosition(x, y, z)); const b = bins[bin] ??= { p: [], n: [], u: [], c: [] }, a = g.attributes; b.gone = false; C.set(c);
     for (let i = 0; i < a.position.count; i++) { b.p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); b.n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); b.u.push(a.uv.getX(i), a.uv.getY(i)); b.c.push(C.r, C.g, C.b); }
   };
-  const done = bin => { const b = bins[bin], g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); return g; };
+  const done = bin => { const b = bins[bin]; if (b.gone) console.warn('kit used after the build', bin); const g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); return g; };
   // box whose texture coordinates are metres; origin at the middle of its foot
   const box = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i) + h / 2, Z = p.getZ(i); p.setY(i, Y); if (Math.abs(n.getY(i)) > .5) u.setXY(i, X, Z); else u.setXY(i, Math.abs(n.getX(i)) > .5 ? Z : X, Y); } return g; };
   const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(p => V(...p)), seg);

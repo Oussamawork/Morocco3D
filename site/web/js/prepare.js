@@ -12,7 +12,7 @@ const kind = o => (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.i
 export class Prepare {
   constructor(city) {
     this.c = city; this.r = city.r; this.queue = []; this.busy = []; this.done = new WeakMap(); this.lights = new THREE.Scene(); this.lights.traverseVisible = f => { f(city.key); f(city.sky); };   // the lights alone: looking for them among all objects takes longer than the rest
-    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = 0; this.idle = new Map(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
+    this.phone = city.q.lod < 1; this.moved = this.asked = this.built = this.swept = 0; this.models = new Set(); this.packed = new WeakMap(); this.packing = false; this.packNext = 0; this.round = 1;
   }
   // state of an object's materials: true when all programs are there; otherwise they are asked for
   ok(o) {
@@ -41,11 +41,18 @@ export class Prepare {
   // the same as a promise, for work that waits outside the frames
   async rest() { while (!this.may()) await new Promise(r => setTimeout(r, 60)); }
   // once per frame: has the map moved?
-  look() { if (this.c.map.isMoving()) this.moved = performance.now(); }
+  look() { this.now = performance.now(); if (this.c.map.isMoving()) this.moved = performance.now(); }
+  // _at: when an object was last in the picture (scene.js writes it in every frame, so that also a short glimpse counts)
   // every few seconds: what nobody has seen for a while gives its memory back
   sweep(groups) {
-    const t = performance.now(); if (t - this.swept < 3000) return; this.swept = t; const wait = this.phone ? 10000 : 90000; let n = 0;
-    for (const g of groups) { if (g.visible || !g.children?.length) { this.idle.delete(g); continue; } const s = this.idle.get(g); if (s === undefined) this.idle.set(g, t); else if (s > 0 && t - s > wait && n < 3) { n++; this.idle.set(g, -1); this.free(g); } }
+    const t = performance.now(); if (t - this.swept < (this.phone ? 1000 : 3000)) return; this.swept = t; const wait = this.phone ? 6000 : 90000; let n = 0;
+    if (this.phone) this.thin();
+    for (const g of groups) if (n < (this.phone ? 8 : 3) && g._at > (g._freed || 0) && t - g._at > wait) { n++; g._freed = g._at; this.free(g); }
+  }
+  // detailed models on phones: together they get a fixed share of the memory. Whoever moves quickly leaves many behind, and the one seen longest ago goes first
+  thin() {
+    let sum = 0; const t = performance.now(), L = [...this.models]; for (const m of L) sum += m.bytes ||= weigh(m.group()); L.sort((a, b) => a.seen() - b.seen());
+    for (const m of L) { if (sum <= BUDGET) return; if (m.keep || m.group().visible && m.shown() || t - m.seen() < 2500) continue; sum -= m.bytes; m.drop(); }
   }
   free(g) {
     const keep = new Set(Object.values(U).map(u => u.value)); this.c.scene.traverseVisible(o => { if (o.material) for (const t of textures(o)) keep.add(t); });   // also what others in the picture still use
@@ -65,6 +72,9 @@ export class Prepare {
     this.packing = true; c.toBlob(b => { this.packing = false; if (!b || best.version !== v || s.data !== c) return; this.packed.set(s, { blob: b, w: c.width, h: c.height }); off(); }, 'image/png');
   }
 }
+// bytes of shapes and canvases in a model
+const BUDGET = 7e7;
+function weigh(g) { const seen = new Set(); let n = 1; const add = a => { const x = a?.data?.array || a?.array; if (x && !seen.has(x.buffer)) { seen.add(x.buffer); n += x.buffer.byteLength; } }; g.traverse(o => { if (o.geometry) { for (const k in o.geometry.attributes) add(o.geometry.attributes[k]); add(o.geometry.index); } add(o.instanceMatrix); add(o.instanceColor); }); return n; }
 // the pictures an object is drawn with
 function* textures(o) { for (const m of Array.isArray(o.material) ? o.material : [o.material]) { for (const k in m) if (m[k]?.isTexture && !m[k].isRenderTargetTexture) yield m[k]; for (const k in m.uniforms) { const x = m.uniforms[k]?.value; if (x?.isTexture && !x.isRenderTargetTexture) yield x; } } }
 // MapLibre gives each of its up to 30 ground pictures a depth buffer of its own (4 MB each). They are drawn one after the other, so one is enough
