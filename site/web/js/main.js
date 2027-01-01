@@ -74,10 +74,15 @@ function openLink(l, first) {
 }
 
 // --- every frame
-let slow = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null;
+let slow = 0, easy = 0, ups = 0, sharp = 0, prev = 0, steps = 0, lastOrbit = 0, flight = 0, lastUi = 0, lastMood = 0, chase = null;
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !city) { prev = 0; return; }
-  if (ready && prev && city.ready) { const d = now - prev; slow = d > 400 ? slow : slow * .97 + d * .03; if (slow > 42 && steps < 3) { steps++; slow = 0; city.lighter(); map.setPixelRatio(Math.max(1, map.getPixelRatio() * .75)); } } prev = now;   // step down on slower devices
+  // step down on slower devices. One long frame, such as a building being put together, counts for little, and when the map runs easily again it gets its quality back
+  if (ready && prev && city.ready) {
+    const d = now - prev; if (d < 400) slow += (Math.min(d, 75) - slow) * .02; easy = slow < 22 ? easy + 1 : 0; sharp ||= map.getPixelRatio();
+    const by = slow > 42 && steps < 3 ? 1 : steps && ups < 3 && easy > 500 * 2 ** ups ? -1 : 0;
+    if (by) { steps += by; slow = by > 0 ? 0 : 22; easy = 0; if (by > 0) city.lighter(); else { ups++; city.heavier(); city.city.shadows = city.q.lod >= .5 && !!on.shadows; } map.setPixelRatio(Math.min(sharp, Math.max(1, sharp * .75 ** steps))); }
+  } prev = now;
   const ms = simNow(); state.ms = ms; state.sun = sun(ms);
   const T = trams(ms), R = trainsAt(ms); live.trams = T; live.trains = R; movePlanes(clock.live, sel?.id);
   if (now - lastMood > 120) {
