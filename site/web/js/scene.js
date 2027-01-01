@@ -145,7 +145,7 @@ export class CityLayer {
   // --- cars: an illustration, busier at rush hour
   cars(roads) {
     const speed = { motorway: 27, trunk: 17, primary: 12.5, secondary: 10.5, tertiary: 8.5 }, dens = { motorway: 1.5, trunk: 1.6, primary: 1.7, secondary: 1.3, tertiary: .7 };
-    this.roads = roads.map(r => ({ ...r, path: new Path(r.p) })); let tot = 0; for (const r of this.roads) { r.weight = r.path.length * dens[r.c]; tot += r.weight; } tot /= roads.share || 1;
+    this.roads = roads.map(r => ({ ...r, path: new Path(r.p) })); let tot = 0; for (const r of this.roads) { r.weight = r.path.length * dens[r.c]; tot += r.weight; }
     const paint = [0xf2f2ee, 0xf2f2ee, 0xc9ccce, 0x8d9499, 0x3a4046, 0x23272b, 0x8e2323, 0xd8cdb4], list = []; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const r of this.roads) { const n = r.weight / tot * this.q.cars; for (let i = 0; i < Math.floor(n + rnd()); i++) { const u = rnd(), taxi = u < .17; list.push({ r: r.path, s0: rnd() * r.path.length, v: speed[r.c] * (.78 + rnd() * .4), back: !r.o && rnd() < .5, off: r.o ? (rnd() - .5) * 3.4 : 1.7 + rnd() * 1.4, rank: rnd(), c: taxi ? 0x2b6fd0 : paint[rnd() * paint.length | 0] }); } }
     this.carList = list.slice(0, this.q.cars).sort((a, b) => a.rank - b.rank); this.carList.forEach((c, i) => this.car.setColorAt(i, COL.set(c.c))); this.car.instanceColor.needsUpdate = true;
@@ -182,13 +182,15 @@ export class CityLayer {
 
     // aircraft
     let n = 0, li = 0; const lp = this.lineGeo.attributes.position, lc = this.lineGeo.attributes.color, seg = (a, b, c) => { if (li + 2 > lp.count) return; lp.setXYZ(li, ...a); lp.setXYZ(li + 1, ...b); lc.setXYZ(li, c.r, c.g, c.b); lc.setXYZ(li + 1, c.r, c.g, c.b); li += 2; };
+    if (live.planes.length && !this.jetsAsked && window.rabat?.ready) { this.jetsAsked = true; import('./jets.js').then(m => { this.jets = new m.Hangar(this); }).catch(() => setTimeout(() => { this.jetsAsked = false; }, 15000)); }
+    const J = this.jets; J?.begin(this.eye, this.map, state.night);
     if (show.flights) for (const p of live.planes) {
       if (n >= 90) break; const k = clamp(mpp * 1.1, p.big ? 1.5 : 1, 70), a = (90 - p.hdg) * Math.PI / 180, h = Math.hypot(p.v, 1);
-      place(this.plane, n, p.x, p.y, p.z + 2.4 * k, Math.cos(a), Math.sin(a), clamp(p.vz / h, -.3, .3), k); this.plane.setColorAt(n, COL.set(p.sel ? 0xff8a66 : 0xf7f8f9)); n++;
-      COL.setHSL(mix(.04, .62, clamp(p.z / 12000, 0, 1)), .85, .6); const c = COL.clone(); if (p.z > 60) seg([p.x, p.y, p.z], [p.x, p.y, p.gz || 0], c.clone().multiplyScalar(.45));
+      if (!J?.put(p, clamp(mpp * 1.1, 1, 70))) { place(this.plane, n, p.x, p.y, p.z + 2.4 * k, Math.cos(a), Math.sin(a), clamp(p.vz / h, -.3, .3), k); this.plane.setColorAt(n, COL.set(p.sel ? 0xff8a66 : 0xf7f8f9)); n++; }
+      COL.setHSL(mix(.04, .62, clamp(p.z / 12000, 0, 1)), .85, .6); const c = COL.clone(); if (J) { J.trail(p, c); continue; } if (p.z > 60) seg([p.x, p.y, p.z], [p.x, p.y, p.gz || 0], c.clone().multiplyScalar(.45));
       let q = [p.x, p.y, p.z]; for (let i = p.trail.length - 1; i >= 0; i--) { seg(p.trail[i], q, c); q = p.trail[i]; }
     }
-    this.plane.count = n; this.plane.instanceMatrix.needsUpdate = true; if (n) this.plane.instanceColor.needsUpdate = true; this.lineGeo.setDrawRange(0, li); lp.needsUpdate = lc.needsUpdate = true;
+    J?.end(); this.plane.count = n; this.plane.instanceMatrix.needsUpdate = true; if (n) this.plane.instanceColor.needsUpdate = true; this.lineGeo.setDrawRange(0, li); lp.needsUpdate = lc.needsUpdate = true;
 
     // cars
     if (this.carList) {
