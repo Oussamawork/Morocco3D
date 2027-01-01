@@ -5,9 +5,11 @@
 import * as THREE from 'three';
 import { U, LIGHT } from './city.js';
 import { grab, net } from './packs.js';
-import { inTown } from './outside.js';
 import { policeLamps } from './police-far.js';
 import { agdalLamps } from './agdal-far.js';
+import { airportLamps } from './airport-far.js';
+import { gareLamps, gareTop } from './gare-far.js';
+import { kamraLamps } from './kamra-far.js';
 import { ground, toLngLat, clamp, smooth } from './geo.js';
 
 const N = 7;                                                         // numbers per lamp: x, y, z of the head, direction from the pole to the road, kind, white or warm
@@ -19,7 +21,7 @@ const able = gl => gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 
 export class Night {
   constructor(city) {
-    this.c = city; this.own = new Map([['police', policeLamps()], ['agdal', agdalLamps()]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
+    this.c = city; this.own = new Map([['police', policeLamps()], ['agdal', agdalLamps()], ['airport', airportLamps()], ['gare', gareLamps()], ['kamra', kamraLamps()]]); this.lanes = null; this.heard = []; this.at = null; this.dirty = true;
     this.weak = city.q.light || city.q.lod < .5; this.able = !!able(city.r.getContext());
     this.heads(); this.poles(); this.maps(); this.floor(); this.build(); this.small();
   }
@@ -49,7 +51,7 @@ export class Night {
     let b; try { b = Uint8Array.from(atob(await (await grab('guide/lanes.txt')).text()), c => c.charCodeAt(0)); } catch { net.failed.delete('guide/lanes.txt'); return; }
     let i = 0; const get = () => { let n = 0, s = 0, v; do { v = b[i++]; n |= (v & 127) << s; s += 7; } while (v > 127); return n & 1 ? -(n + 1) / 2 : n / 2; }, L = [];
     while (i < b.length) { const kind = get(), n = get(), p = []; let x = 0, y = 0; for (let k = 0; k < n; k++) p.push([x += get(), y += get()]); L.push({ kind, p }); }
-    await new Promise(r => setTimeout(r, 30)); this.lanes = L.filter(l => inTown(...l.p[0])); await this.calmly();
+    await new Promise(r => setTimeout(r, 30)); this.lanes = L; await this.calmly();
   }
 
   // --- the light maps
@@ -80,7 +82,7 @@ export class Night {
     this.sheet = passes.map((m, i) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -.45 + i * .01; o.visible = false; this.c.scene.add(o); return o; });
   }
   // the streets know the ground more exactly (soil, from streets.js): the light must not sink below their paving
-  drape(cx, cy) { const s = this.span, n = s.length, a = this.sheet[0].geometry.attributes.position, p = a.array; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = Math.max(ground(...toLngLat(x, y)), this.c.soil?.(x, y) || 0) + .5; } a.needsUpdate = true; }
+  drape(cx, cy) { const s = this.span, n = s.length, a = this.sheet[0].geometry.attributes.position, p = a.array; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + s[i], y = cy + s[j]; p[k++] = x; p[k++] = y; p[k++] = Math.max(ground(...toLngLat(x, y)), this.c.soil?.(x, y) || 0, gareTop(x, y)) + .5; } a.needsUpdate = true; }
 
   // --- the lamps themselves: a small bright head with a soft halo
   heads() {
