@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { U, LIGHT } from './city.js';
 import { ground, toLocal, toLngLat } from './geo.js';
 
-const WEST = -80, EAST = 42;
+const WEST = -80, EAST = 52;
 export function valley() {
   const [X, Y0] = toLocal(-6.7597, 33.93354), [, Y1] = toLocal(-6.7597, 33.94216), a = Y0 - 120, n = 13, m = Math.ceil((Y1 - Y0 + 240) / 10), P = [], E = [], I = [];
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = X + WEST + (EAST - WEST) * i / n, y = a + j * 10; P.push(x, y, ground(...toLngLat(x, y))); E.push(Math.min(i, n - i) / 2.6, Math.min(j, m - j) / 9); if (i < n && j < m) { const k = j * (n + 1) + i; I.push(k, k + 1, k + n + 1, k + n + 1, k + 1, k + n + 2); } }
@@ -15,6 +15,6 @@ export function valley() {
       void main(){ float big=f(w.xy*.021),mid=f(w.xy*.09+3.),fine=f(w.xy*.55+11.),wet=smoothstep(150.,40.,abs(dot(w.xy-river,normalize(vec2(-.45,.9)))+big*50.-25.));
         vec3 c=mix(vec3(.42,.39,.23),vec3(.60,.51,.31),smoothstep(.35,.65,big*.6+mid*.4)); c=mix(c,vec3(.29,.33,.17),smoothstep(.5,.62,mid*.55+big*.45)*.75); c=mix(c,vec3(.17,.25,.13),wet*.8);
         float shrub=smoothstep(.56,.70,g(w.xy*.21+40.)*.5+f(w.xy*.6)*.5+wet*.08); c=mix(c,vec3(.19,.22,.11),shrub*.7); c*=.80+.4*fine;
-        vec3 N=normalize(n); float a=smoothstep(0.,1.,min(e.x,e.y)+(mid-.5)*.5); gl_FragColor=vec4(air(shadeit(c,N,1.)*.9,w),a); }` }));
+        vec3 N=normalize(n); float a=smoothstep(0.,1.,min(e.x,e.y)*1.15+(mid-.5)*.8+(big-.5)*.9); gl_FragColor=vec4(air(shadeit(c,N,1.)*.9,w),a); }` }));
   s.frustumCulled = true; s.renderOrder = -1.01; return s;
 }

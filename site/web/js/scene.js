@@ -60,8 +60,8 @@ export class CityLayer {
   constructor(quality) { this.q = quality; this.ready = false; }
   onAdd(map, gl) {
     this.map = map;
-    const o = window.maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0), s = o.meterInMercatorCoordinateUnits();
-    this.model = new THREE.Matrix4().makeTranslation(o.x, o.y, 0).scale(new THREE.Vector3(s, -s, s));
+    const o = window.maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0), s = o.meterInMercatorCoordinateUnits(), flat = 1 / (2 * Math.PI * 6378137 * SHRINK);   // our metres come from the earth's radius of the map projection, MapLibre's from a smaller one: with its scale the city lay 7 m off the photo and the street names in Hay Riad
+    this.model = new THREE.Matrix4().makeTranslation(o.x, o.y, 0).scale(new THREE.Vector3(flat, -flat, s));
     this.camera = new THREE.Camera(); this.scene = new THREE.Scene(); this.scene.updateMatrixWorld = function () { place3(this, false); };
     this.r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false;
     this.r.debug.checkShaderErrors = /[?&]shaders/.test(location.search);   // reading the error texts makes the processor wait for the graphics card: open the map with ?shaders when you write one
