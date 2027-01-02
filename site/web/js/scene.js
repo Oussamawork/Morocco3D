@@ -29,8 +29,8 @@ export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), keep = [];
   g.traverse(o => { if (o === g) return; if (o.isInstancedMesh || o.isLine) { keep.push([o, inv.clone().multiply(o.matrixWorld)]); return; } if (o.isMesh) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   const out = new THREE.Group(); out.position.copy(g.position); out.rotation.copy(g.rotation);
-  for (const [m, list] of by) { const P = [], N = [], T = []; for (const o of list) { const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)), n = q.attributes.position.count; for (let i = 0; i < n * 3; i++) { P.push(q.attributes.position.array[i]); N.push(q.attributes.normal.array[i]); } for (let i = 0; i < n * 2; i++) T.push(q.attributes.uv ? q.attributes.uv.array[i] : 0); }
-    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); out.add(new THREE.Mesh(b, m)); }
+  for (const [m, list] of by) { const P = [], N = [], T = [], C = []; for (const o of list) { const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)), n = q.attributes.position.count; for (let i = 0; i < n * 3; i++) { P.push(q.attributes.position.array[i]); N.push(q.attributes.normal.array[i]); } for (let i = 0; i < n * 2; i++) T.push(q.attributes.uv ? q.attributes.uv.array[i] : 0); if (m.vertexColors) for (let i = 0; i < n * 3; i++) C.push(q.attributes.color.array[i]); }
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); if (m.vertexColors) b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); out.add(new THREE.Mesh(b, m)); }
   for (const [o, m] of keep) { m.decompose(o.position, o.quaternion, o.scale); out.add(o); } out.updateMatrixWorld(true); return out;
 }
 
@@ -156,7 +156,7 @@ export class CityLayer {
     // Badr mosque in Agdal: one minaret, on its own outline (city.js leaves that block out)
     { const i = mins.findIndex(m => Math.hypot(m[0] + 1889, m[1] + 2348) < 3); if (i >= 0) mins.splice(i, 1); const m = mins.find(m => Math.hypot(m[0] + 1893, m[1] + 2397) < 3); if (m) m.splice(0, 6, -1894.1, -2402.1, 33.7, 36, 7.4, -.39); }
     this.wallData = walls; this.minData = mins;
-    const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); cull(g); this.scene.add(g); return g; }; this.old = [still(ramparts(walls)), still(minarets(mins))];
+    const still = g0 => { const g = bake(g0); g.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); cull(g); this.scene.add(g); return g; }; this.old = [still(ramparts(walls, true)), still(minarets(mins))];
     const m6 = decks.filter(d => d.k === 'motorway' && Math.abs(d.p[0][0] + 6.7597) < 4e-4 && d.p[0][1] > 33.93 && d.p[0][1] < 33.945); const prof = m6[0] ? [...m6[0].p].sort((a, b) => a[1] - b[1]) : null;
     still(cableBridge(t => { if (!prof) return 90; const la = 33.93354 + t * .00862; let i = 0; while (i < prof.length - 2 && prof[i + 1][1] < la) i++; const a = prof[i], b = prof[i + 1]; return mix(a[2], b[2], clamp((la - a[1]) / (b[1] - a[1] || 1), 0, 1)); }));
     this.scene.add(valley());

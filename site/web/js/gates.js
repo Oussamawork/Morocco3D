@@ -7,13 +7,10 @@ import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
 import { U } from './city.js';
 import { state } from './scene.js';
+import { beside, kindOf } from './monuments.js';
 
 const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const THICK = 2.4, STEP = 1.75, CHUNK = 220;
-// kinds of wall: height of the parapet and of the walk behind it, battlements or not, colour of the render
-const ALMOHAD = { sill: 8.6, walk: 7.6, teeth: 1, tint: [1, 1, 1] }, ANDALUSIAN = { sill: 5.6, walk: 5, teeth: 0, tint: [1.02, .87, .82] }, PALACE = { sill: 6, walk: 5.7, teeth: 0, tint: [1.02, .83, .76] };
-const beside = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
-const kindOf = (x, y) => beside(x, y, [-935, -44], [262, 471]) < 26 || beside(x, y, [262, 471], [358, 508]) < 14 ? ANDALUSIAN : beside(x, y, [-676, -1022], [-474, -968]) < 6 || (x > -474 && x < 290 && y > -1770 && y < -940 && beside(x, y, [287.8, -1768.5], [742.6, -1293.9]) > 8) ? PALACE : ALMOHAD;
 // openings in the wall: place, width, height of the crown. The four wide ones next to Bab Rouah are measured from photographs.
 const OPEN = [[-703.4, -1002.6, 6.2, 7.5, 0], [-705.4, -994.6, 6.2, 7.5, 0], [-707.4, -986.6, 6.2, 7.5, 0], [-709.3, -978.6, 6.2, 7.5, 0], [-918.7, -156.3, 3, 5], [-917.7, -159.9, 3, 5], [-916.6, -163.9, 3, 5], [-915.7, -167.8, 3, 5], [-861.4, -379.1, 5, 6.2], [-865.2, -363.5, 5, 6.2], [-945.1, -46.5, 4, 4.4], [-1010, 195.8, 5, 6.2], [-1029.3, 266.4, 5, 6.2], [-1099.4, 538.6, 5, 6.2], [-75.1, 329.4, 2.6, 3.7], [247.2, 463.8, 2.6, 3.7], [304.7, -1749.2, 2.4, 4.6], [307.4, -1746.5, 2.4, 4.6], [311.6, -1742.4, 4.4, 6.2], [315.4, -1738.7, 4.4, 6.2], [319.2, -1735, 4.4, 6.2], [323, -1731.2, 4.4, 6.2]];
 // rammed earth: lifts of about 85 cm with rows of beam holes, patched and washed by rain
@@ -283,7 +280,7 @@ export function buildMedinaChellah(THREE_, { near = true, site } = {}) {
   Y.use('face', face); Y.use('clay', clay, { color: MATCH }); Y.use('stone', stone); return Y.end();
 }
 // the render of the Andalusian wall, so that its small gates do not stand out
-const MATCH = new THREE.Color(1.12, 1.29, 1.22);
+const MATCH = new THREE.Color(1.05, 1.42, 1.65);
 const LAALOU = { N: 4.35, wide: [6.4, 5.7], out: 3.2, deep: 7, H: 11.8, T: 12.4, brick: 1, c: 0xf6dccb, door: { w: 4.5, y: 3.95, k: .63, turn: .6, jamb: 4.4 }, big: { w: 6.2, y: 7.3, k: .5 } }, ZAER = { N: 3.9, wide: [5.9, 5.9], out: 2.4, deep: 7, H: 9.3, T: 11, base: [178, 134, 92], door: { w: 3.9, y: 3.4, k: .58, turn: .3, jamb: 3.8 }, big: { w: 5.4, y: 5.1, k: .5 } }, BOUIBA = { N: 2.65, wide: [4.1, 4.1], out: 1.3, deep: 2.2, H: 5.1, T: 5.7, tint: MATCH, door: { w: 2.45, y: 1.75, k: .52, turn: 0, jamb: 2.45 } };
 
 // gates of this module: where they stand (metres), which way they look (angle of the model's x axis from east), and how far around them the wall is left out
