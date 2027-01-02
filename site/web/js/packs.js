@@ -52,13 +52,25 @@ export async function ahead(list) {
   const packs = new Map(); for (const [src, id] of list) if (hasTile(src, id) && !had.has(src + id)) { had.add(src + id); const f = `${src}-${index[src][id]}.bin`; packs.has(f) ? packs.get(f).push(id) : packs.set(f, [id]); }
   await Promise.all([...packs].map(async ([f, ids]) => { const k = await open(f), no = () => {}; for (const id of ids) { const [o, n] = k.idx[id]; (k.want ||= []).push({ o: k.base + o, n, ok: no, no }); } send(k); }));
 }
+// The pieces of the usual first picture come in two or three files, which the server puts together (build/first.mjs). Each is handed on as soon as it is there. What the file lacks, or does not bring, is asked for in the usual way.
+const early = new Map(), join = (a, b) => { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+export async function together(files, list, before) {
+  const wait = new Map(); for (const t of list) { const i = t.indexOf('/'), src = t.slice(0, i), id = t.slice(i + 1); if (hasTile(src, id) && !early.has(src + id)) early.set(src + id, new Promise(ok => wait.set(t, ok))); }
+  net.pending++;
+  for (const file of files) { let rd; if (file !== files[0]) await before; try {
+    const r = await within(fetch(`packs/${file}?v=${EDITION}`), 30000); if (!r.ok) throw new Error(file + ' ' + r.status); rd = r.body.getReader(); let b = new Uint8Array(0), at = 0;
+    const more = async n => { while (b.length - at < n) { const c = await within(rd.read(), 20000); if (c.done) throw new Error(file + ' ends early'); net.got += c.value.length; b = join(b.subarray(at), c.value); at = 0; } const p = b.slice(at, at + n); at += n; return p; };
+    const n = new DataView((await more(4)).buffer).getUint32(0, true); for (const [t, size] of Object.entries(JSON.parse(new TextDecoder().decode(await more(n))))) { const p = await more(size); wait.get(t)?.(p.buffer); }
+  } catch (e) { rd?.cancel().catch(() => {}); console.warn('first', e.message); } }
+  net.pending--; for (const ok of wait.values()) ok(null); setTimeout(() => { for (const t of wait.keys()) early.delete(t.replace('/', '')); }, KEEP);
+}
 const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : held(k, o, n) || new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
 export const inflate = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 const blank = () => { const d = new ImageData(256, 256), a = d.data; for (let i = 0; i < a.length; i += 4) { a[i] = 20; a[i + 1] = 50; a[i + 2] = 76; a[i + 3] = 255; } return createImageBitmap(d); };      // open sea
 const had = new Set();      // tiles that were asked for before: MapLibre usually still has them
 export const hasTile = (src, id) => !!index?.[src]?.[id];
 export async function tileData(src, id) {
-  const key = index[src][id]; if (!key) return null; had.add(src + id); const p = await open(`${src}-${key}.bin`), [o, n] = p.idx[id], b = await piece(p, p.base + o, n);
+  const key = index[src][id]; if (!key) return null; had.add(src + id); let b = await early.get(src + id); if (!b) { const p = await open(`${src}-${key}.bin`), [o, n] = p.idx[id]; b = await piece(p, p.base + o, n); }
   return src === 'osm' || src === 'b3' ? inflate(b) : b;
 }
 // The heights of one tile, four bytes per point; sea level where there is none.

@@ -63,3 +63,12 @@ export async function api(path, shared, keys = {}) {
   } catch (e) { m.failed = Date.now(); m.why = String(e.message).slice(0, 80); console.error(path, m.why);   // such as 'api.adsb.lol 429': the daily limit
     take(); const r = stale(); if (shared) await shared.put(path, r.ok ? json(m.v, 60) : json({ error: 'source unavailable', why: m.why }, 60, 502)); return r; }   // no other instance asks for a minute either
 }
+
+// The map pieces of the usual first picture in one file, taken out of the bundles as packs/first.json says (build/first.mjs). get(name) gives a file from web/packs.
+// In the file: the length of the list, the list (piece: bytes), then the pieces. web/js/packs.js reads it.
+export async function together(all, kind, get) {
+  const { files, pieces } = all[kind], from = await Promise.all(files.map(get)), head = new TextEncoder().encode(JSON.stringify(Object.fromEntries(pieces.map(([t, , , n]) => [t, n]))));
+  const out = new Uint8Array(4 + head.length + pieces.reduce((a, p) => a + p[3], 0)); new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); let at = 4 + head.length;
+  for (const [t, i, o, n] of pieces) { if (from[i].byteLength < o + n) throw new Error('first: ' + t); out.set(new Uint8Array(from[i], o, n), at); at += n; }
+  return out;
+}

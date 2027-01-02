@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api, together } from './api.js';
 import { count, stats } from './stats.js';
 // The map is open to everyone. Cloudflare serves the files itself, free and without a daily limit (header rules: server/headers.txt).
 // Only requests that match no file reach this code, and only those count towards the free 100,000 a day.
@@ -20,6 +20,14 @@ const own = (req, url) => { const f = req.headers.get('sec-fetch-site'); if (f) 
 // The files get these from server/headers.txt. An answer of this code is never a page, so nothing in it may run.
 const SAFE = { 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin', 'strict-transport-security': 'max-age=31536000', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" };   // referrer-policy: Esri checks the address the photo is asked from
 const PIECE = 12e6;                                                  // the longest piece of a bundle
+// The pieces of the usual first picture, kind: phone1, phone2, desk1 to desk3. Cloudflare keeps the finished file, so that it is put together only once in a while: the key holds the fingerprint of the list, and a new list makes a new file.
+async function first(kind, env, url, ctx) {
+  try {
+    const get = async n => { const f = await env.ASSETS.fetch(new URL('/packs/' + n, url)); if (!f.ok) throw new Error(n + ' ' + f.status); return f; }, list = await get('first.json'), mark = list.headers.get('etag');
+    const key = mark && new Request(`https://cache.rabat-live.internal/first/${kind}/${encodeURIComponent(mark)}`), hit = key && await caches.default.match(key); if (hit) return hit;
+    const r = new Response(await together(await list.json(), kind, async n => (await get(n)).arrayBuffer()), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=604800' } }); if (key) ctx.waitUntil(caches.default.put(key, r.clone())); return r;
+  } catch (e) { console.error(e.message); return new Response('', { status: 503, headers: { 'cache-control': 'no-store' } }); }      // the page then asks for the pieces one by one
+}
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -35,7 +43,8 @@ export default {
       const [, , name, part] = url.pathname.split('/'), [from, to] = part.split('-').map(Number); if (from >= to || to - from > PIECE) return new Response('', { status: 404 });      // before the file is read
       const f = await env.ASSETS.fetch(new URL('/packs/' + name, url)); if (!f.ok) return new Response('', { status: 404 });
       r = new Response((await f.arrayBuffer()).slice(from, to), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=604800' } });
-    } else if (url.pathname === '/guide/walk.bin') { r = await walk(ctx); r = new Response(r.body, r); if (r.ok) r.headers.set('cache-control', 'public, max-age=86400'); }
+    } else if (/^\/packs\/first-(phone|desk)[123]\.bin$/.test(url.pathname)) r = await first(url.pathname.slice(13, -4), env, url, ctx);
+    else if (url.pathname === '/guide/walk.bin') { r = await walk(ctx); r = new Response(r.body, r); if (r.ok) r.headers.set('cache-control', 'public, max-age=86400'); }
     else return env.ASSETS.fetch(req);
     r = new Response(r.body, r); for (const k in SAFE) r.headers.set(k, SAFE[k]); return r;
   },

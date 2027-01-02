@@ -133,7 +133,7 @@ js/faculties.js|28811|681a13b4
 js/fault.js|240|32ec4a07
 js/feeds.js|2452|be73bdee
 js/find.js|4645|7aa0c232
-js/first.js|3138|6cc98dff
+js/first.js|3181|a58ad802
 js/flag.js|6414|f78cda43
 js/folds.js|483|f01363ee
 js/fronts.js|1637|a5e0f742
@@ -186,7 +186,7 @@ js/nouzhat.js|10240|7edc2873
 js/officers.js|5707|1dcb75cb
 js/oudayas.js|41944|181fb4e6
 js/outline.js|1090|e5d91080
-js/packs.js|4216|731bd990
+js/packs.js|5295|6ec0861b
 js/palais-art.js|29665|bfad8922
 js/palais-far.js|3604|71590a45
 js/palais-guards.js|8412|1064c7f5
@@ -266,6 +266,7 @@ js/zoo-names.js|2280|56252734
 js/zoo.js|20322|582ba8ed
 licences.txt|13237|5288c0d4
 llms.txt|1893|2defef7c
+packs/first.json|5094|bdfdb39b
 packs/heads.json|207922|9e8634e3
 places.css|2971|44cf0194
 places.html|4659|7f3e6ee8
