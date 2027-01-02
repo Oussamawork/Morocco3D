@@ -1,6 +1,7 @@
 // The city walls of Rabat and Salé and their gates, close up. Loaded when someone comes near; until then the simple ones from monuments.js stand there.
 // Wall lines and gate outlines come from OpenStreetMap (walls.json). Known sizes of the Almohad wall: about 2.4 m thick, rammed earth, 74 oblong towers.
 import { among, freshTiles } from './folds.js';
+import { slim, lend } from './prepare.js';
 import * as THREE from 'three';
 import { flags } from './flag.js';
 import { kit, stage, canvas } from './hassan.js';
@@ -98,11 +99,11 @@ function* cityWalls(city, d) {
     for (const t of w.towers) if (!inGate((t.p[1][0] + t.p[2][0]) / 2, (t.p[1][1] + t.p[2][1]) / 2)) bin(t.p[0][0], t.p[0][1]).towers.push(t); }
   for (const t of d.t) bin(t[0], t[1]).towers.push(boxTower(t));
   yield; const list = [...parts.values()].map(q => { const xs = [], ys = [], zs = []; for (const [a, b] of q.runs) for (const p of [a, b]) { xs.push(p[0]); ys.push(p[1]); zs.push(p[2]); } for (const t of q.towers) for (const p of t.p) { xs.push(p[0]); ys.push(p[1]); zs.push(p[2]); } const m = v => (Math.min(...v) + Math.max(...v)) / 2, c = new THREE.Vector3(m(xs), m(ys), m(zs) + 5), r = Math.hypot(Math.max(...xs) - c.x, Math.max(...ys) - c.y, 14); return { ...q, ball: new THREE.Sphere(c, r) }; });
-  const make = (q, near) => { const K = wallKit(); for (const [a, b, out, u, arches] of q.runs) { const kind = kindOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); K.tint = kind.tint; arches ? arcade(K, a, b, out, u, near, kind, arches) : run(K, a, b, out, u, near, kind); } for (const t of q.towers) { const kind = kindOf(t.p[0][0], t.p[0][1]); K.tint = kind.tint; tower(K, t, near, kind); } const m = new THREE.Mesh(K.done(), mat); m.frustumCulled = m.matrixAutoUpdate = false; root.add(m); m.updateMatrixWorld(true); return m; };
+  const make = (q, near) => { const K = wallKit(); for (const [a, b, out, u, arches] of q.runs) { const kind = kindOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); K.tint = kind.tint; arches ? arcade(K, a, b, out, u, near, kind, arches) : run(K, a, b, out, u, near, kind); } for (const t of q.towers) { const kind = kindOf(t.p[0][0], t.p[0][1]); K.tint = kind.tint; tower(K, t, near, kind); } const m = new THREE.Mesh(K.done(), mat); m.frustumCulled = m.matrixAutoUpdate = false; if (phone) { for (const _ of slim(m)); if (near) lend(m); } root.add(m); m.updateMatrixWorld(true); return m; }, phone = city.q.lod < 1;
   const reach = 420 * city.q.lod;
   return { root, list, update: () => {
     root.visible = city.map.getZoom() > 11.5; if (!root.visible) return; sunL.value.copy(U.sun.value).transformDirection(back); S.update({ night: state.night });
-    for (const q of list) { const on = city.frustum.intersectsSphere(q.ball), e = q.ball.distanceToPoint(city.eye); if (on && !q.far) q.far = make(q, false); if (on && !q.near && e < reach) q.near = make(q, true); const close = on && q.near && e < reach * 1.15; if (q.near) q.near.visible = !!close; if (q.far) q.far.visible = on && !close; }
+    for (const q of list) { const on = city.frustum.intersectsSphere(q.ball), e = q.ball.distanceToPoint(city.eye); if (on && !q.far) q.far = make(q, false); if (on && !q.near && e < reach) { q.near = make(q, true); q.at = performance.now(); } const close = on && q.near && e < reach * 1.15; if (q.near) { q.near.visible = !!close; const t = performance.now(); if (close) q.at = t; else if (phone && t - q.at > 15000) { root.remove(q.near); q.near.geometry.dispose(); q.near = null; } } if (q.far) q.far.visible = on && !close; }
   } };
 }
 

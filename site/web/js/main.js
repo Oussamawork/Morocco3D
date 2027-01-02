@@ -47,7 +47,8 @@ async function start() {
   const link = back && readLink(BOUNDS, back.hash) || readLink(BOUNDS);
   await Promise.all([initPacks(ml).then(() => link || askFirst(phone)), loadGround(), loadTransit()]);
   pollWeather().then(() => drawNow()); pollFlights(); if (link) linkTime(link);
-  map = new ml.Map({ container: 'map', style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
+  if (phone) ml.setWorkerCount(1);                                               // Safari would start up to three, each with its own copy of the map's code
+  map = new ml.Map({ container: 'map', ...phone ? { maxTileCacheSize: 12 } : {}, style: lean(makeStyle(getLang())), ...HOME, ...link?.view, minZoom: 10, maxZoom: 19.4, maxPitch: 84, maxBounds: BOUNDS, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, quality.dpr), canvasContextAttributes: { antialias: !phone && !light, powerPreference: 'high-performance' }, fadeDuration: 150, dragRotate: true });
   relieve(map);
   const draw = map.triggerRepaint; paint = () => draw.call(map); map.triggerRepaint = () => { if (stride === 1) paint(); return map; };   // the map also asks for pictures itself, to fade names in and out; at rest they wait for the next one of frame()
   map.touchZoomRotate.enableRotation(); map.keyboard.enable(); map.getCanvas().setAttribute('aria-label', t('canvas'));

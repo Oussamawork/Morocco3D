@@ -1,7 +1,7 @@
 // The two live endpoints. Runs unchanged on Cloudflare Workers and in the local Node server.
 const LAT = 34.02, LON = -6.83;
 const json = (d, ttl, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttl}` } });
-const get = async (u, ms = 9000, seen, more) => { const r = await fetch(u, { headers: { accept: 'application/json', 'user-agent': 'rabat-live/0.1 (non-commercial prototype)', ...more }, signal: AbortSignal.timeout(ms) }); if (seen) seen(r); if (!r.ok) throw new Error(new URL(u).host + ' ' + r.status); return r.json(); };
+const get = async (u, ms = 9000, seen, more) => { const r = await fetch(u, { headers: { accept: 'application/json', 'user-agent': 'rabat-live/0.1 (non-commercial prototype)', ...more }, signal: AbortSignal.timeout(ms) }); if (seen) seen(r); if (!r.ok) throw Object.assign(new Error(new URL(u).host + ' ' + r.status), { wait: r.status === 429 ? +r.headers.get('retry-after') || 300 : 0 }); return r.json(); };
 
 // Kept off the map on purpose: military (1) and state aircraft, and private ones whose owner asked not to be shown, by a changing address (4) or on the American list of blocked aircraft (8).
 const hidden = a => (a.dbFlags & 13) || /^CN-?A/i.test(a.r || '') || /^(CNA|RMAF|FRA\d|CNV|RCH)/i.test(a.flight || '');
@@ -11,6 +11,8 @@ const clean = d => (d.ac || d.aircraft || []).filter(a => Number.isFinite(a.lat)
   lat: a.lat, lon: a.lon, alt: a.alt_baro === 'ground' ? 0 : (num(a.alt_geom) === null ? null : Math.max(1, a.alt_geom - 150)) ?? num(a.alt_baro) ?? 0,   // satellite height counts from the ellipsoid, here about 45 m (150 ft) below the sea
   gs: num(a.gs), track: num(a.track) ?? num(a.true_heading), vr: num(a.baro_rate) ?? num(a.geom_rate), seen: num(a.seen_pos) ?? 0 }));
 
+// With the key adsb.lol allows 20 requests in 30 s, 120 a minute, 300 an hour and 1,000 a day, and may take the key back after repeated refusals. So with a key all visitors and all of Cloudflare's locations
+// take turns (kept.claim below): one request at a time, never two within 30 s, and after a refusal nobody asks before the time the source gives.
 // adsb.fi does not support access from Cloudflare Workers, so there only adsb.lol is asked. It allows 500 requests
 // a day per address, which we share with other sites on Cloudflare; a free key (secret ADSB_KEY) gives us 1,000 of our own: spread what is left over the rest of the day, between every 30 s and every 5 minutes. The page moves aircraft on in between.
 const pace = (left, min) => Math.round(Math.min(300, Math.max(min, (864e5 - Date.now() % 864e5) / 1000 / Math.max(1, left))));
@@ -18,8 +20,8 @@ async function flights(onWorkers, lolKey) {
   const fi = [`adsb.fi`, `https://opendata.adsb.fi/api/v3/lat/${LAT}/lon/${LON}/dist/110`, 6], lol = ['adsb.lol', `https://api.adsb.lol/v2/point/${LAT}/${LON}/110`, 30]; let err;
   for (const [name, u, every] of onWorkers ? [lol] : [fi, lol]) try {
     let left = null, key = name === 'adsb.lol' && lolKey; const ask = () => get(u, 9000, r => { const h = r.headers.get('x-ratelimit-remaining'); left = h === null ? null : +h; }, key ? { 'x-api-key': key } : null);
-    const ac = clean(await ask().catch(e => { if (!key || !/ 40[13]$/.test(e.message)) throw e; console.error('ADSB_KEY refused'); key = ''; return ask(); }));   // an expired or mistyped key must not cost us the planes
-    return { at: Date.now(), source: name, every: left === null ? (key ? 100 : every) : pace(left, every), ac };   // with a key the answer may not say what is left: 100 s apart stays below 1,000 a day
+    const ac = clean(await ask().catch(e => { if (!key || !/ 40[13]$/.test(e.message)) throw e; console.error('ADSB_KEY refused'); key = ''; return ask().catch(e => { e.wait = 0; throw e; }); }));   // an expired or mistyped key must not cost us the planes
+    return { at: Date.now(), source: name, every: left === null ? (key ? 100 : every) : pace(key ? left - 20 : left, every), ac };   // with a key the answer may not say what is left: 100 s apart stays below 1,000 a day
   } catch (e) { err = e; }
   throw err;
 }
@@ -42,6 +44,14 @@ async function usual(sign) {
   return { stops: stops.length > 1 ? stops : null, every: 43200 };
 }
 const ROUTES = { '/api/flights': [flights, 6], '/api/weather': [weather, 900] };
+// Two rows in the same small database as the visitor totals: the last plane positions, and when the source may be asked next, followed by why it refused. Nothing about visitors is in them.
+const SET = "INSERT INTO settings (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value";
+export const kept = db => ({
+  get: async () => { const r = await db.prepare("SELECT value FROM settings WHERE name = 'flights'").first(); return r && JSON.parse(r.value); },
+  put: v => db.prepare(SET).bind('flights', JSON.stringify(v)).run(),
+  // null: it is our turn, and nobody else's before `until`. Otherwise the row, when it is not. One statement, so two requests can't both get the turn.
+  claim: async (now, until) => await db.prepare(SET + ' WHERE CAST(settings.value AS INTEGER) <= ?3 RETURNING value').bind('flights-next', String(until), now).first() ? null : (await db.prepare("SELECT value FROM settings WHERE name = 'flights-next'").first())?.value || '',
+  next: (at, why = '') => db.prepare(SET).bind('flights-next', `${Math.round(at)} ${why}`.trim()).run() });
 const mem = new Map();                                            // per instance: value, time, request in flight
 
 export async function api(path, shared, keys = {}) {
@@ -54,13 +64,22 @@ export async function api(path, shared, keys = {}) {
   if (sign && shared?.kept) { const on = await shared.kept.get().catch(() => null); if (on && Date.now() - on.at < 6e5 && !on.ac?.some(a => a.flight === sign)) return json({ error: 'not on the map' }, 0, 404); }
   if (Date.now() - (m.failed || 0) < 3e4) return stale();          // leave a source alone for a while after it refused
   // All of Cloudflare's locations share the last good answer about planes: the source counts requests per location, and one it refuses can still show what another one got.
-  const kept = path === '/api/flights' && shared?.kept, old = kept && await kept.get().catch(() => null), take = () => { if (old && old.at > (m.t || 0)) { m.v = old; m.t = old.at; } };
+  const kept = path === '/api/flights' && shared?.kept; let old = kept && await kept.get().catch(() => null); const take = () => { if (old && old.at > (m.t || 0)) { m.v = old; m.t = old.at; } };
   if (old && (Date.now() - old.at) / 1000 < (old.every || 30)) { mem.set(path, m); take(); const r = json(m.v, Math.max(5, Math.round((old.every || 30) - (Date.now() - old.at) / 1000))); await shared.put(path, r.clone()); return r; }
+  if (keys.adsb && kept?.claim) {
+    const now = Date.now(); let row = null; try { row = await kept.claim(now, now + 3e4); } catch (e) { console.error('claim', e.message); keys = {}; }      // no database, no turns: then better without the key than against its limits
+    if (row !== null) {
+      mem.set(path, m); take(); const [at, ...why] = row.split(' '); m.why = why.join(' ') || undefined;
+      for (let i = 0; i < 4 && !m.why && !stale().ok; i++) { await new Promise(f => setTimeout(f, 700)); old = await kept.get().catch(() => null); take(); }      // nothing to show yet, but somebody is asking right now: wait for that answer
+      const r = stale(), ttl = m.why ? Math.min(60, Math.max(5, Math.round((at - now) / 1000))) : 5; await shared.put(path, r.ok ? json(m.v, ttl) : json({ error: 'source unavailable', why: m.why }, ttl, 502)); return r;
+    }
+  }
   try {
     mem.set(path, m); m.v = await (shared ? fn() : m.p ||= fn().finally(() => { m.p = null; }));   // Workers may not await another request's work
-    m.t = Date.now(); if (kept) await kept.put(m.v).catch(e => console.error('kept', e.message));
+    m.t = Date.now(); if (kept) await kept.put(m.v).catch(e => console.error('kept', e.message)); if (keys.adsb && kept?.next) await kept.next(m.t + life(m.v) * 1000).catch(e => console.error('next', e.message));
     const r = json(m.v, life(m.v)); if (shared) await shared.put(path, r.clone()); return r;
   } catch (e) { m.failed = Date.now(); m.why = String(e.message).slice(0, 80); console.error(path, m.why);   // such as 'api.adsb.lol 429': the daily limit
+    if (keys.adsb && kept?.next) await kept.next(m.failed + Math.min(86400, Math.max(60, e.wait || 0)) * 1000, m.why).catch(e => console.error('next', e.message));
     take(); const r = stale(); if (shared) await shared.put(path, r.ok ? json(m.v, 60) : json({ error: 'source unavailable', why: m.why }, 60, 502)); return r; }   // no other instance asks for a minute either
 }
 

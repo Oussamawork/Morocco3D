@@ -50,12 +50,12 @@ export class Prepare {
   sweep(groups) {
     const t = performance.now(); if (t - this.swept < (this.phone ? 1000 : 3000)) return; this.swept = t; const wait = this.phone ? 6000 : 90000; let n = 0;
     if (this.phone) this.thin();
-    for (const g of groups) if (n < (this.phone ? 8 : 3) && g._at > (g._freed || 0) && t - g._at > wait) { n++; g._freed = g._at; this.free(g); }
+    for (const g of groups) if (!g.userData.lent && n < (this.phone ? 8 : 3) && g._at > (g._freed || 0) && t - g._at > wait) { n++; g._freed = g._at; this.free(g); }
   }
   // detailed models on phones: together they get a fixed share of the memory. Whoever moves quickly leaves many behind, and the one seen longest ago goes first
   thin() {
     let sum = 0; const t = performance.now(), L = [...this.models]; for (const m of L) sum += m.bytes ||= weigh(m.group()); L.sort((a, b) => a.seen() - b.seen());
-    for (const m of L) { if (sum <= BUDGET) return; if (m.keep || m.group().visible && m.shown() || t - m.seen() < 2500) continue; sum -= m.bytes; m.drop(); }
+    for (const m of L) { const gone = t - m.seen(); if (m.keep || m.group().visible && m.shown() || gone < 2500 || sum <= BUDGET && !(m.group().userData.lent && gone > AWAY)) continue; sum -= m.bytes; m.drop(); }
   }
   free(g) {
     const keep = new Set(Object.values(U).map(u => u.value)); this.c.scene.traverseVisible(o => { if (o.material) for (const t of textures(o)) keep.add(t); });   // also what others in the picture still use
@@ -69,8 +69,12 @@ export class Prepare {
   }
   // now and then, one canvas: its copy in the page is packed or, when that was done before, just let go
   pack() {
-    const t = performance.now(); if (!this.phone || !(readable ??= faithful()) || this.packing || t < this.packNext || this.waiting || !window.rabat?.ready) return; if (this.c.map.isMoving() && t < this.packNext + 3000) return; this.packNext = t + 400;
-    let best = null, size = 65535; this.c.scene.traverse(o => { if (o.material) for (const x of textures(o)) { const c = x.source.data, n = c?.getContext ? c.width * c.height : 0; if (n > size && x.version > 0 && (this.r.properties.get(x).__version === x.version || x._sent === x.version) && t - (this.packed.get(x.source)?.at || (x._seen ||= t)) > 4000) { best = x; size = n; } } });
+    const t = performance.now(); if (!this.phone || !(readable ??= faithful()) || this.packing || t < this.packNext || this.waiting || !window.rabat?.ready) return; if (this.c.map.isMoving() && t < this.packNext + 2000) return; this.packNext = t + 150;   // packing may hold up Safari for a moment: quickly one after the other while the map stands still, seldom while it moves
+   
+    // one look at the whole scene serves several pictures: the largest first, one each time
+    const due = x => { const c = x.source.data, n = c?.getContext ? c.width * c.height : 0; return n > 65535 && x.version > 0 && (this.r.properties.get(x).__version === x.version || x._sent === x.version) && t - (this.packed.get(x.source)?.at || (x._seen ||= t)) > 1000 ? n : 0; };
+    let best; while ((best = this.heap?.pop()) && !due(best));
+    if (!best) { const found = new Map(); this.c.scene.traverse(o => { if (o.material) for (const x of textures(o)) if (!found.has(x)) found.set(x, due(x)); }); this.heap = [...found].filter(q => q[1]).sort((a, b) => a[1] - b[1]).slice(-12).map(q => q[0]); best = this.heap.pop(); }
     if (!best) { this.packNext = t + 1500; return; } const s = best.source, c = s.data, v = best.version, off = () => { s.data = null; c.width = c.height = 0; this.round++; }; if (this.packed.has(s)) return off();
     this.packing = true; c.toBlob(b => { this.packing = false; if (!b || best.version !== v || s.data !== c) return; this.packed.set(s, { blob: b, w: c.width, h: c.height }); off(); }, 'image/png');
   }
@@ -78,8 +82,28 @@ export class Prepare {
 // Firefox with its strictest protection gives back pure noise instead of a canvas: then no canvas is packed. The faint noise of other browsers does not show in a picture.
 let readable; const faithful = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = 'rgb(100,100,100)'; g.fillRect(0, 0, 32, 32); return g.getImageData(0, 0, 32, 32).data.every((v, i) => i % 4 === 3 || Math.abs(v - 100) < 16); };
 // bytes of shapes and canvases in a model
-const BUDGET = 7e7;
-function weigh(g) { const seen = new Set(); let n = 1; const add = a => { const x = a?.data?.array || a?.array; if (x && !seen.has(x.buffer)) { seen.add(x.buffer); n += x.buffer.byteLength; } }; g.traverse(o => { if (o.geometry) { for (const k in o.geometry.attributes) add(o.geometry.attributes[k]); add(o.geometry.index); } add(o.instanceMatrix); add(o.instanceColor); }); return n; }
+const BUDGET = 7e7, AWAY = 15000;
+// Detailed models on phones keep their shapes only once. slim: directions, colours and picture coordinates in smaller numbers, and no picture coordinates where there is no picture. lend: once a shape is on the graphics card, the page lets go of it; what has been out of sight for AWAY is dropped and built again on the next visit.
+export function* slim(root) {
+  const done = new Map(), small = (a, k) => {
+    if (!(a?.array instanceof Float32Array) || a.isInterleavedBufferAttribute || a.usage !== THREE.StaticDrawUsage) return a; if (done.has(a)) return done.get(a); const v = a.array, n = a.count, s = a.itemSize; let r = a;
+    if (k === 'normal' && s === 3) { const o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.round(Math.max(-1, Math.min(1, v[i * 3 + j])) * 127); r = new THREE.BufferAttribute(o, 4, true); }
+    if (k === 'uv' && s === 2 && within(v)) r = new THREE.BufferAttribute(Uint16Array.from(v, x => Math.round(x * 65535)), 2, true);
+    if (k === 'color' && s === 3 && within(v)) {   // one byte each where that is as good as exact, two for dark colours; three numbers in four places, as graphics cards like it
+      const fine = coarse(v), T = fine ? Uint8Array : Uint16Array, top = fine ? 255 : 65535, o = new T(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.round(v[i * 3 + j] * top);
+      r = new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(o, 4), 3, 0, true); }
+    done.set(a, r); return r; };
+  const L = []; root.traverse(o => { if (o.isMesh) L.push(o); });
+  const bare = new Map(); for (const o of L) for (const g of shapes(o)) bare.set(g, (bare.get(g) ?? true) && [o.material].flat().every(m => m.userData.own && m.userData.own === m.onBeforeCompile && textures({ material: m }).next().done));
+  for (const [g, no] of bare) { yield; if (no && g.attributes.uv) g.deleteAttribute('uv'); for (const k of ['normal', 'color', 'uv']) if (g.attributes[k]) { const a = small(g.attributes[k], k); if (a !== g.attributes[k]) g.setAttribute(k, a); } }
+}
+const within = v => { for (let i = 0; i < v.length; i++) if (!(v[i] >= 0 && v[i] <= 1)) return false; return true; }, coarse = v => { for (let i = 0; i < v.length; i++) { const x = v[i] * 255; if (Math.abs(Math.round(x) - x) > .12 + v[i] * 1.2) return false; } return true; };
+const shapes = o => o.userData.shapes || [o.geometry], KNOWN = ['position', 'normal', 'uv', 'color'];
+export function lend(root) {
+  const go = a => { a = a?.data || a; if (a && a.usage === THREE.StaticDrawUsage) a.onUpload(function () { this.array = new this.array.constructor(0); }); };
+  root.traverse(o => { if (o.isMesh) for (const g of shapes(o)) if (Object.keys(g.attributes).every(k => KNOWN.includes(k))) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const k in g.attributes) go(g.attributes[k]); go(g.index); } }); root.userData.lent = true;
+}
+export function weigh(g) { const seen = new Set(); let n = 1; const add = a => { const x = a?.data?.array || a?.array; if (x && !seen.has(x.buffer)) { seen.add(x.buffer); n += x.buffer.byteLength; } }; g.traverse(o => { if (o.geometry) for (const q of shapes(o)) { for (const k in q.attributes) add(q.attributes[k]); add(q.index); } add(o.instanceMatrix); add(o.instanceColor); }); return n; }
 // the pictures an object is drawn with
 function* textures(o) { for (const m of Array.isArray(o.material) ? o.material : [o.material]) { for (const k in m) if (m[k]?.isTexture && !m[k].isRenderTargetTexture) yield m[k]; for (const k in m.uniforms) { const x = m.uniforms[k]?.value; if (x?.isTexture && !x.isRenderTargetTexture) yield x; } } }
 // MapLibre gives each of its up to 30 ground pictures a depth buffer of its own (4 MB each). They are drawn one after the other, so one is enough
