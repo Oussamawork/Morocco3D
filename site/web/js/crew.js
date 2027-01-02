@@ -6,7 +6,7 @@ import { flatShadow } from './city.js';
 import { finish } from './slices.js';
 const PI = Math.PI, TAU = PI * 2, hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (v, s) => Math.exp(-v * v / (s * s));
 const NAVY = 0x1d2740, TROUSER = 0x192236, FIELD = 0x1b2130, BLACK = 0x0e1013, WHITE = 0xf1f1ec, SILVER = 0xc3c8cc, SHINE = 0xdfe3df;
-const SKIN = [0xc99873, 0xb98560, 0xd3a683, 0xa8744e], HAIR = [0x17120f, 0x1f1713, 0x2a1f18];
+export const SKIN = [0xc99873, 0xb98560, 0xd3a683, 0xa8744e], HAIR = [0x17120f, 0x1f1713, 0x2a1f18];
 // parts that move: 0 stands still, 1 chest and what hangs on it, 2 head, 3 4 legs, 5 6 arms, 7 the forearm of someone talking
 const FEET = 0, CHEST = 1, HEAD = 2, TALK = 7;
 
@@ -31,7 +31,7 @@ function sculptor(THREE, lite) {
 
 // the head: a grid that is finest at the face; brow, sockets, nose, lips, chin and jaw are pressed into it
 const EY = 1.642;
-function* head(THREE, B, { seed, woman, lite }) {
+export function* head(THREE, B, { seed, woman, lite }) {
   const r = k => hash(seed, k), skin = new THREE.Color(SKIN[seed % SKIN.length]), hair = new THREE.Color(HAIR[seed % 3]), lip = skin.clone().multiply(new THREE.Color(woman ? 0xc98a88 : 0xc9a29c)), stubble = skin.clone().multiplyScalar(.76).lerp(new THREE.Color(0x4b4a4c), .1), tash = !woman && r(1) < .5, nose = .021 + r(2) * .006, jaw = woman ? .36 : .25 + r(3) * .07, n = lite ? 24 : 42, m = lite ? 22 : 40, warp = t => t - .119 * Math.sin(TAU * (t - .54)), p = [], k = [], ix = [], c = new THREE.Color(), face = [];
   for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) {
     const t = i / n * 2 - 1, u = PI * Math.sign(t) * Math.abs(t) ** 1.7, v = PI * (.02 + .96 * (warp(j / m) - warp(0))), y = Math.cos(v) * .12, low = ramp(-.01, -.115, y), sr = Math.sin(v) ** mix(.86, .6, low), f = Math.max(0, Math.cos(u));
@@ -56,7 +56,7 @@ function* head(THREE, B, { seed, woman, lite }) {
 }
 
 // shoulder, elbow, wrist and the way the hand points, for s = -1 (left) and 1 (right)
-const ARMS = {
+export const ARMS = {
   side: s => [[.0, 1.16, s * .25], [.045, .93, s * .255], [.06, -1, -s * .05]], walk: s => [[-.005, 1.165, s * .258], [.05, .94, s * .262], [.12, -1, 0]],
   ease: s => [[-.1, 1.185, s * .268], [-.172, 1.015, s * .075], [-.05, -.5, -s]], front: s => [[.02, 1.165, s * .268], [s > 0 ? .19 : .168, 1.02, s * .075], [.1, -.62, -s * .85]],
   radio: s => s < 0 ? [[.07, 1.165, -.262], [.185, 1.3, -.125], [-.12, .62, .6]] : ARMS.side(1), talk: s => s > 0 ? [[.02, 1.17, .268], [.225, 1.16, .2], [.9, .25, -.2]] : ARMS.side(-1),
@@ -134,7 +134,7 @@ const MOVE = `attribute float part; attribute vec4 root,mood; uniform float uT; 
 export const crew = (...a) => finish(slowCrew(...a));
 export function* slowCrew(THREE, S, list, { lite, own } = {}) {   // own: they stand on paving of the model, which the shadows of the city do not reach; their own shadow then needs no gap in those
   const B = sculptor(THREE, lite), T = { value: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  for (const [i, o] of list.entries()) { yield; const seed = o.seed ?? i * 7 + 3, k = { dress: 1, pose: 'side', ...o, seed, lite }; B.place([o.x, o.y, o.z, o.a || 0], [hash(seed, 4), k.pose === 'talk' ? 1 : k.pose === 'walk' ? 2 : 0, o.go || 0, o.rise || 0]); yield* officer(THREE, B, k); } yield;
+  for (const [i, o] of list.entries()) { yield; const seed = o.seed ?? i * 7 + 3, k = { dress: 1, pose: 'side', ...o, seed, lite }; B.place([o.x, o.y, o.z, o.a || 0], [hash(seed, 4), k.pose === 'talk' ? 1 : k.pose === 'walk' ? 2 : 0, o.go || 0, o.rise || 0]); yield* (k.figure || officer)(THREE, B, k); } yield;   // figure: another way to dress someone, such as the guards of palais-guards.js
   const [g, far] = yield* B.done(), m = S.mat({ roughness: .82, side: THREE.DoubleSide }, 'vec3(1.,.85,.6)*.3'), was = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = s => { was(s); s.uniforms.uT = T; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <beginnormal_vertex>', 'vec3 mP=alive(position,normal); vec3 objectNormal=mN;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=mP;'); }; m.customProgramCacheKey = () => key + 'crew'; S.afar(S.add(g, m, 'officers'), far, 420);
   // their shadows on the ground, moving with them

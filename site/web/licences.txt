@@ -1,5 +1,5 @@
 Rabat Live, non-commercial prototype. Third-party parts:
-MapLibre GL JS (BSD-3-Clause), Three.js (MIT), mapbox-gl-rtl-text (BSD-2-Clause, includes ICU), Readex Pro and Noto Sans (SIL OFL 1.1)
+MapLibre GL JS (BSD-3-Clause), Three.js (MIT), mapbox-gl-rtl-text (BSD-2-Clause, includes ICU), Readex Pro, Noto Sans and Reem Kufi (letter outlines only) (SIL OFL 1.1)
 OpenStreetMap data (ODbL 1.0) through OpenFreeMap and Overture Maps; OpenMapTiles schema (CC BY 4.0); Microsoft ML Buildings (ODbL 1.0)
 GlobalBuildingAtlas heights (CC BY-NC 4.0): Zhu et al., Earth System Science Data 17, 2025
 Contains modified Copernicus Sentinel data 2026. Copernicus GLO-30 DEM (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA
