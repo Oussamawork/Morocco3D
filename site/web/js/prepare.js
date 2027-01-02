@@ -52,6 +52,8 @@ export class Prepare {
     if (this.phone) this.thin();
     for (const g of groups) if (!g.userData.lent && n < (this.phone ? 8 : 3) && g._at > (g._freed || 0) && t - g._at > wait) { n++; g._freed = g._at; this.free(g); }
   }
+  // Whoever walks is stopped by the shapes themselves, so they must be in the page: what was lent to the graphics card is built again, and nothing is lent until the walk is over.
+  onFoot(on) { this.foot = on; if (on) for (const m of [...this.models]) if (m.group().userData.lent) m.drop(); }
   // detailed models on phones: together they get a fixed share of the memory. Whoever moves quickly leaves many behind, and the one seen longest ago goes first
   thin() {
     let sum = 0; const t = performance.now(), L = [...this.models]; for (const m of L) sum += m.bytes ||= weigh(m.group()); L.sort((a, b) => a.seen() - b.seen());
