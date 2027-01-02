@@ -1,3 +1,4 @@
+import { sound } from './wrong-places.js';
 import { loadGround, ground, sun, sunTimes, toLocal, toLngLat, dayStart, secOfDay, hhmm, hhmmSec, DAY, clamp, mix, smooth, Path } from './geo.js';
 import { initPacks, need } from './packs.js';
 import { relieve } from './relief.js';
@@ -68,7 +69,7 @@ async function start() {
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) import('./turn.js').then(m => m.startTurn({ map, walking: () => app.walking, quiet: () => app.walking || !!guide?.where(), stop: () => { guide?.rest(); if (following) stopFollow(); orbit = null; flight++; } })).catch(e => console.warn('turn', e.message));   // a computer: dial, trackpad and keys
   if (!phone && !small() && !link?.place && !link?.tour) openTab('guide'); if (link) openLink(link, true); addEventListener('hashchange', () => { const l = readLink(BOUNDS); if (l) { linkTime(l); openLink(l); } });
   import('./zoo-names.js').then(({ MARKS }) => { LANDMARKS.push(...MARKS); if (MARKS.some(q => q.id === link?.place)) openLink(link, true); }).catch(e => console.warn('names', e.message));
-  need('data/places.json', async r => { names = distinct(await r.json()); });
+  need('data/places.json', async r => { names = distinct(sound(await r.json())); });
 }
 
 // --- a shared link: the view first, then what was open
@@ -159,7 +160,7 @@ function tags() {
   const keep = new Set(), [cx, cy] = toLocal(...map.getCenter().toArray());
   for (const [id, x, y, h, html, c] of want) {
     if (!city.project(x, y, h, o) || o.x < -60 || o.x > W + 60 || o.y < (o.x < 340 ? 130 : 70) || o.y > H) continue;
-    if (app.walking && id[0] !== 'f' && !app.walk.sees(x, y)) continue;
+    if (app.walking && id[0] !== 'f' && !app.walk.sees(x, y, h)) continue;
     if (id[0] === 's') { const r = Math.hypot(x - cx, y - cy); if (r > 1100 || following && r < 90) continue; }
     const w = html.replace(/<.*/, '').length * 7.4 + 8; if (c === 'p r') o.x = clamp(o.x, w / 2 + 10, Math.max(w / 2 + 10, W - w / 2 - 10)); const r = [o.x - w / 2, o.y - (c ? 38 : 34), o.x + w / 2, o.y]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r); keep.add(id);
     let e = pool.get(id); if (!e) { e = document.createElement('div'); e.className = 'tag ' + c; $('tags').append(e); pool.set(id, e); } if (e._h !== html) e.innerHTML = e._h = html;

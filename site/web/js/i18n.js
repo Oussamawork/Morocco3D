@@ -54,7 +54,7 @@ export const PLACES = {
   marche: { en: ['Central market', 'Marché central, food hall of 1925 at the edge of the medina'], fr: ['Marché central', 'Halle de 1925, en lisière de la médina'], ar: ['السوق المركزي', 'سوق المواد الغذائية منذ 1925، عند مدخل المدينة العتيقة'] },
   slimane: { en: ['Moulay Slimane Mosque', 'From 1812, on Rue Souika'], fr: ['Mosquée Moulay Slimane', 'De 1812, rue Souika'], ar: ['مسجد مولاي سليمان', 'من سنة 1812، بزنقة السويقة'] },
   mosqueerabat: { en: ['Great Mosque of Rabat', 'At the edge of the medina'], fr: ['Grande Mosquée de Rabat', 'En lisière de la médina'], ar: ['الجامع الكبير بالرباط', 'بمحاذاة المدينة العتيقة'] },
-  pontm6: { en: ['Mohammed VI Bridge', 'Cable-stayed, 954 m long, pylons up to 197 m'], fr: ['Pont Mohammed VI', 'Pont à haubans de 954 m, pylônes jusqu’à 197 m'], ar: ['جسر محمد السادس', 'جسر معلق بطول 954 م وأبراج تصل إلى 197 م'] },
+  pontm6: { en: ['Mohammed VI Bridge', 'Cable-stayed, 954 m long, pylons up to 197 m'], fr: ['Pont Mohammed VI', 'Pont à haubans de 954 m, pylônes jusqu’à 197 m'], ar: ['جسر محمد السادس', 'جسر ملجم (مشدود بالكوابل) بطول 954 م وأبراج تصل إلى 197 م'] },
   ponth2: { en: ['Hassan II Bridge', 'Carries the tram between Rabat and Salé'], fr: ['Pont Hassan II', 'Le tramway y relie Rabat et Salé'], ar: ['جسر الحسن الثاني', 'يعبره الترامواي بين الرباط وسلا'] },
   nouzhat: { en: ['Nouzhat Hassan Garden', 'Laid out in 1924 as the Triangle de Vue, opened again in 2018'], fr: ['Jardin Nouzhat Hassan', 'Tracé en 1924 sous le nom de Triangle de Vue, rouvert en 2018'], ar: ['حديقة نزهة حسان', 'صُممت سنة 1924 وأعيد فتحها سنة 2018'] },
   zoo: { en: ['Rabat Zoo', 'Home of the Atlas lions'], fr: ['Zoo de Rabat', "Les lions de l'Atlas"], ar: ['حديقة الحيوانات', 'موطن أسود الأطلس'] },
