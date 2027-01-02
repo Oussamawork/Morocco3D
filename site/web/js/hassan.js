@@ -75,6 +75,7 @@ function surface(THREE, site, night, o = {}, flood) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc,vUp; uniform float uNight;' + (site ? HEAD : ''));
     if (flood) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n { float y=max(vLoc.y,0.); totalEmissiveRadiance+=uNight*diffuseColor.rgb*(${flood}); }`);
   };
+  m.userData.own = /uv/i.test(flood || '') ? null : m.onBeforeCompile;   // as long as nobody changes it, this surface needs no picture coordinates without a picture (prepare.js, slim)
   m.customProgramCacheKey = () => 'hassan' + (flood || '') + !!site; return m;
 }
 export function stage(THREE, site) {

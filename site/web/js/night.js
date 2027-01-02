@@ -57,7 +57,7 @@ export class Night {
     const free = (x, y) => !outlines.some(([p, b]) => !far(b, x, y) && inside(p, x, y));
     for (const r of this.c.roads) { yield; const [step, side, high, kind, white] = ROAD[r.c]; for (let s = 10, i = 0; s < r.path.length; s += step, i++) { r.path.at(s, o); const l = Math.hypot(o.dx, o.dy) || 1, k = i % 2 ? 1 : -1, nx = -o.dy / l * k, ny = o.dx / l * k, x = o.x + nx * side, y = o.y + ny * side; if (free(x, y) && !deck(o.x, o.y)) put(x, y, o.z + high, -nx, -ny, kind, white, 13); } }
     if (this.lanes) for (const { kind, p } of this.lanes) { yield; let s = 12, i = 0; for (let j = 1; j < p.length; j++) { const [ax, ay] = p[j - 1], [bx, by] = p[j], l = Math.hypot(bx - ax, by - ay) || 1; for (; s < l; s += kind ? 22 : 30, i++) { const t = s / l, k = i % 2 ? 1 : -1, nx = -(by - ay) / l * k, ny = (bx - ax) / l * k, side = kind ? 1.6 : 3.4, x = ax + (bx - ax) * t + nx * side, y = ay + (by - ay) * t + ny * side; if (free(x, y)) put(x, y, ground(...toLngLat(x, y)) + (kind ? 4.2 : 6.5), -nx, -ny, kind, 0, kind ? 15 : 19); } s -= l; } }
-    this.list = new Float32Array(out); this.c.lampAt = this.list; this.n = out.length / N; this.dirty = true;
+    this.list = new Float32Array(out); this.c.lampAt = this.list; this.n = out.length / N; out.length = 0; seen.clear(); this.dirty = true;
     const g = this.glow.geometry, b = new THREE.InterleavedBuffer(this.list, N); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aim', new THREE.InterleavedBufferAttribute(b, 4, 3)); g.setDrawRange(0, this.n);
     for (const f of this.heard) f(this.list);
   }

@@ -33,7 +33,7 @@ async function open(name) {
   p.catch(() => cache.delete(name));
   return p;
 }
-const whole = (k, list) => { if (!k.all) { k.all = bytes('packs/' + k.name); k.all.catch(() => { k.all = null; k.asked = 0; }); } for (const w of list) k.all.then(b => w.ok(b.slice(w.o, w.o + w.n)), w.no); };
+const whole = (k, list) => { if (!k.all) { k.all = bytes('packs/' + k.name); k.all.then(b => setTimeout(() => { if (b.byteLength) k.all = null; }, 60000), () => { k.all = null; k.asked = 0; }); } for (const w of list) k.all.then(b => w.ok(b.slice(w.o, w.o + w.n)), w.no); };
 // tiles wanted at the same moment travel together, also over a small gap
 async function send(k) {
   if (!k.want) return;

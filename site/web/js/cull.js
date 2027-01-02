@@ -6,7 +6,7 @@ export function cull(root) {
   root.traverse(o => {
     const g = o.geometry, m = o.material; if (!o.isMesh || !g?.attributes.position || g.isInstancedBufferGeometry || Array.isArray(m) || m.isShaderMaterial || Object.keys(g.attributes).some(k => !KNOWN.includes(k))) return;
     if (o.isInstancedMesh) { if (!o.count) return; o.computeBoundingSphere(); o.boundingSphere.radius += PAD; o.setMatrixAt = function (...a) { this.frustumCulled = false; return InstancedMesh.prototype.setMatrixAt.apply(this, a); }; }
-    else if (!g.userData.padded) { g.computeBoundingSphere(); g.boundingSphere.radius += PAD; g.userData.padded = true; }
+    else for (const q of o.userData.shapes || [g]) if (!q.userData.padded) { q.computeBoundingSphere(); q.boundingSphere.radius += PAD; q.userData.padded = true; }   // also of the simpler shape: on phones its points are gone once it has been drawn
     o.frustumCulled = true;
   });
 }
