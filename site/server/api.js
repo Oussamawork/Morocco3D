@@ -3,8 +3,8 @@ const LAT = 34.02, LON = -6.83;
 const json = (d, ttl, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttl}` } });
 const get = async (u, ms = 9000, seen, more) => { const r = await fetch(u, { headers: { accept: 'application/json', 'user-agent': 'rabat-live/0.1 (non-commercial prototype)', ...more }, signal: AbortSignal.timeout(ms) }); if (seen) seen(r); if (!r.ok) throw new Error(new URL(u).host + ' ' + r.status); return r.json(); };
 
-// Kept off the map on purpose: military and state aircraft.
-const hidden = a => (a.dbFlags & 1) || /^CN-?A/i.test(a.r || '') || /^(CNA|RMAF|FRA\d|CNV|RCH)/i.test(a.flight || '');
+// Kept off the map on purpose: military (1) and state aircraft, and private ones whose owner asked not to be shown, by a changing address (4) or on the American list of blocked aircraft (8).
+const hidden = a => (a.dbFlags & 13) || /^CN-?A/i.test(a.r || '') || /^(CNA|RMAF|FRA\d|CNV|RCH)/i.test(a.flight || '');
 const num = v => Number.isFinite(v) ? v : null;
 const clean = d => (d.ac || d.aircraft || []).filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon) && !hidden(a)).slice(0, 90).map(a => ({
   hex: String(a.hex).slice(0, 8), flight: String(a.flight || '').trim().slice(0, 10), reg: String(a.r || '').slice(0, 12), type: String(a.t || '').slice(0, 6), desc: String(a.desc || '').slice(0, 60),
@@ -50,6 +50,8 @@ export async function api(path, shared, keys = {}) {
   if (m.v && age < ttl) return json(m.v, 2);
   const stale = () => m.v && (Date.now() - m.t) / 1000 < (path.endsWith('flights') ? 420 : 6 * 3600) ? json(m.v, 2) : json({ error: 'source unavailable', why: m.why }, 0, 502);   // slightly old beats nothing, and it carries its own time
   const hit = shared && await shared.match(path); if (hit) { if (hit.ok) return hit; m.why = (await hit.json().catch(() => ({}))).why; return stale(); }
+  // Only a flight that is on the map now is looked up. Otherwise a script with invented flight numbers could use up what the source and this site allow.
+  if (sign && shared?.kept) { const on = await shared.kept.get().catch(() => null); if (on && Date.now() - on.at < 6e5 && !on.ac?.some(a => a.flight === sign)) return json({ error: 'not on the map' }, 0, 404); }
   if (Date.now() - (m.failed || 0) < 3e4) return stale();          // leave a source alone for a while after it refused
   // All of Cloudflare's locations share the last good answer about planes: the source counts requests per location, and one it refuses can still show what another one got.
   const kept = path === '/api/flights' && shared?.kept, old = kept && await kept.get().catch(() => null), take = () => { if (old && old.at > (m.t || 0)) { m.v = old; m.t = old.at; } };

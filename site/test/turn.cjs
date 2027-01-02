@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), [, , URL = 'http://localhost:8080/'] = process.argv;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = []; let bad = 0; const T = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
-  const open = async opt => { const p = await (await b.newContext(opt)).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.waitForFunction('window.rabat?.ready', null, { timeout: 60000 }); return p; };
+  const open = async opt => { const p = await (await b.newContext(opt)).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.waitForFunction(()=>window.rabat?.ready, null, { timeout: 60000 }); return p; };
   const plain = p => p.evaluate(() => { const m = rabat.map; m.setPixelRatio(.25); for (const l of Object.values(m.style._layers)) if (l.implementation) l.implementation.render = () => {}; else if (l.type !== 'background') m.setLayoutProperty(l.id, 'visibility', 'none'); m.setTerrain(null); });   // the controls need no picture, and this is 40 times faster without a graphics card
   const S = { center: [-6.8262, 34.0232], zoom: 14.6, pitch: 50, bearing: 118 }, p = await open({ viewport: { width: 1100, height: 640 } }); await plain(p);
   const rest = async (ms = 300) => { await p.waitForTimeout(ms); await p.waitForFunction(() => !rabat.map.isMoving(), null, { timeout: 15000 }); }, reset = () => p.evaluate(s => { rabat.map.stop(); rabat.map.jumpTo(s); }, S), near = (a, b, d = .1) => Math.abs(a - b) < d;

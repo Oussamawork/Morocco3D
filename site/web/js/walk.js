@@ -63,11 +63,11 @@ function overlay(w) {
 
 // --- what stops you: outlines in a grid of 12 m, made once per map tile and street square
 const CELL = 12, key = (x, y) => Math.floor(x / CELL) * 1e5 + Math.floor(y / CELL);
-const drop = (g, a, b, c, d) => { const n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / CELL * 2)); let last; for (let i = 0; i <= n; i++) { const k = key(a + (c - a) * i / n, b + (d - b) * i / n); if (k === last) continue; last = k; const l = g.get(k); l ? l.push([a, b, c, d]) : g.set(k, [[a, b, c, d]]); } };
+const drop = (g, a, b, c, d, top) => { const n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / CELL * 2)); let last; for (let i = 0; i <= n; i++) { const k = key(a + (c - a) * i / n, b + (d - b) * i / n); if (k === last) continue; last = k; const l = g.get(k); l ? l.push([a, b, c, d, top]) : g.set(k, [[a, b, c, d, top]]); } };
 const box = (g, x, y, a, l, w) => { const c = Math.cos(a), s = Math.sin(a), p = [[-l, -w], [l, -w], [l, w], [-l, w]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); p.forEach((q, i) => drop(g, ...q, ...p[(i + 1) % 4])); };
 let pillars = null;       // the columns of the unfinished mosque
 function grids(w) {
-  const out = []; if (Math.hypot(w.x - FLOOR.tower[0], w.y - FLOOR.tower[1]) < 500) { if (!pillars) { pillars = new Map(); for (const [x, y] of FLOOR.columns()) box(pillars, x, y, .45, .8, .8); box(pillars, ...FLOOR.tower, .45, 8.1, 8.1); for (const f of [-21, 21]) for (const t of [0, .785]) box(pillars, ...FLOOR.from(f, 160), .45 + t, 4.2, 4.2); } out.push(pillars); } for (const t of w.city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - w.x, t.org[1] - w.y) > 1700) continue; let g = w.grids.get(t); if (!g) { g = new Map(); const { B, V, Rr } = t.pick; let q = 0, v = 0; for (let b = 0; b < t.n; b++) for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (B[b * 5 + 3] > 0) for (let i = 0; i < n; i++) { const a = v + i, c = v + (i + 1) % n; drop(g, V[a * 2] / 10 + t.org[0], V[a * 2 + 1] / 10 + t.org[1], V[c * 2] / 10 + t.org[0], V[c * 2 + 1] / 10 + t.org[1]); } v += n; } w.grids.set(t, g); } out.push(g); }
+  const out = []; if (Math.hypot(w.x - FLOOR.tower[0], w.y - FLOOR.tower[1]) < 500) { if (!pillars) { pillars = new Map(); for (const [x, y] of FLOOR.columns()) box(pillars, x, y, .45, .8, .8); box(pillars, ...FLOOR.tower, .45, 8.1, 8.1); for (const f of [-21, 21]) for (const t of [0, .785]) box(pillars, ...FLOOR.from(f, 160), .45 + t, 4.2, 4.2); } out.push(pillars); } for (const t of w.city.city.tiles.values()) { if (!t.g || Math.hypot(t.org[0] - w.x, t.org[1] - w.y) > 1700) continue; let g = w.grids.get(t); if (!g) { g = new Map(); const { B, V, Rr } = t.pick; let q = 0, v = 0; for (let b = 0; b < t.n; b++) for (let r = B[b * 5]; r--; q++) { const n = Rr[q]; if (B[b * 5 + 3] > 0) for (let i = 0; i < n; i++) { const a = v + i, c = v + (i + 1) % n; drop(g, V[a * 2] / 10 + t.org[0], V[a * 2 + 1] / 10 + t.org[1], V[c * 2] / 10 + t.org[0], V[c * 2 + 1] / 10 + t.org[1], (B[b * 5 + 2] + B[b * 5 + 3]) / 10); } v += n; } w.grids.set(t, g); } out.push(g); }
   for (const c of w.streets?.cells.values() || []) { if (!c.g || Math.hypot(c.x - w.x, c.y - w.y) > 420) continue; let g = w.grids.get(c); if (!g) { g = new Map(); for (const q of c.cars) box(g, q[0], q[1], q[3], 2.1, .85); if (c.fronts) { const [a, s] = c.fronts; for (let i = 0; i < a.length; i += 4) box(g, a[i], a[i + 1], a[i + 3], s[i] / 2, s[i + 1] / 2); } for (const e of c.walls || []) box(g, ...e, .17); w.grids.set(c, g); } out.push(g); }
   return out;
 }
@@ -122,10 +122,11 @@ const trees = (w, far) => { const o = []; for (const c of w.city.woods?.cells ||
 // on the esplanade: is a column in the way of the first look?
 function behind(w, x, y) { const b = (w.told ? w.b : toward(w, x, y)) * RAD, ux = Math.sin(b), uy = Math.cos(b); for (let d = 0; d < 16; d += 4) for (const s of around([pillars], x + ux * d, y + uy * d)) { const dx = s[0] - x, dy = s[1] - y, f = dx * ux + dy * uy; if (f > 0 && f < 14 && Math.abs(dx * uy - dy * ux) < 1.9) return true; } return false; }
 const toward = (w, x, y) => { const m = FLOOR.from(41, 203), t = Math.hypot(w.goal[0] - m[0], w.goal[1] - m[1]) < 32 ? m : FLOOR.tower; return Math.atan2(t[0] - x, t[1] - y) / RAD; };
-// the closest open spot, on a pavement or lane if there is one, with no tree in the way of the first look
+// the closest open spot, on a pavement or lane if there is one, with no tree or lamp post in the way of the first look
 function settle(w) {
   [w.x, w.y] = w.goal; if (FLOOR.on(w.x, w.y)) { const [a, b] = FLOOR.to(w.x, w.y); if (a > 15 && b > 170) [w.x, w.y] = FLOOR.from(34.9, 146); }   // before the Mausoleum, far enough to see it whole
-  const G = grids(w), T = trees(w, 150), ux = Math.sin(w.b * RAD), uy = Math.cos(w.b * RAD), ok = (x, y, any, open) => { if (T.some(t => { const dx = t[0] - x, dy = t[1] - y, f = dx * ux + dy * uy; return Math.hypot(dx, dy) < t[2] || open && f > 0 && f < 14 && Math.abs(dx * uy - dy * ux) < t[2] - 1; })) return false; const s = ground(w.streets, x, y); if (FLOOR.on(x, y) && (!FLOOR.room(x, y) || open && behind(w, x, y))) return false; return (any || [2, 4, 5].includes(s.kind)) && free(w, G, x, y, open && s?.kind !== 5 ? 2 : .7) && !inside(w, x, y) && (s.kind != null || earth(x, y) > .8); };
+  const G = grids(w), T = trees(w, 150), L = w.city.lampAt || [], posts = []; for (let i = 0; i < L.length; i += 7) if (Math.abs(L[i] - w.x) < 150 && Math.abs(L[i + 1] - w.y) < 150) posts.push([L[i], L[i + 1]]);
+  const ux = Math.sin(w.b * RAD), uy = Math.cos(w.b * RAD), ok = (x, y, any, open) => { if (T.some(t => { const dx = t[0] - x, dy = t[1] - y, f = dx * ux + dy * uy; return Math.hypot(dx, dy) < t[2] || open && f > 0 && f < 14 && Math.abs(dx * uy - dy * ux) < t[2] - 1; }) || posts.some(p => { const dx = p[0] - x, dy = p[1] - y, f = dx * ux + dy * uy; return Math.hypot(dx, dy) < 1 || open && f > 0 && f < 6 && Math.abs(dx * uy - dy * ux) < .8; })) return false; const s = ground(w.streets, x, y); if (FLOOR.on(x, y) && (!FLOOR.room(x, y) || open && behind(w, x, y))) return false; return (any || [2, 4, 5].includes(s.kind)) && free(w, G, x, y, open && s?.kind !== 5 ? 2 : .7) && !inside(w, x, y) && (s.kind != null || earth(x, y) > .8); };
   for (const [any, open] of [[false, true], [false, false], [true, false]]) for (let r = 0; r < (any ? 140 : open ? 25 : 70); r += r < 12 ? 1.5 : 4) for (let i = 0, n = Math.max(1, Math.ceil(r * 1.6)); i < n; i++) { const a = w.b * RAD + i / n * Math.PI * 2, x = w.x + Math.sin(a) * r, y = w.y + Math.cos(a) * r; if (ok(x, y, any, open)) { w.x = x; w.y = y; return; } }
 }
 // face along the street, on the side the camera already looked to
@@ -167,10 +168,20 @@ export function step(now) {                                // called every frame
 }
 export const here = () => W && { x: W.x, y: W.y, z: W.z, b: W.b, state: W.state, kind: W.kind };
 // is the way towards a sight open for the first 60 m? Its name is only shown then
-export function sees(x, y) {
-  const w = W; if (!w || w.state !== 'walk') return false; const l = Math.hypot(x - w.x, y - w.y); if (l > 2500) return false; if (l < 25) return true; if (!w.near || Math.hypot(w.near.x - w.x, w.near.y - w.y) > 1.5) w.near = { x: w.x, y: w.y, G: grids(w), m: new Map() }; const k = `${x},${y}`; if (w.near.m.has(k)) return w.near.m.get(k);
-  const ux = (x - w.x) / l, uy = (y - w.y) / l, far = Math.min(60, l - 20), seen = new Set(); let ok = true; for (let d = 0; ok && d <= far; d += 10) for (const s of around(w.near.G, w.x + ux * d, w.y + uy * d)) { if (seen.has(s)) continue; seen.add(s); const ex = s[2] - s[0], ey = s[3] - s[1], det = ux * ey - uy * ex; if (Math.abs(det) < 1e-9) continue; const px = s[0] - w.x, py = s[1] - w.y, t = (px * ey - py * ex) / det, u = (px * uy - py * ux) / det; if (t > 0 && t < far && u >= 0 && u <= 1) { ok = false; break; } }
-  w.near.m.set(k, ok); return ok;
+// Is the top of a place (z, a little above it) in the line of sight, over the houses, ramparts and gates on the whole way there? What stands within 20 m of it (45 m from afar) belongs to it.
+// A few names a call, the rest keep their last answer.
+let walls = null;
+function rampart(w) { if (walls) return walls; walls = new Map(); for (const l of w.city.wallData?.w || []) for (let i = 0; i + 1 < l.length; i++) drop(walls, l[i][0], l[i][1], l[i + 1][0], l[i + 1][1], Math.min(l[i][2], l[i + 1][2]) + 8.6); for (const m of w.city.marks) if (m.d != null && m.h < 16) { const a = m.d * RAD, c = Math.cos(a) * 12, s = Math.sin(a) * 12; drop(walls, m.x - c, m.y - s, m.x + c, m.y + s, m.gz + m.h - 2); } return walls; }
+function open(w, x, y, z, l) {
+  const e = w.z + 1.7, ux = (x - w.x) / l, uy = (y - w.y) / l, far = l - (l < 100 ? 20 : 45), rise = (z - e) / l, R = rampart(w), T = []; for (const t of w.city.city.tiles.values()) { const g = t.g && w.grids.get(t); if (g) T.push([t.org[0], t.org[1], g]); }
+  const hit = (s, top) => { const ex = s[2] - s[0], ey = s[3] - s[1], det = ux * ey - uy * ex; if (Math.abs(det) < 1e-9) return false; const px = s[0] - w.x, py = s[1] - w.y, t = (px * ey - py * ex) / det, u = (px * uy - py * ux) / det; return t > .5 && t < far && u >= 0 && u <= 1 && top > e + rise * t; };
+  for (let d = 0, last; d <= far; d += 4) { const X = w.x + ux * d, Y = w.y + uy * d, k = key(X, Y); if (k === last) continue; last = k; for (const s of R.get(k) || []) if (hit(s, s[4])) return false; for (const t of T) if (Math.abs(X - t[0]) < 1300 && Math.abs(Y - t[1]) < 1300) for (const s of t[2].get(k) || []) if (s[4] > e + rise * d - 2 && hit(s, s[4])) return false; }
+  return true;
+}
+export function sees(x, y, z = 0) {
+  const w = W; if (!w || w.state !== 'walk') return false; const l = Math.hypot(x - w.x, y - w.y); if (l > 2500) return false; if (l < 25) return true;
+  const now = performance.now(), N = w.near ||= { m: new Map(), at: 0, n: 0 }; if (now - N.at > 15) { N.at = now; N.n = 8; } const k = `${x},${y}`, o = N.m.get(k); if (o && (Math.hypot(o[0] - w.x, o[1] - w.y) < (l > 300 ? 4 : 1.5) && now - o[3] < 3000 || N.n < 1)) return o[2]; if (N.n < 1) return false;
+  N.n--; if (now - (N.tiles || 0) > 1000) { N.tiles = now; grids(w); } const ok = open(w, x, y, z, l); N.m.set(k, [w.x, w.y, ok, now]); return ok;
 }
 // for test/walk.cjs: turn or be put somewhere, and ask whether you stand inside a house
 export const turn = (b, x = W?.x, y = W?.y) => { if (W) Object.assign(W, { b, x, y, loose: false }); };
