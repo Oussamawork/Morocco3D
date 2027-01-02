@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), [, , URL = 'http://localhost:8080/',
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(phone ? { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true } : { viewport: { width: 640, height: 420 } });
   let bad = 0; const T = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, errs = []; p.on('pageerror', e => errs.push(e.message)); const asked = []; p.on('request', r => asked.push(r.url()));
-  await p.goto(URL); await p.waitForFunction('window.rabat?.ready', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(URL); await p.waitForFunction(()=>window.rabat?.ready, null, { timeout: 60000 }); await p.waitForTimeout(1500);
   T('nothing of the streets is fetched for the first view', !asked.some(u => /walk\.js|streets/.test(u)), asked.filter(u => /walk\.js|streets/.test(u)));
   const view = () => p.evaluate(() => [rabat.map.getZoom(), rabat.map.getPitch(), rabat.map.getBearing(), ...rabat.map.getCenter().toArray()]);
   for (const [name, at, bearing] of [['Avenue Mohammed V', [-6.8369, 34.01935], 157], ['Rue des Consuls', [-6.83313, 34.02714], 138], ['The way to the stadium', [-6.8872, 33.9628], 250], ['Hay Riad', [-6.8690, 33.9580], 30], ["L'Océan", [-6.8508, 34.0236], 20], ['Tabriquet', [-6.8045, 34.0428], 20], ['Tower of Hassan', [-6.8225, 34.0230]]]) {

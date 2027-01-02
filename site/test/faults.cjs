@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), url = process.argv[2] || 'http://localhost:8080/', only = process.argv[3]; let ok = 0, bad = 0;
 const T = (n, c, x = '') => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
 const until = (p, f, a, ms = 60000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
-const open = async (b, before) => { const p = await (await b.newContext({ viewport: { width: 1000, height: 650 }, locale: 'en' })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route('**/api/flights', r => r.fulfill({ json: { at: Date.now(), source: 't', ac: [] } })); await before(p); await p.goto(url); await p.waitForFunction('window.rabat?.ready', null, { timeout: 120000 }); return [p, errs]; };
+const open = async (b, before) => { const p = await (await b.newContext({ viewport: { width: 1000, height: 650 }, locale: 'en' })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route('**/api/flights', r => r.fulfill({ json: { at: Date.now(), source: 't', ac: [] } })); await before(p); await p.goto(url); await p.waitForFunction(()=>window.rabat?.ready, null, { timeout: 120000 }); return [p, errs]; };
 const found = async (p, q) => { await p.fill('#q', ''); await p.fill('#q', q); return until(p, q => document.querySelector('#hits')?.textContent.includes(q), q, 4000); };
 const run = {
   async lost(b) {
@@ -35,13 +35,13 @@ const run = {
   },
   // the file with the pieces of the first picture (build/first.mjs): used when it comes, and never missed when it does not, or only half
   async first(b) {
-    for (const how of ['come', 'are missing', 'end early']) {
+    for (const how of ['come', 'are refused', 'end early']) {
       let pieces = 0, file = 0; const [p, errs] = await open(b, async p => {
         await p.route(/\/packs\/(osm|sat|b3|dem)-[\w-]+\.bin/, r => { pieces++; return r.continue(); });
-        await p.route(/\/packs\/first-\w+\.bin/, async r => { file++; if (how === 'are missing') return r.fulfill({ status: 404, body: '' }); if (how === 'come') return r.continue(); const q = await r.fetch(), t = await q.body(); return r.fulfill({ contentType: 'application/octet-stream', body: t.subarray(0, t.length >> 1) }); });
+        await p.route(/\/packs\/first-\w+\.bin/, async r => { file++; if (how === 'are refused') return r.fulfill({ status: 503, body: '' }); if (how === 'come') return r.continue(); const q = await r.fetch(), t = await q.body(); return r.fulfill({ contentType: 'application/octet-stream', body: t.subarray(0, t.length >> 1) }); });
       });
       const ground = await p.evaluate(() => rabat.map.isSourceLoaded('sat') && rabat.map.isSourceLoaded('dem')), houses = await until(p, () => [...rabat.city.city.tiles.values()].filter(t => t.g).length > 3);
-      T(`the first picture stands when its two files ${how}`, file === 2 && ground && houses && (how === 'come' ? pieces < 4 : pieces > 4) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
+      T(`the first picture stands when its three files ${how}`, file === 3 && ground && houses && (how === 'come' ? pieces < 4 : pieces > 4) && !errs.length, { file, pieces, ground, houses, errs: errs.slice(0, 3) }); await p.close();
     }
   },
 };

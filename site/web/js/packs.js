@@ -52,21 +52,17 @@ export async function ahead(list) {
   const packs = new Map(); for (const [src, id] of list) if (hasTile(src, id) && !had.has(src + id)) { had.add(src + id); const f = `${src}-${index[src][id]}.bin`; packs.has(f) ? packs.get(f).push(id) : packs.set(f, [id]); }
   await Promise.all([...packs].map(async ([f, ids]) => { const k = await open(f), no = () => {}; for (const id of ids) { const [o, n] = k.idx[id]; (k.want ||= []).push({ o: k.base + o, n, ok: no, no }); } send(k); }));
 }
-// The pieces of the usual first picture come in one file, on computers in two (build/first.mjs). Each is handed on as soon as it is there. What the file lacks, or does not bring, is asked for in the usual way.
+// The pieces of the usual first picture come in two or three files, which the server puts together (build/first.mjs). Each is handed on as soon as it is there. What the file lacks, or does not bring, is asked for in the usual way.
 const early = new Map(), join = (a, b) => { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
-export async function together(files, list) {
+export async function together(files, list, before) {
   const wait = new Map(); for (const t of list) { const i = t.indexOf('/'), src = t.slice(0, i), id = t.slice(i + 1); if (hasTile(src, id) && !early.has(src + id)) early.set(src + id, new Promise(ok => wait.set(t, ok))); }
-  const keys = [...wait.keys()].map(t => t.replace('/', '')), get = f => { const p = within(fetch(`packs/${f}?v=${EDITION}`), 30000); p.catch(() => {}); return p; }; net.pending++; let next = get(files[0]);
-  for (let i = 0; i < files.length; i++) {
-    let rd; const now = next || get(files[i]); next = null;
-    try {
-      const r = await now; if (!r.ok) throw new Error(files[i] + ' ' + r.status); rd = r.body.getReader(); let b = new Uint8Array(0), at = 0;
-      const more = async n => { while (b.length - at < n) { const c = await within(rd.read(), 20000); if (c.done) throw new Error(files[i] + ' ends early'); net.got += c.value.length; b = join(b.subarray(at), c.value); at = 0; } const p = b.slice(at, at + n); at += n; return p; };
-      const n = new DataView((await more(4)).buffer).getUint32(0, true), todo = Object.entries(JSON.parse(new TextDecoder().decode(await more(n)))); let left = todo.reduce((a, [, n]) => a + n, 0);
-      for (const [t, n] of todo) { if (left < 4e5 && files[i + 1]) next ||= get(files[i + 1]); const p = await more(n); left -= n; wait.get(t)?.(p.buffer); }      // the next file starts before this one ends, so that the line is never idle
-    } catch (e) { rd?.cancel().catch(() => {}); console.warn('first', e.message); }
-  }
-  net.pending--; for (const ok of wait.values()) ok(null); setTimeout(() => { for (const k of keys) early.delete(k); }, KEEP);
+  net.pending++;
+  for (const file of files) { let rd; if (file !== files[0]) await before; try {
+    const r = await within(fetch(`packs/${file}?v=${EDITION}`), 30000); if (!r.ok) throw new Error(file + ' ' + r.status); rd = r.body.getReader(); let b = new Uint8Array(0), at = 0;
+    const more = async n => { while (b.length - at < n) { const c = await within(rd.read(), 20000); if (c.done) throw new Error(file + ' ends early'); net.got += c.value.length; b = join(b.subarray(at), c.value); at = 0; } const p = b.slice(at, at + n); at += n; return p; };
+    const n = new DataView((await more(4)).buffer).getUint32(0, true); for (const [t, size] of Object.entries(JSON.parse(new TextDecoder().decode(await more(n))))) { const p = await more(size); wait.get(t)?.(p.buffer); }
+  } catch (e) { rd?.cancel().catch(() => {}); console.warn('first', e.message); } }
+  net.pending--; for (const ok of wait.values()) ok(null); setTimeout(() => { for (const t of wait.keys()) early.delete(t.replace('/', '')); }, KEEP);
 }
 const piece = (k, o, n) => k.all ? k.all.then(b => b.slice(o, o + n)) : held(k, o, n) || new Promise((ok, no) => { if (!k.want) { k.want = []; setTimeout(send, 40, k); } k.want.push({ o, n, ok, no }); });
 export const inflate = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

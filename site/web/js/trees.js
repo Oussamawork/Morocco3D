@@ -33,6 +33,7 @@ import { inChellah, chellahTrees } from './chellah-far.js';
 import { parkTrees } from './theatre-park.js';
 import { inStade } from './stades-far.js';
 import { inArribat } from './arribat-far.js';
+import { CUT, inAvenue, avenueTrees } from './avenue.js';
 
 const FILES = '-4_-4 -4_-3 -3_-5 -3_-4 -3_-3 -3_-2 -2_-5 -2_-4 -2_-3 -2_-2 -2_-1 -1_-5 -1_-4 -1_-3 -1_-2 -1_-1 -1_0 0_-5 0_-4 0_-3 0_-2 0_-1 0_0 0_1 1_-5 1_-4 1_-3 1_-2 1_-1 1_0 1_1 2_-5 2_-4 2_-3 2_-2 2_-1 2_0 2_1 3_-4 3_-3 3_-2 3_-1 3_0 3_1'.split(' ');
 const TAU = Math.PI * 2, CELL = 500, hash = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -57,6 +58,16 @@ function leafy(kind, n, solid) {                                                
   return s.done();
 }
 function simple(mid) { const s = new Shape(); if (mid) { s.stem([0, 0, -.05], [0, 0, .45], .055, .035, 4); s.lump([0, 0, .66], .43, .31, 1, 1, 1); s.lump([.24, .14, .52], .27, .19, 0, .9, 3); s.lump([-.22, -.12, .56], .28, .2, 0, .95, 5); } else { s.stem([0, 0, -.05], [0, 0, .4], .06, .05, 3); s.lump([0, 0, .62], .48, .36, 0, .97, 2); } return s.done(); }
+// a fig tree cut flat and square, along x: pale trunk that forks early, leaves above it like a wall
+function cut(level) {
+  const s = new Shape(), X = .51, Y = .37, Z0 = .47, Z1 = 1, fork = [0, 0, .23], arms = level === 2 ? 7 : level ? 4 : 0, near = level === 2, bend = (x, y, z, k) => k * (Math.sin(x * 23 + z * 17) * Math.cos(y * 29 + z * 11) + .6 * Math.sin(x * 47 + y * 41)); s.stem([0, 0, -.06], [0, 0, .03], .062, .046, near ? 8 : 4); s.stem([0, 0, .03], fork, .046, .038, near ? 8 : 4);
+  for (let i = 0; i < arms; i++) { const a = i / arms * TAU + .4, r = .15 + .07 * hash(i), m = [Math.cos(a) * r, Math.sin(a) * r * .8, .36 + .05 * hash(i + 9)], e = [Math.cos(a + .25) * r * 2.1, Math.sin(a + .25) * r * 1.5, .53]; s.stem(fork, m, .027, .018, near ? 5 : 3); s.stem(m, e, .018, .009, near ? 4 : 3); if (near) s.stem(m, [Math.cos(a - .5) * r * 1.9, Math.sin(a - .5) * r * 1.3, .53], .014, .008, 3); }
+  // the clipped block: every face a grid, a little uneven, darker below
+  const face = (at, n, nu, nv, tone) => { const P = (i, j) => { const p = at(i / nu * 2 - 1, j / nv * 2 - 1), b = near ? bend(...p, .012) : 0; return [p[0] + n[0] * b - p[0] * .05 * Math.max(0, Math.abs(p[2] - .74) * 4 - .75), p[1] + n[1] * b - p[1] * .08 * Math.max(0, Math.abs(p[2] - .74) * 4 - .75), p[2] + n[2] * b]; }, t = (p, i) => [tone * (.6 + .4 * clamp((p[2] - Z0) / (Z1 - Z0) * 1.4, 0, 1)) * (near ? .78 + .36 * hash(Math.round(p[0] * 50) * 7 + Math.round(p[1] * 50) * 3 + Math.round(p[2] * 50)) : 1), -1, -1]; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; s.quad(q, [n, n, n, n], q.map(t)); } };
+  const u = near ? 7 : 1, v = near ? 5 : 1, w = near ? 4 : 1, zz = b => (Z0 + Z1) / 2 + b * (Z1 - Z0) / 2; for (const k of [-1, 1]) { face((a, b) => [a * k * -X, k * Y, zz(b)], [0, k, .25], u, w, .9); face((a, b) => [k * X, a * k * Y, zz(b)], [k, 0, .25], v, w, .86); } face((a, b) => [a * X, b * Y, Z1], [0, 0, 1], u, v, 1); face((a, b) => [a * X, -b * Y, Z0], [0, 0, -1], u, v, .95);
+  if (near) for (let i = 0; i < 280; i++) { const k = i % 13, a = hash(i) * 2 - 1, b = hash(i + 400) * 2 - 1, out = k === 12 ? [0, 0, -1] : k < 3 ? [0, 0, 1] : k < 6 ? [0, 1, .2] : k < 9 ? [0, -1, .2] : [a > 0 ? 1 : -1, 0, .2], p = k === 12 ? [a * X, b * Y, Z0] : k < 3 ? [a * X, b * Y, Z1] : k < 9 ? [a * X, (k < 6 ? 1 : -1) * Y, zz(b)] : [(a > 0 ? 1 : -1) * X, b * Y, zz(hash(i + 800) * 2 - 1)]; s.card(p, .075, .08, [out[0] + (hash(i + 7) - .5) * .7, out[1] + (hash(i + 8) - .5) * .7, out[2] + (hash(i + 9) - .5) * .5], hash(i + 60) * TAU, .8 + .2 * hash(i + 5)); }
+  return s.done();
+}
 function palm(level) {                                                              // 2 feather leaves, 1 bent strips, 0 a star
   const s = new Shape(), n = [7, 11, 26][level], k = [1, 2, 4][level], tip = .88; s.stem([0, 0, -.05], [0, 0, tip], .062, .045, [3, 4, 7][level]);
   if (level === 2) s.lump([0, 0, tip - .035], .075, .05, 0, .45, 1);
@@ -77,11 +88,12 @@ function leaves() {
 }
 
 const VERT = LIGHT + `attribute vec4 at; attribute vec2 kind; attribute vec3 leaf; uniform float t,near; uniform vec3 stand; varying vec3 n,c,w,glow; varying vec2 uv2; varying float s;
-  void main(){ float r=fract(sin(dot(at.xy,vec2(12.9898,78.233)))*43758.5453),r2=fract(r*57.31),a=r*6.283; mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 p=position; if(kind.y!=1.) p.xy*=vec2(.92+.2*r2,1.12-.2*r2);
-    p.xy=m*p.xy*kind.x; float sway=sin(t*1.3+r*20.+at.x*.02+p.x*.6)*.014*at.w*max(position.z-.2,0.)*(leaf.y<0.?.6:1.); w=at.xyz+vec3(p.xy+sway,p.z*at.w); n=normal; n.xy=m*n.xy; uv2=leaf.yz; s=leaf.x;
-    vec3 g=kind.y==1.?mix(vec3(.20,.27,.11),vec3(.33,.38,.17),r):kind.y==2.?mix(vec3(.21,.27,.16),vec3(.33,.38,.23),r):kind.y==3.?mix(vec3(.09,.16,.08),vec3(.15,.22,.10),r):mix(vec3(.13,.20,.08),mix(vec3(.29,.35,.16),vec3(.21,.30,.12),r2),r);
-    c=leaf.x>0.?g*leaf.x*(.72+.34*smoothstep(.2,1.,position.z)):(kind.y==2.?vec3(.52,.47,.40):vec3(.33,.26,.19));
-    glow=street(w,vec3(0.,0.,1.)); glow=mix(glow,vec3(glow.g),s>0.?.45:.3)*(s>0.?1.05:.62)/(1.+.9*glow.r); gl_Position=projectionMatrix*vec4(w,1.); if(near>0.&&distance(at.xyz,stand)<near) gl_Position=vec4(2.,2.,2.,1.); }`;
+  void main(){ float r=fract(sin(dot(at.xy,vec2(12.9898,78.233)))*43758.5453),r2=fract(r*57.31),a=kind.y>=4.?fract(kind.y)*3.14159:r*6.283; mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 p=position; if(kind.y!=1.&&kind.y<4.) p.xy*=vec2(.92+.2*r2,1.12-.2*r2);
+    p.xy=m*p.xy*kind.x; float sway=sin(t*1.3+r*20.+at.x*.02+p.x*.6)*.014*at.w*max(position.z-.2,0.)*(leaf.y<0.?.6:1.)*(kind.y<4.?1.:.25); w=at.xyz+vec3(p.xy+sway,p.z*at.w); n=normal; n.xy=m*n.xy; uv2=leaf.yz; s=leaf.x;
+    vec3 g=kind.y>=4.?mix(vec3(.10,.17,.06),vec3(.15,.23,.08),r):kind.y==1.?mix(vec3(.20,.27,.11),vec3(.33,.38,.17),r):kind.y==2.?mix(vec3(.21,.27,.16),vec3(.33,.38,.23),r):kind.y==3.?mix(vec3(.09,.16,.08),vec3(.15,.22,.10),r):mix(vec3(.13,.20,.08),mix(vec3(.29,.35,.16),vec3(.21,.30,.12),r2),r);
+    c=leaf.x>0.?g*leaf.x*(.72+.34*smoothstep(.2,1.,position.z)):(kind.y>=4.?vec3(.66,.63,.56):kind.y==2.?vec3(.52,.47,.40):vec3(.33,.26,.19));
+    glow=street(w,vec3(0.,0.,1.)); glow=mix(glow,vec3(glow.g),s>0.?.45:.3)*(s>0.?1.05:.62)/(1.+.9*glow.r); if(kind.y>=4.) glow+=vec3(1.,.90,.74)*night*(s>0.?(normal.z<-.4?.75:.36*smoothstep(.75,.47,position.z)):(.30*smoothstep(.7,.1,position.z)+.13)*(.55+.75*abs(n.x)));      // spots in the pavement light the trunks and the leaves above them
+    gl_Position=projectionMatrix*vec4(w,1.); if(near>0.&&distance(at.xyz,stand)<near) gl_Position=vec4(2.,2.,2.,1.); }`;
 const FRAG = LIGHT + `uniform sampler2D map; varying vec3 n,c,w,glow; varying vec2 uv2; varying float s;
   void main(){ vec3 q=c; if(s>0.){ float d=length(w-eye); if(d<4.2&&d<2.8+1.4*h3(vec3(gl_FragCoord.xy,1.))) discard; } if(uv2.x>=0.){ vec4 x=texture2D(map,uv2); if(x.a<.42) discard; q*=.55+.62*x.r/max(x.a,.5); }
     vec3 N=normalize(n); float d=max(dot(N,sun)*.62+.38,0.); vec3 V=normalize(w-eye); float thru=s>0.?pow(max(dot(V,sun),0.),4.)*.35:0.;
@@ -99,12 +111,12 @@ export class Trees {
     this.layer = layer; this.scene = layer.scene; this.q = layer.q; this.files = new Map(FILES.map(f => { const [x, y] = f.split('_').map(Number); return [f, { x: x * 3000 + 1500, y: y * 3000 + 1500, state: 0, retry: 0 }]; })); this.cells = [];
     const map = leaves(), mat = (near, side) => new THREE.ShaderMaterial({ uniforms: { ...U, t: this.t, near: near ? { value: 0 } : this.radius, stand: this.stand, map: { value: map } }, vertexShader: VERT, fragmentShader: FRAG, side });
     this.mats = [mat(false, THREE.FrontSide), mat(false, THREE.DoubleSide)]; this.nearMat = mat(true, THREE.DoubleSide); const big = this.q.trees > PHONE;
-    this.shapes = { mid: [simple(true), palm(1)], far: [simple(false), palm(0)] }; this.casts = flatShadow();
-    this.casts.vertexShader = 'attribute vec4 at; attribute vec2 kind; uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec3 w=vec3(at.xy+position.xy*kind.x+slope*max(position.z,0.)*at.w,at.z+.25); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.02*d+.5); gl_Position=projectionMatrix*vec4(w,1.); }';
+    this.shapes = { mid: [simple(true), palm(1), cut(1)], far: [simple(false), palm(0), cut(0)] }; this.casts = flatShadow();
+    this.casts.vertexShader = 'attribute vec4 at; attribute vec2 kind; uniform vec2 slope; uniform vec3 eye; varying float d; void main(){ vec2 q=position.xy; if(kind.y>=4.){ float a=fract(kind.y)*3.14159; q=mat2(cos(a),sin(a),-sin(a),cos(a))*q; } vec3 w=vec3(at.xy+q*kind.x+slope*max(position.z,0.)*at.w,at.z+.25); d=length(w-eye); if(w.z>eye.z){ gl_Position=vec4(0.,0.,2.,1.); return; } w+=normalize(eye-w)*min(2.4,.02*d+.5); gl_Position=projectionMatrix*vec4(w,1.); }';
     this.max = this.q.light ? 0 : big ? 1500 : 420; this.reach = big ? 520 : 420;
-    this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
+    this.close = [[0, leafy(0, big ? 95 : 55, .74)], [1, palm(2)], [2, leafy(2, big ? 72 : 44, .62)], [3, leafy(3, big ? 60 : 36, .8)], [CUT, cut(2)]].map(([k, g]) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4).setUsage(THREE.DynamicDrawUsage), kind = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.setAttribute('kind', kind); g.instanceCount = 0; const m = new THREE.Mesh(g, this.nearMat); m.frustumCulled = false; this.scene.add(m); return { k, g, at, kind, m }; });
     this.grow(...chellahTrees());
-    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); import('./essais-trees.js').then(m => { for (const g of m.ownTrees()) this.grow(...g); this.dirty = true; }).catch(() => {}); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); this.grow(...coastPalms()); this.grow(...coastTrees()); woods = this; for (const a of waiting.splice(0)) this.grow(...a); for (const p of PLANTS) this.redo(null, p);
+    this.grow(...garden()); this.grow(...avenue()); this.grow(...mmviGarden()); import('./essais-trees.js').then(m => { for (const g of m.ownTrees()) this.grow(...g); this.dirty = true; }).catch(() => {}); this.grow(...mosqueTrees()); this.grow(...busTrees()); for (const c of parkTrees()) this.grow(...c); for (const c of avenueTrees()) this.grow(...c); this.grow(...coastPalms()); this.grow(...coastTrees()); woods = this; for (const a of waiting.splice(0)) this.grow(...a); for (const p of PLANTS) this.redo(null, p);
   }
   redo(off, plant) {
     if (off) for (const c of this.cells) { let hit = false; for (let i = 0; i < c.n; i++) if (c.at[i * 4 + 3] && off(c.at[i * 4], c.at[i * 4 + 1])) { c.at[i * 4 + 3] = c.kind[i * 2] = 0; hit = true; } if (hit) for (const p of c.parts) for (const k of ['at', 'kind']) p.mid.geometry.attributes[k].needsUpdate = true; }
@@ -117,22 +129,22 @@ export class Trees {
     const n = new Uint32Array(b, 0, 1)[0], H = new Int32Array(b, 4, n * 4); let o = 4 + n * 16;
     for (let i = 0, t0 = performance.now(); i < n; i++) { if (performance.now() - t0 > 6) { await new Promise(r => setTimeout(r)); t0 = performance.now(); }
       const [cx, cy, a, p] = H.subarray(i * 4, i * 4 + 4), m = a + p, X = new Uint16Array(b, o, m), Y = new Uint16Array(b, o + m * 2, m), Z = new Uint16Array(b, o + m * 4, m), h = new Uint8Array(b, o + m * 6, m), K = new Uint8Array(b, o + m * 7, m), at = new Float32Array(m * 4), kind = new Float32Array(m * 2); o += m * 8; let top = 0, low = 1e9;
-      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y) || inAirport(x, y) || inParliament(x, y) || inTheatre(x, y) || inSights(x, y) || inArribat(x, y) || inStade(x, y) || inFort(x, y) || inKasr(x, y) || inBank(x, y) || inPoste(x, y) || inAgdal(x, y) || inCathedral(x, y) || inHospital(x, y) || inGare(x, y) || inKamra(x, y) || inMarina(x, y) || inClub(x, y) || inMmvi(x, y) || inLibrary(x, y) || inEssais(x, y) || inMosque(x, y) || inArcheo(x, y) || inAssounna(x, y) || inChellah(x, y) || CLEARED.some(f => f(x, y)); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
+      for (let j = 0; j < m; j++) { const x = cx * CELL + X[j] / 128, y = cy * CELL + Y[j] / 128, z = Z[j] / 64, on = this.layer.rails?.near.has(x, y) || inStation(x, y) || inPolice(x, y) || inAirport(x, y) || inParliament(x, y) || inTheatre(x, y) || inSights(x, y) || inArribat(x, y) || inStade(x, y) || inFort(x, y) || inKasr(x, y) || inBank(x, y) || inPoste(x, y) || inAgdal(x, y) || inCathedral(x, y) || inHospital(x, y) || inGare(x, y) || inKamra(x, y) || inMarina(x, y) || inClub(x, y) || inMmvi(x, y) || inLibrary(x, y) || inEssais(x, y) || inMosque(x, y) || inArcheo(x, y) || inAssounna(x, y) || inChellah(x, y) || inAvenue(x, y) || CLEARED.some(f => f(x, y)); at[j * 4] = x; at[j * 4 + 1] = y; at[j * 4 + 2] = z; at[j * 4 + 3] = on ? 0 : h[j] / 10; kind[j * 2] = on ? 0 : (K[j] >> 2) / 5; kind[j * 2 + 1] = K[j] & 3; top = Math.max(top, z + 20); low = Math.min(low, z); }
       this.grow((cx + .5) * CELL, (cy + .5) * CELL, low, top, at, kind, a, m);
     }
     f.state = 2; this.dirty = true; this.layer.map.triggerRepaint();
   }
   // one group of trees around x, y: the first a are leafy, the rest palms
-  grow(x, y, low, top, at, kind, a, m, r = CELL * .71) {
+  grow(x, y, low, top, at, kind, a, m, r = CELL * .71, sort = 0) {
     const part = (s, e, w) => { if (e === s) return null; const A = new THREE.InstancedBufferAttribute(at.subarray(s * 4, e * 4), 4), B = new THREE.InstancedBufferAttribute(kind.subarray(s * 2, e * 2), 2), mk = (src, mt) => { const g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'leaf']) g.setAttribute(k, src.attributes[k]); g.setAttribute('at', A); g.setAttribute('kind', B); g.instanceCount = e - s; const q = new THREE.Mesh(g, mt); q.frustumCulled = false; q.visible = false; this.scene.add(q); return q; }, c = { n: e - s, mid: mk(this.shapes.mid[w], this.mats[w]), far: mk(this.shapes.far[w], this.mats[w]), cast: mk(this.shapes.mid[w], this.casts) }; c.cast.renderOrder = -.5; return c; };
-    const z = (low + top) / 2; this.cells.push({ x, y, z: low, n: m, at, kind, s: new THREE.Sphere(new THREE.Vector3(x, y, z), Math.hypot(r, (top - low) / 2) + 6), parts: [part(0, a, 0), part(a, m, 1)].filter(Boolean) });
+    const z = (low + top) / 2; this.cells.push({ x, y, z: low, n: m, at, kind, s: new THREE.Sphere(new THREE.Vector3(x, y, z), Math.hypot(r, (top - low) / 2) + 6), parts: [part(0, a, sort === CUT ? 2 : 0), part(a, m, 1)].filter(Boolean) });
   }
   // the closest trees in view get leaves; the simple ones step aside there
   gather(e, fr) {
     this.dirty = false; const c = [], R = this.reach;
     for (const g of this.cells) { if (Math.hypot(Math.max(0, Math.abs(g.x - e.x) - 250), Math.max(0, Math.abs(g.y - e.y) - 250)) > R || !fr.intersectsSphere(g.s)) continue; const a = g.at; for (let i = 0; i < g.n; i++) { const o = i * 4, d = Math.hypot(a[o] - e.x, a[o + 1] - e.y, a[o + 2] - e.z); if (d < R && a[o + 3]) { this.ball.center.set(a[o], a[o + 1], a[o + 2]); if (d < 40 || fr.intersectsSphere(this.ball)) c.push([d, g, i]); } } }
     let r = R; if (c.length > this.max) { c.sort((a, b) => a[0] - b[0]); r = c[this.max][0]; c.length = this.max; } this.radius.value = r; this.stand.value.copy(e);
-    for (const k of this.close) { let n = 0; for (const [d, g, i] of c) if (d < r && g.kind[i * 2 + 1] === k.k) { k.at.array.set(g.at.subarray(i * 4, i * 4 + 4), n * 4); k.kind.array.set(g.kind.subarray(i * 2, i * 2 + 2), n * 2); n++; } k.g.instanceCount = n; k.at.needsUpdate = k.kind.needsUpdate = true; }
+    for (const k of this.close) { let n = 0; for (const [d, g, i] of c) if (d < r && Math.floor(g.kind[i * 2 + 1]) === k.k) { k.at.array.set(g.at.subarray(i * 4, i * 4 + 4), n * 4); k.kind.array.set(g.kind.subarray(i * 2, i * 2 + 2), n * 2); n++; } k.g.instanceCount = n; k.at.needsUpdate = k.kind.needsUpdate = true; }
   }
   update(e, fr, cam) {
     const R = this.q.trees * (this.q.trees > PHONE ? 1 : 1.4), on = show.trees && this.layer.map.getZoom() > 12.3 && e.z < R + 200; this.t.value = performance.now() / 1000 % 3600;
