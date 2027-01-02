@@ -11,5 +11,7 @@ export const avenue = along([[-118, 135.7], [15, 139.1], [91, 141.1], [248, 145.
 export const SITE = [[101, 32.9], [186, 32.9], [186, 19], [300, 22], [420, 26], [549, 29], [549, 140], [700, 144], [911, 145], [911, 171], [740, 170], [562, 166], [500, 164], [291, 158], [291, 230], [284, 252], [268, 268], [248, 274], [230, 272], [171, 242], [55, 181], [6, 147], [-58, 147], [-58, 138], [-42, 134.5], [101, 134.5]];
 let p0; const here = () => p0 ||= toLocal(...AT), flat = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
 export const waySite = () => { const [X, Y] = here(); return SITE.map(out).map(([e, n]) => [X + e, Y + n]); };
+// where the map's own streets give way: also under the pavement of the avenue beside the squares
+export const wayHole = () => { const [X, Y] = here(); return [...SITE.slice(0, -3), ...[-58, 15, 101].map(x => [x, avenue(x) - 10.4])].map(out).map(([e, n]) => [X + e, Y + n]); };
 export const onWay = (x, y) => { const [X, Y] = here(), [u, w] = back(x - X, y - Y); return u > -60 && u < 913 && w > 18 && w < 276 && flat(SITE, u, w) && !inAhlfas(x, y, -.5); };
 export const WAY = { at: out(MID), z: Z, turn: TURN, build: THREE => { const S = stage(THREE, null); return { group: S.g, update() { DRAWN.y = 0; } }; }, ball: [500, 8], long: 430, reach: 480, sink: 0, load: () => import('./mechouar.js').then(m => m.ready()) };
