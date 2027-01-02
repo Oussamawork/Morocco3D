@@ -46,7 +46,7 @@ export const MONUMENTS = [
   { id: 'babelhad', at: [-6.84039, 34.02194], z: 16.4, d: 105, h: 14, build: gate({ w: 24, d: 18, h: 11.5, tw: 7.2, th: 14, aw: 4.6, ah: 6.6, m: 'tabia' }) },
   { id: 'baboudaia', at: [-6.83669, 34.03105], z: 23.6, d: 128, h: 16, build: gate({ w: 38, d: 15, h: 14.5, tw: 11, th: 13.5, td: 17, aw: 5.6, ah: 8.4, m: 'cut' }) },
   { id: 'lamrissa', at: [-6.82028, 34.03312], z: 4.8, d: 63, h: 22, build: gate({ w: 24, d: 8.5, h: 15, tw: 5, th: 20.5, td: 8.5, aw: 9, ah: 10.6, m: 'tabia' }) },
-  { id: 'lakhmiss', at: [-6.81795, 34.03643], z: 15, d: 152, h: 14, build: gate({ w: 24.3, d: 20, h: 11, tw: 7, th: 13, aw: 4.4, ah: 6.4, m: 'tabia' }) },
+  { id: 'lakhmiss', at: [-6.81795, 34.03643], z: 15, d: 62, h: 14, build: gate({ w: 20, d: 22, h: 11, tw: 7, th: 13, aw: 4.4, ah: 6.4, m: 'tabia' }) },
   { id: 'maalga', at: [-6.8288, 34.03842], z: 14.6, d: 47, h: 12, build: gate({ w: 16, d: 12.3, h: 9.5, tw: 4.2, th: 11, aw: 3.8, ah: 5.8, m: 'tabia' }) },
   { id: 'chellahgate', at: [-6.82316, 34.00681], z: 54.2, d: 142, h: 14, build: gate({ w: 13.8, d: 9, h: 9.4, tw: 4.4, th: 11.6, td: 10, aw: 3.6, ah: 6, m: 'ochre' }) },
   { id: 'chellahmin', at: [-6.82032, 34.0069], z: 26.4, d: 49, h: 18, quiet: true, build: chellahMinaret }, { id: 'sala', at: [-6.82028, 34.0073], z: 27.6, d: 38, h: 6, build: ruins },

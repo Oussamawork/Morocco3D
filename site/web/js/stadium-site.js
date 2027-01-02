@@ -86,9 +86,19 @@ function hall(THREE, K, S, near) {
   const skin = canvas(THREE, 256, 256, (g, w) => { g.fillStyle = '#66737c'; g.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) { g.fillStyle = '#c9cfd2'; g.fillRect(i * 32, 0, 11, w); g.fillStyle = 'rgba(20,28,34,.5)'; g.fillRect(i * 32 + 11, 0, 5, w); } g.fillStyle = '#dfe2e2'; g.fillRect(0, 0, w, 12); g.fillRect(0, 122, w, 6); }, [9, 1]), glass = canvas(THREE, 256, 128, (g, w, h) => { g.fillStyle = '#27343c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 3 ? '#3c4f5a' : '#5f7480'; g.fillRect(i * 32 + 2, 4, 28, h * .55); g.fillRect(i * 32 + 2, h * .62, 28, h * .36); } }, [12, 1]);
   S.add(K.done('skin'), S.mat({ map: skin, roughness: .5, side: THREE.DoubleSide }, LIT.hall), 'hall', 1); S.add(K.done('glass'), S.mat({ map: glass, roughness: .2, side: THREE.DoubleSide }, 'vec3(1.,.8,.5)*1.4'), 'hall-glass'); 
 }
-function pool(THREE, K) {
+// paving between a building and the paved ground of the street squares, which leave these two ovals out (STADES in build/streets.py); without it a ring of blurred photo shows
+function apron(THREE, S, rows) { S.add(sheet(THREE, rows), S.mat({ color: 0xb4b3b0, vertexColors: false, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60 }, LIT.floor), 'apron').renderOrder = -1.9; }
+// The wall of the pool, its glass and the entrance towards the hall are assumed.
+function pool(THREE, K, S, near) {
+  { const n = near ? 72 : 36, c = Math.cos(2.6), s = Math.sin(2.6), row = k => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, u = Math.cos(a) * 64 * k, v = Math.sin(a) * 46 * k; return [265 + u * c + v * s, .2, -(390 + u * s - v * c)]; }); apron(THREE, S, [row(.6), row(1.025)]); }
   const c = POOL.reduce((s, p) => [s[0] + p[0] / POOL.length, s[1] + p[1] / POOL.length], [0, 0]), ring = (k, y) => [...POOL, POOL[0]].map(p => [c[0] + (p[0] - c[0]) * k, y, -(c[1] + (p[1] - c[1]) * k)]);
-  for (const [a, b, col] of [[ring(.94, 0), ring(.94, 6), 0x6b7a83], [ring(.94, 6), ring(1, 6.4), 0xd9d5cb], [ring(1, 6.4), ring(1, 8.4), 0xf1eee6], [ring(1, 8.4), ring(.93, 8.6), 0xf1eee6], [ring(.93, 8.6), ring(.6, 11), 0xe9e0cd], [ring(.6, 11), ring(.02, 12), 0xeee6d5]]) K.put('cream', sheet(THREE, [a, b]), { c: col });
+  for (const [a, b, col] of [[ring(.94, 6), ring(1, 6.4), 0xd9d5cb], [ring(1, 6.4), ring(1, 8.4), 0xf1eee6], [ring(1, 8.4), ring(.93, 8.6), 0xf1eee6], [ring(.93, 8.6), ring(.6, 11), 0xe9e0cd], [ring(.6, 11), ring(.02, 12), 0xeee6d5]]) K.put('cream', sheet(THREE, [a, b]), { c: col });
+  const low = ring(.94, 0), run = [0]; for (let i = 1; i < low.length; i++) run.push(run[i - 1] + Math.hypot(low[i][0] - low[i - 1][0], low[i][2] - low[i - 1][2])); const bays = Math.round(run.at(-1) / 9), wall = y => low.map((p, i) => [p[0], y, p[2], run[i] / run.at(-1) * bays, y / 6]);
+  const map = canvas(THREE, 256, 192, (g, w, h) => { g.fillStyle = '#e4e0d6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { const x = i * 64 + 7; g.fillStyle = i % 2 ? '#35505d' : '#3f5c69'; g.fillRect(x, 22, 50, 148); g.fillStyle = 'rgba(190,215,225,.35)'; g.fillRect(x, 22, 50, 40 + i * 9); g.fillStyle = '#cfd4d4'; g.fillRect(x, 84, 50, 4); g.fillRect(x + 24, 22, 3, 148); } g.fillStyle = '#b9b2a4'; g.fillRect(0, 176, w, 16); }, [1, 1]);
+  S.add(sheet(THREE, [wall(0), wall(6)]), S.mat({ map, vertexColors: false, roughness: .45, side: THREE.DoubleSide }, 'vec3(1.,.86,.6)*.5'), 'pool-wall');
+  // entrance: a deep canopy on slim columns, glass doors and two steps
+  const e = low.reduce((m, p, i) => Math.hypot(p[0] - 236, p[2] + 352) < Math.hypot(low[m][0] - 236, low[m][2] + 352) ? i : m, 0), p = low[e], d = [p[0] - c[0], p[2] + c[1]], l = Math.hypot(...d), ux = d[0] / l, uz = d[1] / l, ry = Math.atan2(ux, uz), at = (a, b) => ({ x: p[0] + ux * a + uz * b, z: p[2] + uz * a - ux * b, ry });
+  K.put('conc', K.box(22, .7, 9), { ...at(5, 0), y: 4.9, c: 0xf4f1ea }); K.put('conc', K.box(24, .22, 11), { ...at(6, 0), y: .1, c: 0xcfcabf }); K.put('conc', K.box(23, .22, 9.6), { ...at(5.4, 0), y: .3, c: 0xd9d4c9 }); K.put('conc', K.box(15, 3.9, .5), { ...at(2.2, 0), y: .5, c: 0x3b525d }); for (const b of [-6, -3, 0, 3, 6]) K.put('conc', K.box(.16, 3.9, .7), { ...at(2.2, b), y: .5, c: 0xe9ecec }); for (const b of [-10, -5, 5, 10]) K.put('conc', K.box(.4, 4.6, .4), { ...at(8.6, b), y: .3, c: 0xf4f1ea });
 }
 
 // Stade Olympique: a crescent roof on the west stand, open terraces around the track, a white pleated skirt above a pierced base.
@@ -98,6 +108,7 @@ function olympic(THREE, K, S, near) {
   const ell = (k, y, d = 0) => i => { const t = i / n * TAU; return [Math.cos(t) * (O.a * k + d), Math.sin(t) * (O.b * k + d), typeof y === 'function' ? y(t) : y]; }, row = (f, tu = 1, tv = 0) => Array.from({ length: n + 1 }, (_, i) => { const [u, v, y] = f(i); return W(u, v, y, i / n * tu, tv); });
   const track = (d, y) => i => { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t), r = 37 + d; return [Math.sign(c) * 42.5 * Math.min(1, Math.abs(c) * 3) + c * r + 2, s * r - 12 + 4 * 0, y]; };   // the oval of the running track
   const rim = t => 15 + 2.2 * Math.max(0, Math.sin(t)), band = (bin, a, b, tu, c, flip) => K.put(bin, sheet(THREE, [row(a, tu, 0), row(b, tu, 1)], flip), { c });
+  apron(THREE, S, [row(ell(.9, .5)), row(ell(1.06, .5))]);
   band('pierced', ell(.93, 0), ell(.93, 5.6), 60, undefined, true); band('skirt', ell(.935, 5.2), ell(1, 13), 48, undefined, true); band('conc', ell(1, 13), ell(1, rim), 1, 0xf3f3f0, true);
   // terraces
   const steps = near ? 16 : 5; for (let j = 0; j < steps; j++) { const mix = (k, y) => i => { const a = track(9.5, 0)(i), b = ell(.97, 0)(i); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, y]; }, y0 = 2 + 12.5 * (j / steps) ** 1.12, y1 = 2 + 12.5 * ((j + 1) / steps) ** 1.12; band('seats', mix(j / steps, y1), mix((j + 1) / steps, y1), 60, undefined, true); band('conc', mix(j / steps, y0), mix(j / steps, y1), 1, 0xc9c8c2); }
@@ -157,7 +168,7 @@ function court(THREE, S, near) {
 
 export function* buildStadiumSite(THREE, { near = true, site = null } = {}) {
   const K = kit(THREE), S = stage(THREE, site);
-  paving(THREE, S, near); yield; court(THREE, S, near); gates(THREE, K, S, near); yield; fences(THREE, K, S, near); lights(THREE, K, S, near); yield; hall(THREE, K, S, near); pool(THREE, K); yield; olympic(THREE, K, S, near); yield; trees(THREE, K, S, near);
+  paving(THREE, S, near); yield; court(THREE, S, near); gates(THREE, K, S, near); yield; fences(THREE, K, S, near); lights(THREE, K, S, near); yield; hall(THREE, K, S, near); pool(THREE, K, S, near); yield; olympic(THREE, K, S, near); yield; trees(THREE, K, S, near);
   yield; footbridge(THREE, K, near, [234, 39], [326, -25], 10.4, 3.4); yield; footbridge(THREE, K, near, [-93, -456], [-15, -514], 10.4, 4);
   yield; for (const [x, y, r] of [[351, 268, 1.13], [380, 254, 1.13]]) { K.put('conc', K.box(8, .18, 2), { x, y: 1.7, z: -y, ry: r, c: 0x2f6f63 }); for (const e of [-3.6, 3.6]) K.put('conc', K.box(.12, 2.7, 1.6), { x: x + Math.cos(r) * e, y: -1, z: -y - Math.sin(r) * e, ry: r, c: 0x59666a }); }   // the two bus shelters
   S.add(K.done('wall'), S.mat({}, LIT.floor), 'walls'); S.add(K.done('conc'), S.mat({ roughness: .7, side: THREE.DoubleSide }, LIT.white), 'structures', 1); S.add(K.done('cream'), S.mat({ roughness: .7, side: THREE.DoubleSide }, LIT.hall), 'roofs', 1); if (K.bins.steel) S.add(K.done('steel'), S.mat({}, LIT.white), 'gate-columns');
