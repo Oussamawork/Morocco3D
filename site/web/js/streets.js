@@ -23,11 +23,12 @@ import { archeoSite } from './archeo-far.js';
 import { mmviSites } from './mmvi-far.js';
 import { kasrSite } from './kasralbahr-far.js';
 import { squareSite } from './coast-far.js';
+import { onMechouar, palaisSite } from './palais-far.js';
 import { parkSite, inPark } from './park-far.js';
 import { grab, need, net, heights, hasTile } from './packs.js';
 import { Shape } from './vehicles.js';
 import { send } from './prepare.js';
-const SITES = [zooSite(), nouzhatSite(), telecomSite()];
+const SITES = [zooSite(), nouzhatSite(), telecomSite(), palaisSite()];
 
 const R = 6378137 * Math.PI, OX = ORIGIN[0] / 180 * R, OY = Math.log(Math.tan(Math.PI / 4 + ORIGIN[1] * Math.PI / 360)) * 6378137, IA = THREE.InstancedBufferAttribute, F32 = THREE.Float32BufferAttribute;
 // the made-up medina houses in the squares were also laid over the new quarters of Salé, up to the aqueduct: only those inside the old walls stay. Not needed any more once build/streets.py has run again
@@ -56,7 +57,7 @@ export async function readEarth(level, x0, y0, x1, y1) { const a = relief12(x0, 
 const GARDEN = toLocal(...AT), PULL = 'vec4 pull(vec3 w,float k){ float d=length(w-eye); return projectionMatrix*vec4(w+normalize(eye-w)*min(3.,(.02*d+.03)*k),1.); }', // the Parliament brings its own garden (parliament.js): no paving, kerbs or paint inside it
   // the same for outlines of other sites that bring their own ground
   hole = (P, r = 460) => { const f = v => v.toFixed(2), [x, y] = P[0]; return `distance(p,vec2(${f(x)},${f(y)}))<${r}.&&(${P.map(([ax, ay], i) => { const [bx, by] = P[(i + 1) % P.length]; return `((p.y<${f(ay)})!=(p.y<${f(by)})&&p.x<${f(ax)}+(p.y-(${f(ay)}))*(${((bx - ax) / (by - ay || 1e-3)).toFixed(5)}))`; }).join('^^')})`; },
-  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(beachSite)}||${hole(zooSite(), 760)}||${[avenueSite(), nouzhatSite(), telecomSite(), marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites(), librarySite(), ...essaisSites(), ...kasbahSites(), saleSteps(), kasrSite(), squareSite()].map(p => hole(p)).join('||')}||${hole(parkSite(), 1700)}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
+  FADE = `uniform vec2 fade; bool garden(vec2 p){ if(${hole(gareSite())}||${hole(kamraSite())}||${hole(beachSite)}||${hole(zooSite(), 760)}||${[avenueSite(), nouzhatSite(), telecomSite(), marinaSite(), moleSite(), clubSite(), ...archeoSite(), ...mmviSites(), librarySite(), ...essaisSites(), ...kasbahSites(), saleSteps(), kasrSite(), squareSite(), palaisSite()].map(p => hole(p)).join('||')}||${hole(parkSite(), 1700)}) return true; ${PAVED()}p-=vec2(${GARDEN[0].toFixed(2)},${GARDEN[1].toFixed(2)}); vec2 c=vec2(${Math.cos(TURN).toFixed(5)},${Math.sin(TURN).toFixed(5)}); float z=p.x*c.y-p.y*c.x; return abs(dot(p,c))<51.&&z>0.&&z<37.; } float gone(vec3 w){ return garden(w.xy)?0.:1.-smoothstep(fade.x,fade.y,length(w-eye)); }`;
 export const NOISE = `float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1.,0.),1.)),f.x),mix(h3(vec3(i+vec2(0.,1.),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
   float ln(float x,float r,float f){ return clamp((r-abs(x))/f+.5,0.,1.)*min(1.,2.*r/f+.15); }
   // slabs in rows: gives the joint (x) and a number per slab (y)
@@ -241,7 +242,7 @@ export class Streets {
     this.near(this.city.eye); let any = false; for (const c of this.cells.values()) any ||= c.g?.visible; if (!any) return; r.resetState(); r.render(this.scene, this.camera); r.resetState();
   }
   // height of the street surface at a spot, and what it is; null where there is none
-  surface(x, y) { const own = stand(x, y); if (own !== null) return { z: own, kind: walled(x, y) ? 0 : 5 }; return this.paved(x, y); }   // the kasbah stands on its own ground
+  surface(x, y) { const own = stand(x, y); if (own !== null) return { z: own, kind: walled(x, y) ? 0 : 5 }; return onMechouar(x, y) ? { z: earth(x, y) + .12, kind: 5 } : this.paved(x, y); }   // the kasbah stands on its own ground, and so does the square of the Royal Palace
   paved(x, y) {
     const T = this.index?.tile, c = T && this.cells.get(Math.floor(x / T) + '_' + Math.floor(y / T)); if (!c?.tri) return null; const { P, K, I } = c.tri;
     if (!c.grid) { if (!c.g) return null; c.grid = new Map(); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3; for (let u = Math.floor(Math.min(P[a], P[b], P[d]) / 8), U = Math.floor(Math.max(P[a], P[b], P[d]) / 8); u <= U; u++) for (let v = Math.floor(Math.min(P[a + 1], P[b + 1], P[d + 1]) / 8), V = Math.floor(Math.max(P[a + 1], P[b + 1], P[d + 1]) / 8); v <= V; v++) { const k = u * 1e5 + v, l = c.grid.get(k); l ? l.push(i) : c.grid.set(k, [i]); } } }

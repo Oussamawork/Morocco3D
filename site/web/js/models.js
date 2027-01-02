@@ -82,6 +82,7 @@ export const LANDMARKS = [
   { id: 'benachir', at: [-6.831489, 34.042673], h: 11 }, { id: 'aqueducsale', at: [-6.816202, 34.047688], h: 12, also: ['Sour El Kouas', 'Sour El Akouas', 'Sour Laqwas'] }, { id: 'horloge', at: [-6.8181, 34.034698], h: 13 },
   { id: 'theatremv', at: [-6.833078, 34.020038], h: 24 },
   { id: 'bankmaroc', at: [-6.836388, 34.019371], h: 19 }, { id: 'poste', at: [-6.836906, 34.019515], h: 15 },
+  { id: 'palais', at: [-6.8341294, 34.0049796], h: 24, also: ['Dar al-Makhzen', 'Palais royal', 'Méchouar', 'Royal Palace'] },
   { id: 'parc', at: [-6.83071, 34.00146], h: 8, land: 17.2, face: 222, also: ['Hassan II Park', 'Parc Hassan 2'] },
   { id: 'mmvi', at: [-6.83288, 34.01523], h: 17 }, { id: 'bnrm', at: [-6.8420605, 34.0085193], h: 37 }, { id: 'essais', at: [-6.8489835, 34.0093598], h: 12 }, { id: 'archeo', at: [-6.831595, 34.013806], h: 12 },
   { id: 'moulayhassan', at: [-6.823835, 33.975845], h: 27 }, { id: 'almedina', at: [-6.84501, 34.005263], h: 22 },

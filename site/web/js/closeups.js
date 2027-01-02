@@ -44,6 +44,7 @@ import { farRottembourg, ROTTEMBOURG, OLDTOWER } from './rottembourg-far.js';
 import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
+import { farPalais, PALAIS } from './palais-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
 import { farLibrary, LIBRARY } from './library-far.js';
 import { farEssais, ESSAIS } from './essais-far.js';
@@ -84,6 +85,7 @@ const DETAIL = {
   kasralbahr: { build: farKasr, ...KASR },
   bankmaroc: { build: farBank, ...BANK },
   poste: { build: farPoste, ...POSTE },
+  palais: { build: farPalais, ...PALAIS },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   telecom: { build: farTelecom, ...TELECOM },
@@ -164,12 +166,12 @@ function joinLamps(g) {
 }
 // places whose detailed version also changes trees or paths when it is built: once is enough, so they stay
 const ONCE = new Set(['zoo', 'telecom', 'nouzhat', 'beach', 'plagesale']);
-function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away }) {
+function closeUp(city, l, { build, turn, ball: [r, up], reach: from, sink, long = 0, load, away, fall }) {
   const body = new THREE.Group(), sunL = { value: new THREE.Vector3(0, 1, 0) }, site = { eye: U.eye, skyc: U.skyc, gnd: U.gnd, sunc: U.sunc, sunL };
   body.position.set(l.x, l.y, l.gz); body.rotation.set(Math.PI / 2, 0, turn, 'ZYX'); body.updateMatrixWorld(true);   // model: y up
   const make = (near, build) => build(THREE, { near, site, lite: city.q.lod < .5 }), settle = m => { joinLamps(m.group); m.group.traverse(o => { o.frustumCulled = false; o.updateMatrix(); o.matrixAutoUpdate = false; }); return m; }, place = m => { body.add(m.group); m.group.updateMatrixWorld(true); return m; };
   const detailed = function* () { let m = make(true, recipe || build); if (m.next) m = yield* m; yield; settle(m); yield; cull(m.group); if (phone) yield* slim(m.group); yield; return place(m); };
-  KITS.length = 0; const far = finish(make(false, build)); clearKits(); settle(far); if (city.q.lod < 1) finish(slim(far.group)); place(far); const sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; l.shadow = new THREE.Group();
+  KITS.length = 0; const far = finish(make(false, build)); clearKits(); settle(far); if (city.q.lod < 1) finish(slim(far.group)); place(far); const sh = flatShadow(); sh.uniforms.base.value = l.gz - sink; if (fall) { sh.defines = { FALL: 1 }; sh.uniforms.at = { value: new THREE.Vector2(l.x, l.y) }; sh.uniforms.fall = { value: fall }; } l.shadow = new THREE.Group();
   far.group.traverse(o => { if (!o.userData.cast && !['inner-wall', 'membrane'].includes(o.name)) return; let k; if (o.isInstancedMesh) { k = new THREE.InstancedMesh(o.geometry, sh, o.count); k.instanceMatrix = o.instanceMatrix; } else k = new THREE.Mesh(o.geometry, sh); k.matrixAutoUpdate = false; k.matrix.copy(o.matrixWorld); k.frustumCulled = false; k.renderOrder = -.5; l.shadow.add(k); });
   city.scene.add(body, l.shadow); l.body = body; city.marks.push(l);
   const back = new THREE.Matrix4().copy(body.matrixWorld).invert(), ball = new THREE.Sphere(new THREE.Vector3(l.x, l.y, l.gz + up), r), nearby = Math.max(from * city.q.lod, landing(l.id, city.q) - long), reach = Math.max(nearby, stands(l.id, city.q) - long); let near = null, asked = false, recipe = null, seen = 0, set = false, due = 0, faults = 0, pause = 0; const keep = ONCE.has(l.id), phone = city.q.lod < 1;

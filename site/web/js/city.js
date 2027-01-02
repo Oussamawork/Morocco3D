@@ -124,11 +124,17 @@ const SHW = `attribute vec4 edge; attribute vec2 lift; uniform vec2 org,slope; u
 const SHR = `attribute vec4 spot; attribute vec2 low; uniform vec2 org,slope; uniform vec3 eye; varying float d; ${LIFT} void main(){ vec3 p=vec3(spot.xyz)*.1; vec3 w=vec3(p.xy+org+slope*(p.z-low.x*.1),low.x*.1+.25); d=length(w-eye); gl_Position=nearer(w); }`;
 const SHF = `uniform float shade; varying float d; void main(){ gl_FragColor=vec4(.03,.05,.10,shade*(1.-smoothstep(1500.,3200.,d))); }`;
 const sten = { transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.IncrementWrapStencilOp };
-export const flatShadow = () => new THREE.ShaderMaterial({ ...sten, uniforms: { ...U, base: { value: 0 } }, vertexShader: `uniform vec2 slope; uniform vec3 eye; uniform float base; varying float d; ${LIFT} void main(){ vec4 p=vec4(position,1.);
+export const flatShadow = () => new THREE.ShaderMaterial({ ...sten, uniforms: { ...U, base: { value: 0 } }, vertexShader: `uniform vec2 slope; uniform vec3 eye; uniform float base; varying float d; ${LIFT}
+  #ifdef FALL
+  uniform vec2 at; uniform float fall[6]; float land(vec2 w){ float u=dot(w-at,vec2(fall[0],fall[1]))+5.,l=max(-u,0.),r=max(u,0.); return l*fall[2]+l*l*fall[3]-min(r,55.)*fall[4]-max(r-55.,0.)*fall[5]+.35; }
+  #else
+  float land(vec2 w){ return 0.; }
+  #endif
+  void main(){ vec4 p=vec4(position,1.);
   #ifdef USE_INSTANCING
   p=instanceMatrix*p;
   #endif
-  p=modelMatrix*p; float h=max(0.,p.z-base); vec3 w=vec3(p.xy+slope*h,base+.3); d=length(w-eye); gl_Position=nearer(w); }`, fragmentShader: SHF });
+  p=modelMatrix*p; float h=max(0.,p.z-base-land(p.xy)); h=max(0.,p.z-base-land(p.xy+slope*h)); vec3 w=vec3(p.xy+slope*h,0.); w.z=base+.3+land(w.xy); d=length(w-eye); gl_Position=nearer(w); }`, fragmentShader: SHF });
 
 // wall colours: Rabat is mostly white, cream and pale ochre
 const TOWER = [[224, 226, 226], [206, 198, 184], [236, 232, 222], [188, 196, 202]], PAINTS = [
