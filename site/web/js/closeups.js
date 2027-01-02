@@ -44,6 +44,8 @@ import { PLACES3, inMedina, breach } from './medina-far.js';
 import { farBank, BANK } from './bankmaroc-far.js';
 import { farPoste, POSTE } from './poste-far.js';
 import { farPalais, PALAIS } from './palais-far.js';
+import { farAhlfas, notAhlfas, AHLFAS } from './ahlfas-far.js';
+import { WAY } from './mechouar-far.js';
 import { farMmvi, MMVI } from './mmvi-far.js';
 import { farLibrary, LIBRARY } from './library-far.js';
 import { farEssais, ESSAIS } from './essais-far.js';
@@ -84,7 +86,8 @@ const DETAIL = {
   kasralbahr: { build: farKasr, ...KASR },
   bankmaroc: { build: farBank, ...BANK },
   poste: { build: farPoste, ...POSTE },
-  palais: { build: farPalais, ...PALAIS },
+  palais: { build: farPalais, ...PALAIS, more: WAY },
+  ahlfas: { build: farAhlfas, ...AHLFAS },
   gare: { build: farGare, ...GARE },
   kamra: { build: farKamra, ...KAMRA },
   telecom: { build: farTelecom, ...TELECOM },
@@ -295,7 +298,7 @@ const PRAYER = [[-87, -6035], [-5858, -4480]];   // prayer rooms inside the two 
 // Trees and boats come last, so that a slow line first gets the ground, the streets and the houses.
 CityLayer.prototype.load = async function () {
   const bin = async f => (await grab('data/' + f)).arrayBuffer(), js = async f => (await grab('data/' + f)).json();
-  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }), mins.filter(m => !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1]) && !PRAYER.some(p => Math.hypot(p[0] - m[0], p[1] - m[1]) < 25)), decks); this.ready = true; this.map.triggerRepaint(); }
+  if (!this.ready) { const [w, decks, roads, walls, mins] = await Promise.all([bin('water.bin'), ...['decks', 'roads', 'walls', 'minarets'].map(f => js(f + '.json'))]); this.onRails(decks); this.sea(w); this.bridges(decks); this.cars(roads); this.lights(roads); this.heritage(breach({ ...walls, w: walls.w.filter(l => !OLDWALL(l)), t: walls.t.filter(t => !OLDTOWER(t)) }), mins.filter(m => notAhlfas(m) && !inAgdal(m[0], m[1]) && !inAssounna(m[0], m[1]) && !inMedina(m[0], m[1]) && !inMosque(m[0], m[1]) && !PRAYER.some(p => Math.hypot(p[0] - m[0], p[1] - m[1]) < 25)), decks); this.ready = true; this.map.triggerRepaint(); }
   for (const t = performance.now(); !this.map.areTilesLoaded() && performance.now() - t < 3000;) await new Promise(r => setTimeout(r, 250));   // not for ever: whoever keeps moving always has a tile on its way, and saw flat trees in the photo all that time
   if (!this.woods) { const { Trees } = await import('./trees.js'); this.woods = new Trees(this); this.map.triggerRepaint(); }
 };
