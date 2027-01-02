@@ -1,6 +1,6 @@
 # Publishing a release
 
-Release 39 is live (its "Pack release 39" commit, 1,147 files). One person or session publishes, so that two releases never cross.
+Release 40 is live (its "Pack release 40" commit, 1,150 files). One person or session publishes, so that two releases never cross.
 
 The map data (`web/data`, `web/packs`, `web/fonts`, `web/vendor`) is kept out of this repository on purpose. Publishing needs a copy: `python3 build/mapdata.py restore BACKUP.tar`, then the newest trees, which are part of the release packs in `live/` of earlier commits.
 
