@@ -1,6 +1,7 @@
 // Packs the files of a release that differ from the last one into live/release.txt: node build/bundle.mjs   (live/manifest.txt lists what is live now; update it after publishing with --done)
 // The publishing step reads that file from the public repository at a fixed commit and checks every fingerprint.
-import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
+execFileSync(process.execPath, ['build/inline.mjs', 'dist/web'], { stdio: 'inherit' });                          // stops when the page holds a script that server/headers.txt does not allow
 const hash = (b, f) => crypto.createHash('sha256').update(b).update(path.basename(f)).digest('hex').slice(0, 8);
 const old = new Map(fs.readFileSync('live/manifest.txt', 'utf8').trim().split('\n').map(l => l.split('|')).map(([p, s, h]) => [p, h]));
 const files = {}, now = [], all = fs.readdirSync('dist/web', { recursive: true }).filter(f => (/\.(js|css|html|txt|xml)$/.test(f) || /^streets\/.*\.json$/.test(f) || f === 'guide/bus.json' || f === 'guide/walk.bin' || /^guide\/ground-.*\.bin$/.test(f) || f === 'packs/heads.json' || f === 'preview.jpg' || /^places\/.*\.jpg$/.test(f) || f.startsWith('data/trees/')) && !f.startsWith('vendor'));

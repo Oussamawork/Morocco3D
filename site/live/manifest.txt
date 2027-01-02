@@ -1,3 +1,4 @@
+.well-known/security.txt|254|d658ecf4
 app.css|21497|2f687ea1
 ar.html|11692|5a8b4b14
 ar/places.html|5394|91107694
@@ -160,7 +161,7 @@ js/library-far.js|4122|6ce76ee5
 js/library.js|19922|dd93dbd7
 js/liveries.js|11953|9310fd4b
 js/loading.js|5561|e3053ec1
-js/main.js|51790|ad0ab8cf
+js/main.js|52847|4a4ffe7c
 js/malls-plan.js|6718|32fc3bd5
 js/malls.js|34413|f64e9282
 js/marina-far.js|10943|1aca9760
@@ -255,7 +256,7 @@ js/zoo-data.js|29744|60c1a1ff
 js/zoo-far.js|498|8c85b92c
 js/zoo-names.js|2280|56252734
 js/zoo.js|20322|582ba8ed
-licences.txt|1505|80d1ac54
+licences.txt|13203|3c89d023
 llms.txt|1893|2defef7c
 packs/heads.json|207922|9e8634e3
 places.css|2971|44cf0194

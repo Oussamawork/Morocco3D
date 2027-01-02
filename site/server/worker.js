@@ -15,24 +15,28 @@ async function walk(ctx) {
 }
 // one row with the last plane positions, in the same small database as the visitor totals. Nothing about visitors is in it.
 const kept = db => ({ get: async () => { const r = await db.prepare("SELECT value FROM settings WHERE name = 'flights'").first(); return r && JSON.parse(r.value); }, put: v => db.prepare("INSERT INTO settings (name, value) VALUES ('flights', ?1) ON CONFLICT (name) DO UPDATE SET value = excluded.value").bind(JSON.stringify(v)).run() });
-const own = req => { const f = req.headers.get('sec-fetch-site'); return !f || f === 'same-origin'; };        // asked by our own page, as far as the browser says
+// Asked by our own page, as far as the browser says. Every browser that can show the map sends the first header; the other two are for a network that takes it away. A plain script sends none of them.
+const own = (req, url) => { const f = req.headers.get('sec-fetch-site'); if (f) return f === 'same-origin'; try { return new URL(req.headers.get('origin') || req.headers.get('referer')).host === url.host; } catch { return false; } };
+// The files get these from server/headers.txt. An answer of this code is never a page, so nothing in it may run.
+const SAFE = { 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin', 'strict-transport-security': 'max-age=31536000', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" };   // referrer-policy: Esri checks the address the photo is asked from
+const PIECE = 12e6;                                                  // the longest piece of a bundle
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/stats' && req.method === 'GET') return stats(req, env, url);      // private: has its own key
-    if (url.pathname === '/api/count' && req.method === 'POST') return own(req) ? count(req, env) : new Response('', { status: 403 });
+    if (url.pathname === '/api/count' && req.method === 'POST') return own(req, url) ? count(req, env) : new Response('', { status: 403 });
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('', { status: 405 });
     let r;
-    if (url.pathname === '/api/photo') r = own(req) ? new Response(JSON.stringify({ key: env.ESRI_KEY || null }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } }) : new Response('', { status: 403 });   // the key for the Esri photo: every map page needs it, and Esri only accepts it from this address
+    if (url.pathname === '/api/photo') r = own(req, url) ? new Response(JSON.stringify({ key: env.ESRI_KEY || null }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } }) : new Response('', { status: 403 });   // the key for the Esri photo: every map page needs it, and Esri only accepts it from this address
     else if (url.pathname.startsWith('/api/')) {
       const key = p => new Request('https://cache.rabat-live.internal' + p);
       r = await api(url.pathname, { match: p => caches.default.match(key(p)), put: (p, v) => caches.default.put(key(p), v), kept: env.COUNTS && kept(env.COUNTS) }, { adsb: env.ADSB_KEY });
     } else if (/^\/packs\/[\w-]+\.bin\/\d+-\d+$/.test(url.pathname)) {      // a piece of a bundle, so that a slow phone only loads what it shows
-      const [, , name, part] = url.pathname.split('/'), [from, to] = part.split('-').map(Number), f = await env.ASSETS.fetch(new URL('/packs/' + name, url)); if (!f.ok) return new Response('', { status: 404 });
+      const [, , name, part] = url.pathname.split('/'), [from, to] = part.split('-').map(Number); if (from >= to || to - from > PIECE) return new Response('', { status: 404 });      // before the file is read
+      const f = await env.ASSETS.fetch(new URL('/packs/' + name, url)); if (!f.ok) return new Response('', { status: 404 });
       r = new Response((await f.arrayBuffer()).slice(from, to), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=604800' } });
     } else if (url.pathname === '/guide/walk.bin') { r = await walk(ctx); r = new Response(r.body, r); if (r.ok) r.headers.set('cache-control', 'public, max-age=86400'); }
     else return env.ASSETS.fetch(req);
-    r = new Response(r.body, r); r.headers.set('x-robots-tag', 'noindex, nofollow'); r.headers.set('x-content-type-options', 'nosniff'); r.headers.set('referrer-policy', 'strict-origin');   // Esri checks the address the photo is asked from
-    return r;
+    r = new Response(r.body, r); for (const k in SAFE) r.headers.set(k, SAFE[k]); return r;
   },
 };

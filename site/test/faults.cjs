@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), url = process.argv[2] || 'http://localhost:8080/', only = process.argv[3]; let ok = 0, bad = 0;
 const T = (n, c, x = '') => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
 const until = (p, f, a, ms = 60000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
-const open = async (b, before) => { const p = await (await b.newContext({ viewport: { width: 1000, height: 650 }, locale: 'en' })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route('**/api/flights', r => r.fulfill({ json: { at: Date.now(), source: 't', ac: [] } })); await before(p); await p.goto(url); await p.waitForFunction('window.rabat?.ready', null, { timeout: 120000 }); return [p, errs]; };
+const open = async (b, before) => { const p = await (await b.newContext({ viewport: { width: 1000, height: 650 }, locale: 'en' })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route('**/api/flights', r => r.fulfill({ json: { at: Date.now(), source: 't', ac: [] } })); await before(p); await p.goto(url); await p.waitForFunction(()=>window.rabat?.ready, null, { timeout: 120000 }); return [p, errs]; };
 const found = async (p, q) => { await p.fill('#q', ''); await p.fill('#q', q); return until(p, q => document.querySelector('#hits')?.textContent.includes(q), q, 4000); };
 const run = {
   async lost(b) {
