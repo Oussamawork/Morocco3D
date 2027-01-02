@@ -1,4 +1,4 @@
-import { api, together } from './api.js';
+import { api, kept, together } from './api.js';
 import { count, stats } from './stats.js';
 // The map is open to everyone. Cloudflare serves the files itself, free and without a daily limit (header rules: server/headers.txt).
 // Only requests that match no file reach this code, and only those count towards the free 100,000 a day.
@@ -13,8 +13,6 @@ async function walk(ctx) {
     const r = new Response(b, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=2592000' } }); ctx.waitUntil(caches.default.put(key, r.clone())); return r;
   } catch (e) { console.error(e.message); return new Response('', { status: 502, headers: { 'cache-control': 'no-store' } }); }
 }
-// one row with the last plane positions, in the same small database as the visitor totals. Nothing about visitors is in it.
-const kept = db => ({ get: async () => { const r = await db.prepare("SELECT value FROM settings WHERE name = 'flights'").first(); return r && JSON.parse(r.value); }, put: v => db.prepare("INSERT INTO settings (name, value) VALUES ('flights', ?1) ON CONFLICT (name) DO UPDATE SET value = excluded.value").bind(JSON.stringify(v)).run() });
 // Asked by our own page, as far as the browser says. Every browser that can show the map sends the first header; the other two are for a network that takes it away. A plain script sends none of them.
 const own = (req, url) => { const f = req.headers.get('sec-fetch-site'); if (f) return f === 'same-origin'; try { return new URL(req.headers.get('origin') || req.headers.get('referer')).host === url.host; } catch { return false; } };
 // The files get these from server/headers.txt. An answer of this code is never a page, so nothing in it may run.
