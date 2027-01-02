@@ -47,6 +47,7 @@ export const PLACES = {
   arribat: { en: ['Arribat Center', 'Shopping streets, cinema and the Marriott hotel in Agdal'], fr: ['Arribat Center', 'Rues commerçantes, cinéma et hôtel Marriott à Agdal'], ar: ['الرباط سنتر', 'أزقة للتسوق وسينما وفندق ماريوت بأكدال'] },
   theatremv: { en: ['Mohammed V Theatre', 'National theatre, opened in 1962'], fr: ['Théâtre Mohammed V', 'Théâtre national, ouvert en 1962'], ar: ['مسرح محمد الخامس', 'المسرح الوطني، افتتح سنة 1962'] },
   bankmaroc: { en: ['Bank Al-Maghrib', 'The central bank, on Avenue Mohammed V'], fr: ['Bank Al-Maghrib', 'La banque centrale, avenue Mohammed V'], ar: ['بنك المغرب', 'البنك المركزي، شارع محمد الخامس'] },
+  ahlfas: { en: ['Ahl Fas Mosque', 'The white mosque on the Méchouar, beside the way to the Royal Palace'], fr: ['Mosquée Ahl Fas', 'La mosquée blanche du Méchouar, au bord du chemin vers le Palais royal'], ar: ['مسجد أهل فاس', 'المسجد الأبيض في المشور، على الطريق إلى القصر الملكي'] },
   palais: { en: ['Royal Palace', 'Dar al-Makhzen, the great gate on the Méchouar'], fr: ['Palais royal', 'Dar al-Makhzen, la grande porte sur le Méchouar'], ar: ['القصر الملكي', 'دار المخزن، الباب الكبير المطل على المشور'] },
   poste: { en: ['Central Post Office', 'On Avenue Mohammed V'], fr: ['Poste centrale', 'Sur l’avenue Mohammed V'], ar: ['البريد المركزي', 'بشارع محمد الخامس'] },
   medersa: { en: ['Marinid Medersa', 'Koranic college of Salé, 14th century'], fr: ['Médersa mérinide', 'Collège coranique de Salé, XIVe siècle'], ar: ['المدرسة المرينية', 'مدرسة من القرن الرابع عشر بسلا'] },

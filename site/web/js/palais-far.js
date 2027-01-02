@@ -3,6 +3,8 @@
 // Outlines: OpenStreetMap. Heights and the roofs behind: read from published photographs taken on the square, good to a metre or two in front and a few metres further back. It is a working official residence: only what anyone sees from the public square is drawn.
 import { kit, stage } from './hassan.js';
 import { toLocal } from './geo.js';
+// 1 while the detailed squares are drawn (x) or the way to them (y, mechouar-far.js): only then the map's own streets there give way (streets.js)
+export const DRAWN = { x: 0, y: 0 };
 export const AT = [-6.8341294, 34.0049796], TURN = 1.85, Z = 51.5; const C = Math.cos(TURN), N = Math.sin(TURN);
 export const out = ([x, z]) => [x * C + z * N, x * N - z * C], back = (e, n) => [e * C + n * N, e * N - n * C];   // model <-> metres east and north of the gate
 // the ground palais.js paves itself: both squares, the road between them, the asphalt before the gate
@@ -28,5 +30,5 @@ export function farPalais(THREE, { site = null } = {}) {
   const g = (...a) => b('wall', ...a); g(-7.25, 7.25, -1, 11.9, -10, -.4, STONE); g(-5.06, 5.06, -1, 12.2, -10, 0, STONE); g(-5.4, 5.4, 11.85, 12.2, -10, .4, 0xa8845a); g(-5, 5, 10.05, 10.7, 0, .05, 0x8d6c62); g(-5, 5, 3.2, 9.9, 0, .04, 0x9a9484); g(-3.8, 3.8, 0, 8.6, 0, .08, 0xb58d5b); g(-2, 2, 0, 5.6, 0, .12, 0x3c3128); g(-1.2, 1.2, 5.5, 6.5, 0, .12, 0x3c3128); for (const s of [-1, 1]) g(s * 6.05 - .15, s * 6.05 + .15, 3, 9.2, -.4, -.34, 0x4f9c7c);
   g(-36.5, -26.5, -1, 7, -2, 2.2, 0x8c5f3f); cap(THREE, K, 'tile', [-31.5, 0, 5.6, 2.9, 7, 8.9, TILE]); b('wall', 15.6, 28.8, 0, 5.4, 6.3, 6.5, 0x4a3527); b('tile', 15.2, 29.2, 6.5, 6.8, 5.5, 8, TILE); K.put('wall', K.box(.24, 9.4, .24), { x: .9, y: 12, z: -3.4, c: 0x6b4a33 });
   K.put('flag', new THREE.PlaneGeometry(5.8, 3.87), { x: -2.1, y: 19.6, z: -3.4, c: 0xb9202b });
-  const glow = 'vec3(1.,.82,.52)*(.1+.3*exp(-y/7.)+.5*exp(-length(vLoc.xz)*.11))'; S.add(K.done('wall'), S.mat({}, glow), 'wall', 1); S.add(K.done('tile'), S.mat({ flatShading: true, side: 2 }, 'vec3(.6,1.,.75)*.12'), 'tile', 1); S.add(K.done('flag'), S.mat({ side: 2 }, 'vec3(1.,.8,.6)*.5'), 'flag'); S.update({}); return { group: S.g, update: S.update };
+  const glow = 'vec3(1.,.82,.52)*(.1+.3*exp(-y/7.)+.5*exp(-length(vLoc.xz)*.11))'; S.add(K.done('wall'), S.mat({}, glow), 'wall', 1); S.add(K.done('tile'), S.mat({ flatShading: true, side: 2 }, 'vec3(.6,1.,.75)*.12'), 'tile', 1); S.add(K.done('flag'), S.mat({ side: 2 }, 'vec3(1.,.8,.6)*.5'), 'flag'); S.update({}); return { group: S.g, update: o => { DRAWN.x = 0; S.update(o); } };
 }
